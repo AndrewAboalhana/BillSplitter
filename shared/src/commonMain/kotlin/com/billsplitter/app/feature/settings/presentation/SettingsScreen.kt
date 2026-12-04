@@ -1,11 +1,18 @@
 ﻿package com.billsplitter.app.feature.settings.presentation
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,12 +87,37 @@ private fun SettingsContent(uiState: SettingsUiState, onIntent: (SettingsIntent)
     var reveal by remember { mutableStateOf(false) }
     val keyTransform = if (reveal) VisualTransformation.None else PasswordVisualTransformation()
     val gemini = form.provider == AiProvider.Gemini
+    val scope = rememberCoroutineScope()
+    val sheetOffsetY = remember { Animatable(0f) }
 
     Box(Modifier.fillMaxSize()) {
         AppBackdrop()
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)).clickableNoRipple { onIntent(SettingsIntent.BackClicked) })
         Column(
             Modifier.align(Alignment.BottomCenter).widthIn(max = 460.dp).fillMaxWidth().fillMaxHeight(0.9f)
+                .offset { IntOffset(0, sheetOffsetY.value.toInt()) }
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onVerticalDrag = { _, dragAmount ->
+                            scope.launch {
+                                sheetOffsetY.snapTo((sheetOffsetY.value + dragAmount).coerceAtLeast(0f))
+                            }
+                        },
+                        onDragEnd = {
+                            scope.launch {
+                                if (sheetOffsetY.value > 300f) {
+                                    onIntent(SettingsIntent.BackClicked)
+                                    sheetOffsetY.snapTo(0f)
+                                } else {
+                                    sheetOffsetY.animateTo(0f, spring())
+                                }
+                            }
+                        },
+                        onDragCancel = {
+                            scope.launch { sheetOffsetY.animateTo(0f, spring()) }
+                        },
+                    )
+                }
                 .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                 .background(AppColors.Bg2)
                 .border(BorderStroke(1.dp, AppColors.Border2), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
