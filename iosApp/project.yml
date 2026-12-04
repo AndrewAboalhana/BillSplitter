@@ -43,4 +43,4 @@ targets:
         basedOnDependencyAnalysis: false
         script: |
           cd "$SRCROOT/.."
-          ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+          sh ./gradlew :shared:embedAndSignAppleFrameworkForXcode
