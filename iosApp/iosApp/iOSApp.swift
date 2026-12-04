@@ -9,7 +9,9 @@ struct iOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ComposeView().ignoresSafeArea(.keyboard)
+            ComposeView()
+                .ignoresSafeArea()
+                .background(Color(red: 0.047, green: 0.047, blue: 0.094))
         }
     }
 }
