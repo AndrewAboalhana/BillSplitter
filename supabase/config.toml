@@ -1,0 +1,14 @@
+project_id = "billsplitter"
+
+[functions.scan-receipt]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
+
+[auth]
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = false
