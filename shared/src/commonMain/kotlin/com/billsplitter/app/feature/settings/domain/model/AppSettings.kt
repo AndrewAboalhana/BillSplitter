@@ -17,7 +17,7 @@ data class AppSettings(
 
     companion object {
         // Google retires Gemini models regularly. Users can override in Settings; bump this default per release.
-        const val DEFAULT_GEMINI_MODEL = "gemini-2.0-flash"
+        const val DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
         const val DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
     }
 }
