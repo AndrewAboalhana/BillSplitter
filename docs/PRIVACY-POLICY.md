@@ -1,3 +1,8 @@
+---
+layout: default
+title: Privacy Policy — Split
+---
+
 # Privacy Policy — Split
 
 _Last updated: 2026-12-04. Contact: **Kotlinaizer@gmail.com**_

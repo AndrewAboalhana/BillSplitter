@@ -1,6 +1,6 @@
 name: iosApp
 options:
-  bundleIdPrefix: com.aa
+  bundleIdPrefix: com.aa.split
   deploymentTarget:
     iOS: "15.0"
   createIntermediateGroups: true

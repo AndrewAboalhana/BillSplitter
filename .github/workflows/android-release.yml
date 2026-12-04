@@ -15,9 +15,9 @@ jobs:
         with: { ruby-version: "3.3", bundler-cache: true }
       - name: Decode keystore + Play key
         run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/keyStore"
           echo '${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}' > "$RUNNER_TEMP/play.json"
-          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> $GITHUB_ENV
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/keyStore" >> $GITHUB_ENV
           echo "PLAY_JSON_KEY_PATH=$RUNNER_TEMP/play.json" >> $GITHUB_ENV
       - name: Build signed AAB
         env:
