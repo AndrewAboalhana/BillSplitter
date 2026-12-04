@@ -1,6 +1,6 @@
-# Privacy Policy — قسّم الحساب / Bill Splitter
+# Privacy Policy — Split
 
-_Last updated: 2026-12-04. Contact: **<your-email@example.com>** (replace before publishing)._
+_Last updated: 2026-12-04. Contact: **Kotlinaizer@gmail.com**_
 
 **Summary**: we don't run servers and we don't collect your data.
 
