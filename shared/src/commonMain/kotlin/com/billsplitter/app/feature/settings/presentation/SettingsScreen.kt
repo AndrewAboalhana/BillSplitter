@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +39,7 @@ import com.billsplitter.app.core.ui.SecTitle
 import com.billsplitter.app.core.ui.StepScaffold
 import com.billsplitter.app.feature.auth.domain.model.AuthUser
 import com.billsplitter.app.feature.scan.domain.model.ScanQuota
+import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -48,13 +50,14 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
 
     CollectEffects(viewModel.effect) { effect ->
         when (effect) {
             SettingsUiEffect.Navigation.NavigateBack -> onNavigateBack()
             SettingsUiEffect.Navigation.ToAuth -> onNavigateToAuth()
-            is SettingsUiEffect.Ui.ShowMessage -> snackbar.showSnackbar(effect.message)
+            is SettingsUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is SettingsUiEffect.Ui.OpenUrl -> runCatching { uriHandler.openUri(effect.url) }
         }
     }
