@@ -12,6 +12,9 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
       - run: brew install xcodegen && cd iosApp && xcodegen generate
+      - name: Supabase config (public values)
+        run: |
+          printf 'SUPABASE_HOST=%s\nSUPABASE_ANON_KEY=%s\n' "${{ secrets.SUPABASE_HOST }}" "${{ secrets.SUPABASE_ANON_KEY }}" > iosApp/Secrets.xcconfig
       - name: Build (no signing)
         run: |
           cd iosApp

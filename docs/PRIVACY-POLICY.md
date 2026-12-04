@@ -5,24 +5,33 @@ title: Privacy Policy — Split
 
 # Privacy Policy — Split
 
-_Last updated: 2026-12-04. Contact: **Kotlinaizer@gmail.com**_
+_Last updated: 2026-12-05. Contact: **Kotlinaizer@gmail.com**_
 
-**Summary**: we don't run servers and we don't collect your data.
+**Summary**: you can split a single bill without an account. Scanning receipts and using groups needs an account, and the data below is then stored on our servers. No ads, no analytics, no selling of data.
 
-## What the app does with your data
-- **Receipt photos**: when you choose to scan a receipt, the photo is compressed on your device and sent **directly** to the AI provider you selected in Settings (Google Gemini or OpenAI), using **your own API key**, only after you give consent. We do not receive, store or see the photo. The provider processes it under its own terms and privacy policy (Google: policies.google.com/privacy · OpenAI: openai.com/policies/privacy-policy).
-- **API keys and settings**: stored locally on your device. They are only sent to the provider you selected, to authenticate your request.
-- **Bill data** (items, names you type, totals): kept in memory on your device while you use the app; not uploaded anywhere by us.
-- **Camera / photos**: used only to capture or pick the receipt image you ask for.
+> The hosted copy is `/privacy-policy.html` at the repo root (GitHub Pages). Keep the two in sync. Review wording with a lawyer before wide release.
 
-## What we do not do
-No accounts, no analytics, no advertising, no tracking, no selling or sharing of data by us.
+## Receipt scanning
+- When you scan a receipt, the photo is compressed on your device and sent over HTTPS to our server, which forwards it to Google Gemini, only after you give consent. The server returns the result and **does not store or log the photo**.
+- We keep a per-account counter of scans per day (limit 5) to prevent abuse.
+- Manual entry sends no photo anywhere.
+
+## Account
+- Email, display name, and a password stored only as a salted hash by Supabase Auth.
+
+## Groups
+- Group names, member names (including people added by name), expenses, settlements and invite codes, visible only to the members of that group.
+- Invite codes are stored hashed and expire; anyone with a valid code can join, the owner can revoke.
+- If you leave a group or delete your account, your past expenses stay under your display name so balances remain correct.
+
+## Single bills
+Items, names and totals of a single bill stay in memory on your device.
+
+## Service providers
+Supabase (database, auth, functions) and Google (Gemini).
 
 ## Your choices
-You can use manual entry without sending any photo. You can delete your API key in Settings or uninstall the app to remove all local data.
+Delete your account in the app (Account → Delete account). Withdraw AI consent in the app. Contact us for questions about your data.
 
 ## Children
-The app is not directed to children under 13.
-
-## Changes
-We'll update this page and the date above if this policy changes.
+Not directed to children under 13.
