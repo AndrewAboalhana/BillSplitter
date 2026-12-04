@@ -1,0 +1,9 @@
+package com.billsplitter.app.di
+
+import com.billsplitter.app.core.platform.KeyValueStore
+import org.koin.core.module.Module
+import org.koin.dsl.module
+
+actual val platformModule: Module = module {
+    single { KeyValueStore() }
+}

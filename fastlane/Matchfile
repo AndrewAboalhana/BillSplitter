@@ -1,0 +1,4 @@
+git_url(ENV["MATCH_GIT_URL"])          # private repo that stores encrypted certs
+storage_mode("git")
+type("appstore")
+app_identifier(ENV["APP_ID"] || "com.billsplitter.app")

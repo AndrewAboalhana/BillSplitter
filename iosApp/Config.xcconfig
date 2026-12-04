@@ -1,0 +1,5 @@
+// Single place for iOS identity. scripts/set-app-id.sh keeps this in sync with Android.
+BUNDLE_ID=com.aa.splitter
+TEAM_ID=
+MARKETING_VERSION=1.0.0
+CURRENT_PROJECT_VERSION=1

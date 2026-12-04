@@ -1,0 +1,12 @@
+package com.billsplitter.app.feature.people.presentation
+
+sealed interface PeopleUiEffect {
+    sealed interface Navigation : PeopleUiEffect {
+        data object NavigateBack : Navigation
+        data object ToAssign : Navigation
+    }
+
+    sealed interface Ui : PeopleUiEffect {
+        data class ShowMessage(val message: String) : Ui
+    }
+}

@@ -1,0 +1,24 @@
+# Backlog (post-launch)
+
+## 1. Group / recurring orders (designed, built in the PWA, NOT in v1)
+Use case: a workplace group orders food every day; only some people pay each day; settle on a chosen day (e.g. every Friday, or a day of the month).
+- Entities: `Group(id, name, members, settlementRule)`, `Day/Order(date, payerId, items, assignments, serviceRate, vatRate)`, `Settlement(period, balances)`.
+- Flow: each day someone scans/uploads the receipt (same scan flow; manual only if chosen) → items assigned → **who paid** recorded per order.
+- Balance logic: for each order, every person owes their share (same formulas as v1) to the payer; payer's own share is netted. On the settlement day compute net balances and a minimal "who pays whom" list.
+- Settlement rule: weekly (weekday) or monthly (day of month), user-chosen; show running balances any time.
+- Reference implementation (HTML/JS) existed in the PWA; port the algorithm with tests first (`SettleGroupUseCase`), then UI.
+- Needs persistence (local DB: SQLDelight) — new `data` layer; BillRepository stays for single bills.
+
+## 2. Platform & quality
+- Navigation 3 (replace `AppNavigator`; per-route ViewModel scoping).
+- API keys → Android Keystore / iOS Keychain (expect/actual `SecureStore`).
+- Crash reporting (Crashlytics/Sentry), opt-in, and update the privacy policy + Data safety.
+- Localization (en) with compose resources `strings.xml`.
+- Share summary (text/image) via expect/actual share sheet.
+- Bill history (SQLDelight).
+- Tablet/landscape layout.
+- Image fallback chain: try cheaper model first, then stronger model on low-confidence.
+- Optional backend proxy so users don't need their own key (monetization path).
+
+## 3. Post-launch product plans
+New UI + rebrand (see DESIGN-HANDOFF), additional features per owner's roadmap.

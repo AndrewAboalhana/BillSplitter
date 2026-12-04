@@ -1,0 +1,5 @@
+# Filled from env so nothing is hard-coded. See docs/RELEASE-ANDROID.md and docs/RELEASE-IOS.md
+package_name(ENV["APP_ID"] || "com.billsplitter.app")      # Android
+app_identifier(ENV["APP_ID"] || "com.billsplitter.app")    # iOS
+json_key_file(ENV["PLAY_JSON_KEY_PATH"]) if ENV["PLAY_JSON_KEY_PATH"]
+team_id(ENV["APPLE_TEAM_ID"]) if ENV["APPLE_TEAM_ID"]

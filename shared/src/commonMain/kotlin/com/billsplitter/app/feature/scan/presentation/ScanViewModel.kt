@@ -1,0 +1,133 @@
+package com.billsplitter.app.feature.scan.presentation
+
+import androidx.lifecycle.viewModelScope
+import com.billsplitter.app.core.base.BaseViewModel
+import com.billsplitter.app.core.ui.toDoubleOrZero
+import com.billsplitter.app.core.ui.toInputText
+import com.billsplitter.app.feature.bill.domain.usecase.AddItemUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.ObserveBillUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.RemoveItemUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.ReplaceItemsUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.EnableManualEntryUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.UpdateRatesUseCase
+import com.billsplitter.app.feature.scan.domain.usecase.ScanReceiptUseCase
+import com.billsplitter.app.feature.settings.domain.usecase.AcceptAiConsentUseCase
+import com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase
+import kotlinx.coroutines.launch
+
+class ScanViewModel(
+    private val observeBill: ObserveBillUseCase,
+    private val observeSettings: ObserveSettingsUseCase,
+    private val scanReceipt: ScanReceiptUseCase,
+    private val replaceItems: ReplaceItemsUseCase,
+    private val addItem: AddItemUseCase,
+    private val enableManualEntry: EnableManualEntryUseCase,
+    private val removeItem: RemoveItemUseCase,
+    private val updateRates: UpdateRatesUseCase,
+    private val acceptAiConsent: AcceptAiConsentUseCase,
+) : BaseViewModel<ScanIntent, ScanUiState, ScanUiEffect>(ScanUiState()) {
+
+    private var pendingAfterConsent: ScanIntent? = null
+
+    init {
+        // Reactive over the shared repository: a "new bill" elsewhere resets this screen automatically.
+        viewModelScope.launch {
+            observeBill().collect { bill ->
+                setState {
+                    copy(
+                        items = bill.items,
+                        manualEntry = bill.manualEntry,
+                        currency = bill.currency,
+                        serviceRateText = if (serviceRateText.toDoubleOrZero() == bill.serviceRate) serviceRateText else bill.serviceRate.toInputText(),
+                        vatRateText = if (vatRateText.toDoubleOrZero() == bill.vatRate) vatRateText else bill.vatRate.toInputText(),
+                    )
+                }
+            }
+        }
+    }
+
+    override fun onIntent(intent: ScanIntent) {
+        when (intent) {
+            ScanIntent.CameraClicked, ScanIntent.GalleryClicked -> requestPicker(intent)
+            is ScanIntent.ImagePicked -> scan(intent.bytes)
+            ScanIntent.EnterManuallyClicked -> { setState { copy(errorMessage = null) }; enableManualEntry() }
+            ScanIntent.RetryClicked -> setState { copy(errorMessage = null) }
+            is ScanIntent.AddItem -> add(intent.name, intent.priceText)
+            is ScanIntent.ItemRemoved -> removeItem(intent.id)
+            is ScanIntent.ServiceRateChanged -> {
+                setState { copy(serviceRateText = intent.text) }
+                updateRates(serviceRate = intent.text.toDoubleOrZero())
+            }
+            is ScanIntent.VatRateChanged -> {
+                setState { copy(vatRateText = intent.text) }
+                updateRates(vatRate = intent.text.toDoubleOrZero())
+            }
+            ScanIntent.ConsentAccepted -> {
+                acceptAiConsent()
+                setState { copy(showConsentDialog = false) }
+                pendingAfterConsent?.let { requestPicker(it) }
+                pendingAfterConsent = null
+            }
+            ScanIntent.ConsentDismissed -> {
+                pendingAfterConsent = null
+                setState { copy(showConsentDialog = false) }
+            }
+            ScanIntent.NextClicked -> next()
+            ScanIntent.SettingsClicked -> sendEffect(ScanUiEffect.Navigation.ToSettings)
+            ScanIntent.BackClicked -> sendEffect(ScanUiEffect.Navigation.NavigateBack)
+        }
+    }
+
+    private fun requestPicker(source: ScanIntent) {
+        val settings = observeSettings().value
+        when {
+            !settings.hasKey -> {
+                sendEffect(ScanUiEffect.Ui.ShowMessage("ضيف الـ API key من الإعدادات الأول"))
+                sendEffect(ScanUiEffect.Navigation.ToSettings)
+            }
+            !settings.aiConsentGiven -> {
+                pendingAfterConsent = source
+                setState { copy(showConsentDialog = true) }
+            }
+            source == ScanIntent.CameraClicked -> sendEffect(ScanUiEffect.Ui.LaunchCamera)
+            else -> sendEffect(ScanUiEffect.Ui.LaunchGallery)
+        }
+    }
+
+    private fun scan(bytes: ByteArray) {
+        viewModelScope.launch {
+            setState { copy(isLoading = true, errorMessage = null) }
+            scanReceipt(bytes)
+                .onSuccess { result ->
+                    replaceItems(result.items.map { it.name to it.price })
+                    updateRates(result.serviceRate, result.vatRate, result.currency)
+                    setState { copy(isLoading = false) }
+                    sendEffect(
+                        ScanUiEffect.Ui.ShowMessage(
+                            if (result.items.isNotEmpty()) "✅ استخرج ${result.items.size} أصناف!"
+                            else "⚠️ ما لقيتش أصناف — أضف يدوياً"
+                        )
+                    )
+                    if (result.items.isEmpty()) enableManualEntry()
+                }
+                .onFailure { e ->
+                    setState { copy(isLoading = false, errorMessage = e.message ?: "unknown error") }
+                }
+        }
+    }
+
+    private fun add(name: String, priceText: String) {
+        val price = priceText.toDoubleOrZero()
+        when {
+            name.isBlank() -> sendEffect(ScanUiEffect.Ui.ShowMessage("اكتب اسم الصنف"))
+            priceText.isBlank() || price < 0 -> sendEffect(ScanUiEffect.Ui.ShowMessage("أدخل سعر صحيح"))
+            else -> addItem(name, price)
+        }
+    }
+
+    private fun next() {
+        val valid = uiState.value.items.any { it.price > 0 }
+        if (valid) sendEffect(ScanUiEffect.Navigation.ToPeople)
+        else sendEffect(ScanUiEffect.Ui.ShowMessage("أضف صنف واحد على الأقل وسعره"))
+    }
+}

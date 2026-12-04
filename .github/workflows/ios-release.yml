@@ -1,0 +1,34 @@
+name: iOS release (TestFlight)
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  testflight:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.3", bundler-cache: true }
+      - name: Generate Xcode project
+        run: brew install xcodegen && cd iosApp && xcodegen generate
+      - name: Sync identity into xcconfig
+        run: |
+          sed -i '' "s/^BUNDLE_ID=.*/BUNDLE_ID=${{ vars.APP_ID }}/; s/^TEAM_ID=.*/TEAM_ID=${{ secrets.APPLE_TEAM_ID }}/" iosApp/Config.xcconfig
+      - name: Build + upload
+        run: bundle exec fastlane ios beta
+        env:
+          APP_ID: ${{ vars.APP_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_GIT_BASIC_AUTHORIZATION: ${{ secrets.MATCH_GIT_BASIC_AUTHORIZATION }}
+          BUILD_NUMBER: ${{ github.run_number }}

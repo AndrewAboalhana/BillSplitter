@@ -1,0 +1,6 @@
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.**
+-keep,includedescriptorclasses class com.billsplitter.app.**$$serializer { *; }
+-keepclassmembers class com.billsplitter.app.** { *** Companion; }
+-keepclasseswithmembers class com.billsplitter.app.** { kotlinx.serialization.KSerializer serializer(...); }
+-dontwarn org.slf4j.**

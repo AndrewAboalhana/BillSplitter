@@ -1,0 +1,10 @@
+package com.billsplitter.app.feature.assign.presentation
+
+import com.billsplitter.app.core.base.BaseUiState
+import com.billsplitter.app.feature.bill.domain.model.Bill
+
+data class AssignUiState(
+    override val isLoading: Boolean = false,
+    override val errorMessage: String? = null,
+    val bill: Bill = Bill(),
+) : BaseUiState

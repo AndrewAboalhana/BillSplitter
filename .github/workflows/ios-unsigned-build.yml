@@ -1,0 +1,23 @@
+name: iOS unsigned IPA (no Apple account needed)
+# Produces an unsigned .ipa you can sign/sideload with AltStore/Sideloadly, and proves the iOS build works.
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: brew install xcodegen && cd iosApp && xcodegen generate
+      - name: Build (no signing)
+        run: |
+          cd iosApp
+          xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/iosApp.app Payload/
+          zip -qr BillSplitter-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: { name: BillSplitter-unsigned-ipa, path: iosApp/BillSplitter-unsigned.ipa }
