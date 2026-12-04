@@ -10,6 +10,8 @@ import com.billsplitter.app.feature.bill.domain.usecase.RemoveItemUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.ReplaceItemsUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.EnableManualEntryUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.UpdateRatesUseCase
+import com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase
+import com.billsplitter.app.feature.scan.domain.usecase.ObserveScanQuotaUseCase
 import com.billsplitter.app.feature.scan.domain.usecase.ScanReceiptUseCase
 import com.billsplitter.app.feature.settings.domain.usecase.AcceptAiConsentUseCase
 import com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase
@@ -18,6 +20,8 @@ import kotlinx.coroutines.launch
 class ScanViewModel(
     private val observeBill: ObserveBillUseCase,
     private val observeSettings: ObserveSettingsUseCase,
+    private val observeUser: ObserveAuthUserUseCase,
+    private val observeQuota: ObserveScanQuotaUseCase,
     private val scanReceipt: ScanReceiptUseCase,
     private val replaceItems: ReplaceItemsUseCase,
     private val addItem: AddItemUseCase,
@@ -79,13 +83,16 @@ class ScanViewModel(
     }
 
     private fun requestPicker(source: ScanIntent) {
-        val settings = observeSettings().value
+        val quota = observeQuota().value
         when {
-            !settings.hasKey -> {
-                sendEffect(ScanUiEffect.Ui.ShowMessage("ضيف الـ API key من الإعدادات الأول"))
-                sendEffect(ScanUiEffect.Navigation.ToSettings)
+            observeUser().value == null -> {
+                sendEffect(ScanUiEffect.Ui.ShowMessage("سجّل دخول الأول عشان تمسح الفاتورة"))
+                sendEffect(ScanUiEffect.Navigation.ToAuth)
             }
-            !settings.aiConsentGiven -> {
+            quota?.exhausted == true -> setState {
+                copy(errorMessage = "خلّصت الـ ${quota.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي")
+            }
+            !observeSettings().value.aiConsentGiven -> {
                 pendingAfterConsent = source
                 setState { copy(showConsentDialog = true) }
             }

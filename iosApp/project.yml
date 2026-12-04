@@ -28,6 +28,11 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
+        SupabaseHost: $(SUPABASE_HOST)
+        SupabaseAnonKey: $(SUPABASE_ANON_KEY)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.aa.split.invite
+            CFBundleURLSchemes: [billsplitter]
         NSCameraUsageDescription: "نستخدم الكاميرا لتصوير الفاتورة واستخراج الأصناف."
         NSPhotoLibraryUsageDescription: "نستخدم الصور لاختيار صورة الفاتورة واستخراج الأصناف."
     settings:

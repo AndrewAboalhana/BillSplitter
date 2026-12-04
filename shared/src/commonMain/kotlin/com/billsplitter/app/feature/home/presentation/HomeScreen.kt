@@ -28,6 +28,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun HomeScreen(
     onNavigateToScan: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onNavigateToGroups: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -36,6 +37,7 @@ fun HomeScreen(
         when (effect) {
             HomeUiEffect.Navigation.ToScan -> onNavigateToScan()
             HomeUiEffect.Navigation.ToSettings -> onNavigateToSettings()
+            HomeUiEffect.Navigation.ToGroups -> onNavigateToGroups()
         }
     }
 
@@ -60,9 +62,10 @@ private fun HomeContent(snackbar: SnackbarHostState, onIntent: (HomeIntent) -> U
                 )
                 GoldButton("📸 فاتورة جديدة", { onIntent(HomeIntent.NewBillClicked) }, Modifier.fillMaxWidth())
                 GhostButton("✏️ أدخل الأصناف يدوياً", { onIntent(HomeIntent.ManualEntryClicked) }, Modifier.fillMaxWidth())
+                GhostButton("👥 جروباتي", { onIntent(HomeIntent.GroupsClicked) }, Modifier.fillMaxWidth())
             }
         }
-        Hint("💡 يشتغل مع أي فاتورة — مطعم، كافيه، أو أي تقسيمة")
+        Hint("💡 يشتغل مع أي فاتورة — مطعم، كافيه، أو أي تقسيمة. وللرحلات والشقق اعمل جروب وادعُ أصحابك.")
     }
 }
 

@@ -43,11 +43,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.billsplitter.app.feature.settings.presentation.ApiBadge
+import com.billsplitter.app.feature.settings.presentation.AccountBadge
 import androidx.compose.ui.tooling.preview.Preview
 
 /** Provided once in AppRoot from the settings; previews use the "ready" default. */
-val LocalApiBadge = compositionLocalOf { ApiBadge(ready = true, text = "Google Gemini — جاهز") }
+/** Opens the account screen from the header gear. Provided by AppRoot so screens don't each need the callback. */
+val LocalSettingsAction = compositionLocalOf<() -> Unit> { {} }
+
+val LocalAccountBadge = compositionLocalOf { AccountBadge(ready = true, text = "متبقي 5 من 5 مسحات النهارده") }
 
 /* ───────── Backdrop (web body::before glows + #stars) ───────── */
 
@@ -76,7 +79,7 @@ fun AppBackdrop(modifier: Modifier = Modifier) {
 /* ───────── Header (Figma "AppHeader") ───────── */
 
 @Composable
-fun AppHeader(badge: ApiBadge, onSettings: () -> Unit, modifier: Modifier = Modifier) {
+fun AppHeader(badge: AccountBadge, onSettings: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp), verticalAlignment = Alignment.Top) {
         Spacer(Modifier.width(36.dp))
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -87,14 +90,14 @@ fun AppHeader(badge: ApiBadge, onSettings: () -> Unit, modifier: Modifier = Modi
             )
             Text("ارفع أي فاتورة وقسّمها على الجماعة", style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
             Spacer(Modifier.height(5.dp))
-            ApiBadgePill(badge)
+            AccountBadgePill(badge)
         }
         CircleIconButton("⚙️", onSettings)
     }
 }
 
 @Composable
-private fun ApiBadgePill(badge: ApiBadge) {
+private fun AccountBadgePill(badge: AccountBadge) {
     val c = if (badge.ready) AppColors.Green else AppColors.Red
     val shape = RoundedCornerShape(20.dp)
     Row(
@@ -183,7 +186,7 @@ fun StepScaffold(
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
     step: Int? = null,
-    onSettings: () -> Unit = {},
+    onSettings: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
     bottomLabel: String? = null,
     bottomEnabled: Boolean = true,
@@ -194,7 +197,7 @@ fun StepScaffold(
         AppBackdrop()
         Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.fillMaxSize().widthIn(max = 460.dp)) {
-                AppHeader(LocalApiBadge.current, onSettings)
+                AppHeader(LocalAccountBadge.current, onSettings ?: LocalSettingsAction.current)
                 if (step != null) Stepper(step)
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 15.dp, end = 15.dp, top = 14.dp, bottom = 16.dp),
@@ -214,7 +217,7 @@ fun StepScaffold(
 @Composable
 private fun StepScaffoldPreview() {
     AppTheme {
-        CompositionLocalProvider(LocalApiBadge provides ApiBadge.Missing) {
+        CompositionLocalProvider(LocalAccountBadge provides AccountBadge.SignedOut) {
             StepScaffold(remember { SnackbarHostState() }, step = 1, onBack = {}, bottomLabel = "التالي →", onBottomClick = {}) {
                 SecTitle("👥 من في الجماعة؟")
                 Hint("💡 أضف اسمك وأسماء أصحابك")

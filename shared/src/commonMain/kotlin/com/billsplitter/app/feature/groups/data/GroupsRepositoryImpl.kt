@@ -1,0 +1,185 @@
+package com.billsplitter.app.feature.groups.data
+
+import com.billsplitter.app.core.backend.BackendException
+import com.billsplitter.app.core.backend.SessionStore
+import com.billsplitter.app.core.backend.SupabaseClient
+import com.billsplitter.app.feature.groups.domain.model.GroupDetail
+import com.billsplitter.app.feature.groups.domain.model.GroupExpense
+import com.billsplitter.app.feature.groups.domain.model.GroupSettlement
+import com.billsplitter.app.feature.groups.domain.model.GroupSummary
+import com.billsplitter.app.feature.groups.domain.model.InvitePreview
+import com.billsplitter.app.feature.groups.domain.model.Member
+import com.billsplitter.app.feature.groups.domain.repository.GroupsRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+
+/** Reads through PostgREST (RLS applies), writes only through the RPCs in supabase/migrations. */
+class GroupsRepositoryImpl(
+    private val client: SupabaseClient,
+    private val sessions: SessionStore,
+) : GroupsRepository {
+
+    private val _active = MutableStateFlow<String?>(null)
+    override val activeGroupId: StateFlow<String?> = _active.asStateFlow()
+    override fun openGroup(id: String) { _active.value = id }
+
+    override suspend fun listGroups(): Result<List<GroupSummary>> = call {
+        client.get("groups?select=id,name,currency,group_members(count)&order=created_at.desc").rows().map { g ->
+            GroupSummary(
+                id = g.str("id"),
+                name = g.str("name"),
+                currency = g.str("currency").ifBlank { "EGP" },
+                memberCount = g["group_members"]?.jsonArray?.firstOrNull()?.jsonObject?.get("count")?.jsonPrimitive?.intOrNull ?: 0,
+            )
+        }
+    }
+
+    override suspend fun getGroup(id: String): Result<GroupDetail> = call {
+        val me = sessions.session.value?.userId ?: throw BackendException("unauthorized", 401)
+        val info = client.get("groups?select=id,name,currency&id=eq.$id").rows().firstOrNull() ?: throw BackendException("not_found")
+        val roles = client.get("group_members?select=id,user_id,role&group_id=eq.$id").rows()
+        val owners = roles.filter { it.str("role") == "owner" }.map { it.str("id") }.toSet()
+        val balances = client.rpc("get_group_balances", buildJsonObject { put("p_group", id) }).rows()
+        val members = balances.map { b ->
+            Member(
+                id = b.str("member_id"),
+                name = b.str("display_name"),
+                isGhost = b["is_ghost"]?.jsonPrimitive?.booleanOrNull ?: false,
+                isMe = b.str("user_id") == me,
+                isOwner = b.str("member_id") in owners,
+                balanceCents = b["balance_cents"]?.jsonPrimitive?.longOrNull ?: 0L,
+            )
+        }
+        val myMember = members.firstOrNull { it.isMe } ?: throw BackendException("forbidden")
+        val names = members.associate { it.id to it.name }
+        val expenses = client.get(
+            "expenses?select=id,title,amount_cents,paid_by,expense_date,created_by&group_id=eq.$id&order=expense_date.desc,created_at.desc&limit=100",
+        ).rows().map { e ->
+            GroupExpense(
+                id = e.str("id"),
+                title = e.str("title"),
+                amountCents = e["amount_cents"]?.jsonPrimitive?.longOrNull ?: 0L,
+                paidById = e.str("paid_by"),
+                paidByName = names[e.str("paid_by")] ?: "—",
+                date = e.str("expense_date"),
+                canDelete = myMember.isOwner || e.str("created_by") == me,
+            )
+        }
+        val settlements = client.get(
+            "settlements?select=id,from_member,to_member,amount_cents,created_at&group_id=eq.$id&order=created_at.desc&limit=50",
+        ).rows().map { s ->
+            GroupSettlement(
+                id = s.str("id"),
+                fromName = names[s.str("from_member")] ?: "—",
+                toName = names[s.str("to_member")] ?: "—",
+                amountCents = s["amount_cents"]?.jsonPrimitive?.longOrNull ?: 0L,
+                date = s.str("created_at").take(10),
+            )
+        }
+        GroupDetail(
+            id = info.str("id"), name = info.str("name"), currency = info.str("currency").ifBlank { "EGP" },
+            members = members, expenses = expenses, settlements = settlements,
+            myMemberId = myMember.id, iAmOwner = myMember.isOwner,
+        )
+    }
+
+    override suspend fun createGroup(name: String): Result<String> = call {
+        client.rpc("create_group", buildJsonObject { put("p_name", name) }).jsonPrimitive.content
+    }
+
+    override suspend fun addGhostMember(groupId: String, name: String): Result<String> = call {
+        client.rpc("add_ghost_member", buildJsonObject { put("p_group", groupId); put("p_name", name) }).jsonPrimitive.content
+    }
+
+    override suspend fun createInvite(groupId: String, ghostMemberId: String?): Result<String> = call {
+        client.rpc("create_invite", buildJsonObject {
+            put("p_group", groupId)
+            if (ghostMemberId != null) put("p_ghost", ghostMemberId)
+        }).jsonPrimitive.content
+    }
+
+    override suspend fun revokeInvites(groupId: String): Result<Unit> = call {
+        client.rpc("revoke_invites", buildJsonObject { put("p_group", groupId) }); Unit
+    }
+
+    override suspend fun previewInvite(code: String): Result<InvitePreview> = call {
+        val r = client.rpc("preview_invite", buildJsonObject { put("p_code", code) }).jsonObject.requireOk()
+        InvitePreview(
+            groupId = r.str("group_id"),
+            groupName = r.str("group_name"),
+            memberCount = r["member_count"]?.jsonPrimitive?.intOrNull ?: 0,
+            ghostName = r["ghost_name"]?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull,
+            alreadyMember = r["already_member"]?.jsonPrimitive?.booleanOrNull ?: false,
+        )
+    }
+
+    override suspend fun joinGroup(code: String): Result<String> = call {
+        client.rpc("join_group", buildJsonObject { put("p_code", code) }).jsonObject.requireOk().str("group_id")
+    }
+
+    override suspend fun leaveGroup(groupId: String): Result<Unit> = call {
+        client.rpc("leave_group", buildJsonObject { put("p_group", groupId) }); Unit
+    }
+
+    override suspend fun removeMember(groupId: String, memberId: String): Result<Unit> = call {
+        client.rpc("remove_member", buildJsonObject { put("p_group", groupId); put("p_member", memberId) }); Unit
+    }
+
+    override suspend fun createExpense(
+        groupId: String, title: String, amountCents: Long, paidById: String, splits: Map<String, Long>,
+    ): Result<Unit> = call {
+        client.rpc("create_expense", buildJsonObject {
+            put("p_group", groupId)
+            put("p_title", title)
+            put("p_amount_cents", amountCents)
+            put("p_paid_by", paidById)
+            put("p_splits", buildJsonArray {
+                splits.forEach { (member, share) -> add(buildJsonObject { put("member_id", member); put("share_cents", share) }) }
+            })
+        }); Unit
+    }
+
+    override suspend fun deleteExpense(expenseId: String): Result<Unit> = call {
+        client.rpc("delete_expense", buildJsonObject { put("p_expense", expenseId) }); Unit
+    }
+
+    override suspend fun recordSettlement(groupId: String, fromId: String, toId: String, amountCents: Long): Result<Unit> = call {
+        client.rpc("record_settlement", buildJsonObject {
+            put("p_group", groupId); put("p_from", fromId); put("p_to", toId); put("p_amount_cents", amountCents)
+        }); Unit
+    }
+
+    private suspend inline fun <T> call(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+}
+
+private fun JsonElement.rows(): List<JsonObject> = (this as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+
+private fun JsonObject.str(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
+
+/** preview_invite / join_group return {"ok": false, "error": "..."} instead of raising, so throttling still counts. */
+private fun JsonObject.requireOk(): JsonObject {
+    if (this["ok"]?.jsonPrimitive?.booleanOrNull != true) throw BackendException(str("error").ifBlank { "invalid_invite" })
+    return this
+}

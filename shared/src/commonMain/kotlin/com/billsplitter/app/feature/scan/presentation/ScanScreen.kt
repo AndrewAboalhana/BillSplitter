@@ -68,6 +68,7 @@ fun ScanScreen(
     onNavigateBack: () -> Unit,
     onNavigateToPeople: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onNavigateToAuth: () -> Unit,
     viewModel: ScanViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -85,6 +86,7 @@ fun ScanScreen(
             ScanUiEffect.Navigation.NavigateBack -> onNavigateBack()
             ScanUiEffect.Navigation.ToPeople -> onNavigateToPeople()
             ScanUiEffect.Navigation.ToSettings -> onNavigateToSettings()
+            ScanUiEffect.Navigation.ToAuth -> onNavigateToAuth()
             is ScanUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             ScanUiEffect.Ui.LaunchCamera -> cameraLauncher.launch()
             ScanUiEffect.Ui.LaunchGallery -> galleryLauncher.launch()
@@ -119,7 +121,7 @@ private fun ScanContent(uiState: ScanUiState, snackbar: SnackbarHostState, onInt
 private fun UploadSection(error: String?, onIntent: (ScanIntent) -> Unit) {
     if (error != null) {
         ErrorCard(
-            title = "فشل استخراج الفاتورة",
+            title = "ماقدرناش نمسح الفاتورة",
             detail = error,
             primary = "↩ جرب تاني" to { onIntent(ScanIntent.RetryClicked) },
             secondary = "✏️ أدخل يدوياً" to { onIntent(ScanIntent.EnterManuallyClicked) },
@@ -248,7 +250,7 @@ private fun ScanScanningPreview() { AppTheme { ScanContent(ScanUiState(isLoading
 @Preview
 @Composable
 private fun ScanErrorPreview() {
-    AppTheme { ScanContent(ScanUiState(errorMessage = "HTTP 404: This model is no longer available"), remember { SnackbarHostState() }) {} }
+    AppTheme { ScanContent(ScanUiState(errorMessage = "خلّصت الـ 5 مسحات بتوع النهارده — بيتجدد 12 بالليل. تقدر تدخل الأصناف يدوي"), remember { SnackbarHostState() }) {} }
 }
 
 @Preview

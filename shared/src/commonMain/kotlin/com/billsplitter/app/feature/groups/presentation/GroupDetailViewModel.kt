@@ -1,0 +1,150 @@
+package com.billsplitter.app.feature.groups.presentation
+
+import androidx.lifecycle.viewModelScope
+import com.billsplitter.app.core.backend.toUserMessage
+import com.billsplitter.app.core.base.BaseViewModel
+import com.billsplitter.app.core.deeplink.InviteLinks
+import com.billsplitter.app.feature.groups.domain.usecase.AddGhostMemberUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.CreateInviteUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.DeleteExpenseUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.GetGroupDetailUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.LeaveGroupUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.ObserveActiveGroupIdUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.RecordSettlementUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.RemoveMemberUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.RevokeInvitesUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.SuggestSettlementsUseCase
+import kotlinx.coroutines.launch
+
+class GroupDetailViewModel(
+    private val observeActiveGroup: ObserveActiveGroupIdUseCase,
+    private val getGroup: GetGroupDetailUseCase,
+    private val addGhost: AddGhostMemberUseCase,
+    private val createInvite: CreateInviteUseCase,
+    private val revokeInvites: RevokeInvitesUseCase,
+    private val removeMember: RemoveMemberUseCase,
+    private val deleteExpense: DeleteExpenseUseCase,
+    private val leaveGroup: LeaveGroupUseCase,
+    private val recordSettlement: RecordSettlementUseCase,
+    private val suggestSettlements: SuggestSettlementsUseCase,
+) : BaseViewModel<GroupDetailIntent, GroupDetailUiState, GroupDetailUiEffect>(GroupDetailUiState()) {
+
+    private val groupId: String? get() = observeActiveGroup().value
+
+    init {
+        viewModelScope.launch {
+            // A different group was opened: drop the old one's data first so it never flashes.
+            observeActiveGroup().collect { id ->
+                setState { GroupDetailUiState() }
+                if (id != null) load()
+            }
+        }
+    }
+
+    override fun onIntent(intent: GroupDetailIntent) {
+        when (intent) {
+            GroupDetailIntent.Refresh -> viewModelScope.launch { load(silent = uiState.value.detail != null) }
+            GroupDetailIntent.RetryClicked -> viewModelScope.launch { load() }
+            GroupDetailIntent.AddExpenseClicked -> sendEffect(GroupDetailUiEffect.Navigation.ToAddExpense)
+            GroupDetailIntent.InviteClicked -> invite(null)
+            is GroupDetailIntent.InviteForMemberClicked -> invite(intent.memberId)
+            GroupDetailIntent.ShareInviteClicked -> shareInvite()
+            GroupDetailIntent.CloseInviteClicked -> setState { copy(inviteCode = null, inviteForName = null) }
+            GroupDetailIntent.RevokeInvitesClicked -> act("اتلغت كل لينكات الدعوة") { id -> revokeInvites(id) }
+            GroupDetailIntent.AddGhostClicked -> setState { copy(showAddGhost = true, ghostName = "", actionError = null) }
+            is GroupDetailIntent.GhostNameChanged -> setState { copy(ghostName = intent.value, actionError = null) }
+            GroupDetailIntent.GhostCancelled -> setState { copy(showAddGhost = false, actionError = null) }
+            GroupDetailIntent.GhostConfirmed -> {
+                val name = uiState.value.ghostName
+                act(null, onSuccess = { setState { copy(showAddGhost = false, ghostName = "") } }) { id -> addGhost(id, name).map { } }
+            }
+            is GroupDetailIntent.SettleClicked -> setState { copy(confirmSettle = intent.transfer) }
+            GroupDetailIntent.SettleConfirmed -> {
+                val t = uiState.value.confirmSettle ?: return
+                setState { copy(confirmSettle = null) }
+                act("اتسجّلت التسوية ✅") { id -> recordSettlement(id, t.fromId, t.toId, t.amountCents) }
+            }
+            is GroupDetailIntent.RemoveMemberClicked -> setState { copy(confirmRemoveMemberId = intent.memberId) }
+            GroupDetailIntent.RemoveMemberConfirmed -> {
+                val member = uiState.value.confirmRemoveMemberId ?: return
+                setState { copy(confirmRemoveMemberId = null) }
+                act("اتشال من الجروب") { id -> removeMember(id, member) }
+            }
+            is GroupDetailIntent.DeleteExpenseClicked -> setState { copy(confirmDeleteExpenseId = intent.expenseId) }
+            GroupDetailIntent.DeleteExpenseConfirmed -> {
+                val expense = uiState.value.confirmDeleteExpenseId ?: return
+                setState { copy(confirmDeleteExpenseId = null) }
+                act("اتمسح المصروف") { _ -> deleteExpense(expense) }
+            }
+            GroupDetailIntent.LeaveClicked -> setState { copy(confirmLeave = true) }
+            GroupDetailIntent.LeaveConfirmed -> leave()
+            GroupDetailIntent.DialogDismissed -> setState {
+                copy(confirmLeave = false, confirmRemoveMemberId = null, confirmDeleteExpenseId = null, confirmSettle = null)
+            }
+            GroupDetailIntent.BackClicked -> sendEffect(GroupDetailUiEffect.Navigation.NavigateBack)
+        }
+    }
+
+    private suspend fun load(silent: Boolean = false) {
+        val id = groupId ?: return
+        if (!silent) setState { copy(isLoading = true, errorMessage = null) }
+        getGroup(id)
+            .onSuccess { d -> setState { copy(isLoading = false, detail = d, errorMessage = null, transfers = suggestSettlements(d.members)) } }
+            .onFailure { e -> setState { copy(isLoading = false, errorMessage = if (silent && detail != null) null else e.toUserMessage()) } }
+    }
+
+    /** Runs a write against the active group, then reloads. Failures show as an inline error, never crash. */
+    private fun act(
+        successMessage: String?,
+        onSuccess: () -> Unit = {},
+        block: suspend (String) -> Result<Unit>,
+    ) {
+        val id = groupId ?: return
+        if (uiState.value.isBusy) return
+        viewModelScope.launch {
+            setState { copy(isBusy = true, actionError = null) }
+            block(id)
+                .onSuccess {
+                    onSuccess()
+                    setState { copy(isBusy = false) }
+                    if (successMessage != null) sendEffect(GroupDetailUiEffect.Ui.ShowMessage(successMessage))
+                    load(silent = true)
+                }
+                .onFailure { e -> setState { copy(isBusy = false, actionError = e.toUserMessage()) } }
+        }
+    }
+
+    private fun invite(memberId: String?) {
+        val id = groupId ?: return
+        if (uiState.value.isBusy) return
+        viewModelScope.launch {
+            setState { copy(isBusy = true, actionError = null) }
+            createInvite(id, memberId)
+                .onSuccess { code ->
+                    val forName = memberId?.let { m -> uiState.value.detail?.members?.firstOrNull { it.id == m }?.name }
+                    setState { copy(isBusy = false, inviteCode = code, inviteForName = forName) }
+                }
+                .onFailure { e -> setState { copy(isBusy = false, actionError = e.toUserMessage()) } }
+        }
+    }
+
+    private fun shareInvite() {
+        val s = uiState.value
+        val code = s.inviteCode ?: return
+        val groupName = s.detail?.name ?: return
+        sendEffect(GroupDetailUiEffect.Ui.ShareText(InviteLinks.shareText(groupName, code)))
+    }
+
+    private fun leave() {
+        val id = groupId ?: return
+        viewModelScope.launch {
+            setState { copy(confirmLeave = false, isBusy = true, actionError = null) }
+            leaveGroup(id)
+                .onSuccess {
+                    setState { copy(isBusy = false) }
+                    sendEffect(GroupDetailUiEffect.Navigation.NavigateBack)
+                }
+                .onFailure { e -> setState { copy(isBusy = false, actionError = e.toUserMessage()) } }
+        }
+    }
+}

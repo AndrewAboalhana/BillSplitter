@@ -1,0 +1,62 @@
+package com.billsplitter.app.feature.auth.data
+
+import com.billsplitter.app.core.backend.AuthSession
+import com.billsplitter.app.core.backend.SessionStore
+import com.billsplitter.app.core.backend.SupabaseClient
+import com.billsplitter.app.feature.auth.domain.model.AuthUser
+import com.billsplitter.app.feature.auth.domain.model.SignUpOutcome
+import com.billsplitter.app.feature.auth.domain.repository.AuthRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.serialization.json.JsonObject
+
+class AuthRepositoryImpl(
+    private val client: SupabaseClient,
+    private val sessions: SessionStore,
+) : AuthRepository {
+
+    // Derived from the session store, so a sign-out caused by a failed token refresh also flips the UI.
+    // Singleton for the app's lifetime, so an app-scoped coroutine scope is fine here.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    override val user: StateFlow<AuthUser?> = sessions.session
+        .map { it?.toUser() }
+        .stateIn(scope, SharingStarted.Eagerly, sessions.session.value?.toUser())
+
+    override suspend fun signIn(email: String, password: String): Result<Unit> = call {
+        val s = client.signIn(email, password)
+        sessions.save(s)
+    }
+
+    override suspend fun signUp(name: String, email: String, password: String): Result<SignUpOutcome> = call {
+        val s = client.signUp(email, password, name)
+        if (s == null) SignUpOutcome.ConfirmEmail else {
+            sessions.save(s)
+            SignUpOutcome.SignedIn
+        }
+    }
+
+    override fun signOut() {
+        sessions.clear()
+    }
+
+    override suspend fun deleteAccount(): Result<Unit> = call {
+        client.callFunction("delete-account", JsonObject(emptyMap()))
+        sessions.clear()
+    }
+
+    private inline fun <T> call(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+}
+
+private fun AuthSession.toUser() = AuthUser(userId, email, displayName)

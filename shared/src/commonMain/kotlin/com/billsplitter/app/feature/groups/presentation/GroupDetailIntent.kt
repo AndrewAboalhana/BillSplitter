@@ -1,0 +1,28 @@
+package com.billsplitter.app.feature.groups.presentation
+
+import com.billsplitter.app.feature.groups.domain.model.Transfer
+
+sealed interface GroupDetailIntent {
+    data object Refresh : GroupDetailIntent
+    data object RetryClicked : GroupDetailIntent
+    data object AddExpenseClicked : GroupDetailIntent
+    data object InviteClicked : GroupDetailIntent
+    data class InviteForMemberClicked(val memberId: String) : GroupDetailIntent
+    data object ShareInviteClicked : GroupDetailIntent
+    data object CloseInviteClicked : GroupDetailIntent
+    data object RevokeInvitesClicked : GroupDetailIntent
+    data object AddGhostClicked : GroupDetailIntent
+    data class GhostNameChanged(val value: String) : GroupDetailIntent
+    data object GhostConfirmed : GroupDetailIntent
+    data object GhostCancelled : GroupDetailIntent
+    data class SettleClicked(val transfer: Transfer) : GroupDetailIntent
+    data object SettleConfirmed : GroupDetailIntent
+    data class RemoveMemberClicked(val memberId: String) : GroupDetailIntent
+    data object RemoveMemberConfirmed : GroupDetailIntent
+    data class DeleteExpenseClicked(val expenseId: String) : GroupDetailIntent
+    data object DeleteExpenseConfirmed : GroupDetailIntent
+    data object LeaveClicked : GroupDetailIntent
+    data object LeaveConfirmed : GroupDetailIntent
+    data object DialogDismissed : GroupDetailIntent
+    data object BackClicked : GroupDetailIntent
+}

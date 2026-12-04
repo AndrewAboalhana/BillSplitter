@@ -16,7 +16,7 @@ supabase db push
 supabase secrets set GEMINI_API_KEY=... [GEMINI_MODEL=gemini-3.5-flash]
 supabase functions deploy scan-receipt delete-account
 ```
-Put the project URL + anon key in `local.properties` (`SUPABASE_URL`, `SUPABASE_ANON_KEY`); the anon key is public by design.
+Client config (public values): Android reads `SUPABASE_URL` + `SUPABASE_ANON_KEY` from `~/.gradle/gradle.properties` or env vars; iOS reads `SUPABASE_HOST` (host only, no https) + `SUPABASE_ANON_KEY` from `iosApp/Secrets.xcconfig` (gitignored). The anon key is public by design; never put the service-role key or the Gemini key in the app.
 The daily limit is `scan_daily_limit()` in the migration — change it there (one place).
 
 ## Testing the SQL locally
