@@ -109,3 +109,11 @@ Deviations / still open:
 - "Add bill sheet" (05) not built: Scan screen's upload zone already offers camera/gallery; a Home bottom sheet needs a hand-off to Scan.
 - Groups empty (G6), consent dialog (02), copied toast (15), tablet/small-phone checks not re-verified against the file.
 - Still missing: Google/Apple login, deep link verification + Pages, settlement due date, InstaPay button, icon-placement bug (needs screenshot).
+
+## Phase 9 — Due date + InstaPay (2026-12-05)
+Done (CI: backend SQL tests, android, ios-compile green; NOT verified on a device):
+- Migration `20261205120000_due_date_instapay.sql`: `groups.settle_due_date`, `profiles.instapay_address`, RPCs `set_group_due_date` (owner only, no past dates, NULL clears) and `set_instapay_address` (own profile), `get_group_balances` now returns `instapay_address`. Tests: `supabase/tests/rpc_test_due_instapay.sql`.
+- App: owner picks the due date from presets (3 days / week / 2 weeks / month / remove) on the group screen; everyone sees it with a relative caption and an overdue warning while debts remain. Settle screen: "ادفع بـ InstaPay" (only when you owe and the receiver shared an address) copies the receiver's address and shows the amount. Settings: "عنوان InstaPay" field. New `PlatformClipboard` expect/actual (iOS blind-written).
+- NOT designed in the Figma file (built from the existing design kit components). TODO: add frames when convenient.
+Owner step: run `supabase db push` again to apply the new migration to the staging project.
+Open: the button does not open the InstaPay app (no verified deep link; copy only); free-form calendar date (presets only); due-date reminders/notifications; settlement due date is UTC-day based.
