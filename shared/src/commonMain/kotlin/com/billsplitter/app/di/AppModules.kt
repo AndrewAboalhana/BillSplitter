@@ -104,6 +104,8 @@ val coreModule = module {
 val authModule = module {
     single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
     factory { ObserveAuthUserUseCase(get()) }
+    factory { com.billsplitter.app.feature.auth.domain.usecase.HasSessionUseCase(get()) }
+    factory { com.billsplitter.app.feature.auth.domain.usecase.EnsureGuestSessionUseCase(get()) }
     factory { SignInUseCase(get()) }
     factory { SignUpUseCase(get()) }
     factory { SignOutUseCase(get()) }
@@ -183,7 +185,7 @@ val onboardingModule = module {
 }
 
 val historyModule = module {
-    single<HistoryRepository> { HistoryRepositoryImpl(get()) }
+    single<HistoryRepository> { HistoryRepositoryImpl(get(), get<AuthRepository>().user) }
     factory { ObserveHistoryUseCase(get()) }
     factory { ClearHistoryUseCase(get()) }
     factory { SaveBillToHistoryUseCase(get(), get()) }

@@ -29,6 +29,11 @@ const cors = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
+async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
@@ -56,6 +61,19 @@ Deno.serve(async (req) => {
     return json(429, { error: "daily_limit_reached", used: q.used, limit: q.daily_limit, resets_at: q.resets_at });
   }
 
+  // Second cap per network address (salted hash) so many anonymous accounts can't multiply the daily limit.
+  const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown").trim();
+  const ipHash = await sha256Hex(ip + (Deno.env.get("SCAN_IP_SALT") ?? "scan-ip"));
+  const { data: ipAllowed, error: ipError } = await admin.rpc("consume_scan_quota_ip", { p_ip_hash: ipHash });
+  if (ipError) {
+    await admin.rpc("refund_scan_quota", { p_user: user.id });
+    return json(500, { error: "quota_unavailable" });
+  }
+  if (!ipAllowed) {
+    await admin.rpc("refund_scan_quota", { p_user: user.id });
+    return json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
+  }
+
   try {
     const res = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
@@ -75,6 +93,7 @@ Deno.serve(async (req) => {
   } catch (_e) {
     // A failed scan must not cost the user a scan.
     await admin.rpc("refund_scan_quota", { p_user: user.id });
+    await admin.rpc("refund_scan_quota_ip", { p_ip_hash: ipHash });
     return json(502, { error: "scan_failed" });
   }
 });

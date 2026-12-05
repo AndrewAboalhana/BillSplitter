@@ -24,4 +24,5 @@ data class GroupDetailUiState(
     val confirmSettle: Transfer? = null,
     val view: GroupView = GroupView.Overview,
     val showDueDialog: Boolean = false,
+    val dueStep: Int = 0,
 ) : BaseUiState

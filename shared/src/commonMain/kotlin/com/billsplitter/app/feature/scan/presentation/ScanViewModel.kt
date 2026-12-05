@@ -10,7 +10,10 @@ import com.billsplitter.app.feature.bill.domain.usecase.RemoveItemUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.ReplaceItemsUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.EnableManualEntryUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.UpdateRatesUseCase
-import com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase
+import com.billsplitter.app.core.backend.toUserMessage
+import com.billsplitter.app.feature.auth.domain.usecase.EnsureGuestSessionUseCase
+import com.billsplitter.app.feature.auth.domain.usecase.HasSessionUseCase
+import com.billsplitter.app.feature.scan.domain.usecase.RefreshScanQuotaUseCase
 import com.billsplitter.app.feature.scan.domain.usecase.ObserveScanQuotaUseCase
 import com.billsplitter.app.feature.scan.domain.usecase.ScanReceiptUseCase
 import com.billsplitter.app.feature.settings.domain.usecase.AcceptAiConsentUseCase
@@ -20,7 +23,9 @@ import kotlinx.coroutines.launch
 class ScanViewModel(
     private val observeBill: ObserveBillUseCase,
     private val observeSettings: ObserveSettingsUseCase,
-    private val observeUser: ObserveAuthUserUseCase,
+    private val hasSession: HasSessionUseCase,
+    private val ensureGuestSession: EnsureGuestSessionUseCase,
+    private val refreshQuota: RefreshScanQuotaUseCase,
     private val observeQuota: ObserveScanQuotaUseCase,
     private val scanReceipt: ScanReceiptUseCase,
     private val replaceItems: ReplaceItemsUseCase,
@@ -85,10 +90,8 @@ class ScanViewModel(
     private fun requestPicker(source: ScanIntent) {
         val quota = observeQuota().value
         when {
-            observeUser().value == null -> {
-                sendEffect(ScanUiEffect.Ui.ShowMessage("سجّل دخول الأول عشان تمسح الفاتورة"))
-                sendEffect(ScanUiEffect.Navigation.ToAuth)
-            }
+            // No account needed: an anonymous guest session carries the same daily quota.
+            !hasSession() -> startGuest(source)
             quota?.exhausted == true -> setState {
                 copy(errorMessage = "خلّصت الـ ${quota.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي")
             }
@@ -98,6 +101,19 @@ class ScanViewModel(
             }
             source == ScanIntent.CameraClicked -> sendEffect(ScanUiEffect.Ui.LaunchCamera)
             else -> sendEffect(ScanUiEffect.Ui.LaunchGallery)
+        }
+    }
+
+    private fun startGuest(source: ScanIntent) {
+        viewModelScope.launch {
+            setState { copy(isLoading = true, errorMessage = null) }
+            ensureGuestSession()
+                .onSuccess {
+                    refreshQuota()
+                    setState { copy(isLoading = false) }
+                    requestPicker(source)
+                }
+                .onFailure { e -> setState { copy(isLoading = false, errorMessage = e.toUserMessage()) } }
         }
     }
 

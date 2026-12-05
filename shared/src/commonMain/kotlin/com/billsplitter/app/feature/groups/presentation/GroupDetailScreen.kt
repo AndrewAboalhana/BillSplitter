@@ -255,14 +255,32 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
     }
 
     if (uiState.showDueDialog && d != null) {
-        val options = buildList<Pair<String, () -> Unit>> {
-            add("بعد 3 أيام" to { onIntent(GroupDetailIntent.DueDatePicked(3)) })
-            add("بعد أسبوع" to { onIntent(GroupDetailIntent.DueDatePicked(7)) })
-            add("بعد أسبوعين" to { onIntent(GroupDetailIntent.DueDatePicked(14)) })
-            add("بعد شهر" to { onIntent(GroupDetailIntent.DueDatePicked(30)) })
-            if (d.dueDate != null) add("شيل الموعد" to { onIntent(GroupDetailIntent.DueDatePicked(null)) })
+        val dismiss = { onIntent(GroupDetailIntent.DialogDismissed) }
+        when (uiState.dueStep) {
+            1 -> ChoiceDialog(
+                "يوم في الأسبوع",
+                listOf("السبت" to 6, "الأحد" to 0, "الاتنين" to 1, "التلات" to 2, "الأربع" to 3, "الخميس" to 4, "الجمعة" to 5)
+                    .map { (label, dow) -> label to { onIntent(GroupDetailIntent.DueWeekdayPicked(dow)) } },
+                dismiss,
+            )
+            2 -> ChoiceDialog(
+                "يوم في الشهر",
+                listOf(1, 5, 10, 15, 20, 25, 28).map { dom ->
+                    (if (dom == 28) "28 (آخر الشهر)" else "يوم $dom") to { onIntent(GroupDetailIntent.DueMonthDayPicked(dom)) }
+                },
+                dismiss,
+            )
+            else -> {
+                val options = buildList {
+                    add("بعد 3 أيام" to { onIntent(GroupDetailIntent.DueDatePicked(3)) })
+                    add("بعد أسبوع" to { onIntent(GroupDetailIntent.DueDatePicked(7)) })
+                    add("يوم في الأسبوع…" to { onIntent(GroupDetailIntent.DueStepChanged(1)) })
+                    add("يوم في الشهر…" to { onIntent(GroupDetailIntent.DueStepChanged(2)) })
+                    if (d.dueDate != null) add("شيل الموعد" to { onIntent(GroupDetailIntent.DueDatePicked(null)) })
+                }
+                ChoiceDialog("موعد التسوية", options, dismiss, dangerLast = d.dueDate != null)
+            }
         }
-        ChoiceDialog("موعد التسوية", options, { onIntent(GroupDetailIntent.DialogDismissed) }, dangerLast = d.dueDate != null)
     }
     if (uiState.confirmLeave) ConfirmDialog(
         "تطلع من الجروب؟", "مصاريفك هتفضل ظاهرة لأصحابك باسمك عشان الحسابات تفضل مظبوطة.", "اطلع",

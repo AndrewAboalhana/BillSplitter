@@ -14,6 +14,8 @@ data class AuthSession(
     val userId: String,
     val email: String,
     val displayName: String,
+    /** Anonymous (no email) session used only to scan receipts without an account. */
+    val guest: Boolean = false,
 )
 
 /**

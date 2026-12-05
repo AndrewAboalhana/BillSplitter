@@ -25,8 +25,16 @@ class AuthRepositoryImpl(
     // Singleton for the app's lifetime, so an app-scoped coroutine scope is fine here.
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     override val user: StateFlow<AuthUser?> = sessions.session
-        .map { it?.toUser() }
-        .stateIn(scope, SharingStarted.Eagerly, sessions.session.value?.toUser())
+        .map { it?.takeUnless { s -> s.guest }?.toUser() }
+        .stateIn(scope, SharingStarted.Eagerly, sessions.session.value?.takeUnless { it.guest }?.toUser())
+
+    override val hasSession: StateFlow<Boolean> = sessions.session
+        .map { it != null }
+        .stateIn(scope, SharingStarted.Eagerly, sessions.session.value != null)
+
+    override suspend fun ensureGuestSession(): Result<Unit> = call {
+        if (sessions.session.value == null) sessions.save(client.signInAnonymously())
+    }
 
     override suspend fun signIn(email: String, password: String): Result<Unit> = call {
         val s = client.signIn(email, password)

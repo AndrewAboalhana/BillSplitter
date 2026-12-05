@@ -56,6 +56,13 @@ class SupabaseClient(
         return toSession(parseObject(text), fallbackName = email.substringBefore('@'))
     }
 
+    /** Anonymous sign-in (needs "Allow anonymous sign-ins" in Supabase Auth). Lets the scan quota work without an account. */
+    suspend fun signInAnonymously(): AuthSession {
+        val (status, text) = send(HttpMethod.Post, "${base()}/auth/v1/signup", buildJsonObject { }, token = null)
+        if (status !in 200..299) throw errorFrom(status, text)
+        return toSession(parseObject(text), fallbackName = "ضيف")
+    }
+
     fun signOutLocal() = sessions.clear()
 
     // ───────── Data ─────────
@@ -140,6 +147,7 @@ class SupabaseClient(
             userId = user["id"]?.jsonPrimitive?.content ?: throw BackendException("bad_response"),
             email = user["email"]?.jsonPrimitive?.contentOrNull.orEmpty(),
             displayName = name?.takeIf { it.isNotBlank() } ?: fallbackName,
+            guest = user["email"]?.jsonPrimitive?.contentOrNull.isNullOrBlank(),
         )
     }
 

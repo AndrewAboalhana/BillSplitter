@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 /** What the header pill shows: signed-out prompt (red) or the scans left today (green, amber at 0). */
 data class AccountBadge(val ready: Boolean, val text: String) {
     companion object {
-        val SignedOut = AccountBadge(false, "سجّل دخول عشان تمسح فواتير")
+        val SignedOut = AccountBadge(false, "امسح فاتورتك من غير حساب")
     }
 }
 

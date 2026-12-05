@@ -20,6 +20,11 @@ import com.billsplitter.app.feature.scan.presentation.ScanScreen
 import com.billsplitter.app.feature.settings.presentation.SettingsScreen
 import com.billsplitter.app.feature.summary.presentation.SummaryScreen
 import org.koin.compose.koinInject
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.ResetBillUseCase
 import com.billsplitter.app.core.ui.toInputText
 import com.billsplitter.app.feature.bill.domain.repository.BillRepository
 import com.billsplitter.app.feature.bill.domain.usecase.CalculateSharesUseCase
@@ -62,6 +67,14 @@ fun AppRoot() {
         // An invite link opened the app (or arrived while signed out): jump to the join screen once.
         val pendingInvite = koinInject<PendingInvite>()
         val groupScan = koinInject<GroupScanSession>()
+        val authUser = koinInject<ObserveAuthUserUseCase>()
+        val resetBill = koinInject<ResetBillUseCase>()
+        // A different account must never see the previous one's in-progress bill.
+        LaunchedEffect(Unit) {
+            authUser().map { it?.id }.distinctUntilChanged().drop(1).collect {
+                resetBill(); groupScan.active.value = false; groupScan.scannedAmount.value = null
+            }
+        }
         val billRepo = koinInject<BillRepository>()
         val calculateShares = koinInject<CalculateSharesUseCase>()
         val pendingCode by pendingInvite.code.collectAsStateWithLifecycle()
