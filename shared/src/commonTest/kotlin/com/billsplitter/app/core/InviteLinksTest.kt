@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 class InviteLinksTest {
     @Test fun parsesAllLinkShapes() {
         assertEquals("K7M29QXP4A", InviteLinks.parse("billsplitter://join/K7M2-9QXP4A"))
-        assertEquals("K7M29QXP4A", InviteLinks.parse("https://andrewaboalhana.github.io/billsplitter/join.html?c=k7m29qxp4a"))
+        assertEquals("K7M29QXP4A", InviteLinks.parse("https://andrewaboalhana.github.io/BillSplitter/join.html?c=k7m29qxp4a"))
         assertEquals("K7M29QXP4A", InviteLinks.parse("https://example.com/join/K7M29QXP4A"))
     }
 

@@ -6,7 +6,7 @@ package com.billsplitter.app.core.deeplink
  */
 object InviteLinks {
     const val SCHEME = "billsplitter"
-    const val BASE = "https://andrewaboalhana.github.io/billsplitter/join.html"
+    const val BASE = "https://andrewaboalhana.github.io/BillSplitter/join.html"
 
     fun webLink(code: String): String = "$BASE?c=${normalize(code)}"
 

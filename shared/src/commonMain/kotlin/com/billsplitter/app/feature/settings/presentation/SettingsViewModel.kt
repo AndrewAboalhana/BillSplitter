@@ -91,6 +91,6 @@ class SettingsViewModel(
     }
 
     private companion object {
-        const val PRIVACY_URL = "https://andrewaboalhana.github.io/billsplitter/privacy-policy.html"
+        const val PRIVACY_URL = "https://andrewaboalhana.github.io/BillSplitter/privacy-policy.html"
     }
 }
