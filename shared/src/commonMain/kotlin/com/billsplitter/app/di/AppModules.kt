@@ -112,6 +112,7 @@ val authModule = module {
 }
 
 val groupsModule = module {
+    single { com.billsplitter.app.feature.groups.domain.GroupScanSession() }
     single<GroupsRepository> { GroupsRepositoryImpl(get(), get()) }
     factory { OpenGroupUseCase(get()) }
     factory { ObserveActiveGroupIdUseCase(get()) }

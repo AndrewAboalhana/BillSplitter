@@ -42,6 +42,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun AddExpenseScreen(
     onNavigateBack: () -> Unit,
+    onNavigateToScan: () -> Unit,
     viewModel: AddExpenseViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -49,7 +50,10 @@ fun AddExpenseScreen(
 
     LaunchedEffect(Unit) { viewModel.onIntent(AddExpenseIntent.Started) }
     CollectEffects(viewModel.effect) { effect ->
-        when (effect) { AddExpenseUiEffect.Navigation.NavigateBack -> onNavigateBack() }
+        when (effect) {
+            AddExpenseUiEffect.Navigation.NavigateBack -> onNavigateBack()
+            AddExpenseUiEffect.Navigation.ToScan -> onNavigateToScan()
+        }
     }
 
     AddExpenseContent(uiState, snackbar, viewModel::onIntent)
@@ -77,6 +81,7 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                 SoftButton("جرّب تاني", { onIntent(AddExpenseIntent.RetryClicked) }, Modifier.fillMaxWidth())
             }
             else -> {
+                SoftButton("صوّر الفاتورة وحدّد المبلغ تلقائي", { onIntent(AddExpenseIntent.ScanClicked) }, Modifier.fillMaxWidth())
                 LabeledField("الوصف") { AppField(uiState.title, { onIntent(AddExpenseIntent.TitleChanged(it)) }, "عشا الأربع", Modifier.fillMaxWidth()) }
                 LabeledField("المبلغ") {
                     AppField(uiState.amountText, { onIntent(AddExpenseIntent.AmountChanged(it)) }, "0.00", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Decimal)

@@ -20,6 +20,10 @@ import com.billsplitter.app.feature.scan.presentation.ScanScreen
 import com.billsplitter.app.feature.settings.presentation.SettingsScreen
 import com.billsplitter.app.feature.summary.presentation.SummaryScreen
 import org.koin.compose.koinInject
+import com.billsplitter.app.core.ui.toInputText
+import com.billsplitter.app.feature.bill.domain.repository.BillRepository
+import com.billsplitter.app.feature.bill.domain.usecase.CalculateSharesUseCase
+import com.billsplitter.app.feature.groups.domain.GroupScanSession
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.runtime.CompositionLocalProvider
 import com.billsplitter.app.core.ui.LocalAccountBadge
@@ -57,6 +61,9 @@ fun AppRoot() {
         val badge by koinViewModel<AccountBadgeViewModel>().badge.collectAsStateWithLifecycle()
         // An invite link opened the app (or arrived while signed out): jump to the join screen once.
         val pendingInvite = koinInject<PendingInvite>()
+        val groupScan = koinInject<GroupScanSession>()
+        val billRepo = koinInject<BillRepository>()
+        val calculateShares = koinInject<CalculateSharesUseCase>()
         val pendingCode by pendingInvite.code.collectAsStateWithLifecycle()
         LaunchedEffect(pendingCode) {
             if (pendingCode != null && navigator.current != Route.JoinGroup && navigator.current != Route.Auth) navigator.navigate(Route.JoinGroup)
@@ -81,7 +88,13 @@ fun AppRoot() {
                 )
                 Route.Scan -> ScanScreen(
                     onNavigateBack = navigator::back,
-                    onNavigateToPeople = { navigator.navigate(Route.People) },
+                    onNavigateToPeople = {
+                        if (groupScan.active.value) {
+                            // Group expense: take the scanned total (service + VAT) back to the form instead of splitting per item.
+                            groupScan.scannedAmount.value = calculateShares.totals(billRepo.bill.value).total.toInputText()
+                            navigator.back()
+                        } else navigator.navigate(Route.People)
+                    },
                     onNavigateToSettings = { navigator.navigate(Route.Settings) },
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
                 )
@@ -112,7 +125,7 @@ fun AppRoot() {
                     onNavigateBack = navigator::back,
                     onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
                 )
-                Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back)
+                Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) })
                 Route.JoinGroup -> JoinGroupScreen(
                     onNavigateBack = navigator::back,
                     // Replace the join screen with the group: back from the group lands on the groups list / home.
