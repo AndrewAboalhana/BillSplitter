@@ -4,6 +4,8 @@ import com.billsplitter.app.core.base.BaseUiState
 import com.billsplitter.app.feature.groups.domain.model.GroupDetail
 import com.billsplitter.app.feature.groups.domain.model.Transfer
 
+enum class GroupView { Overview, Settle }
+
 data class GroupDetailUiState(
     override val isLoading: Boolean = false,
     override val errorMessage: String? = null,
@@ -20,4 +22,5 @@ data class GroupDetailUiState(
     val confirmRemoveMemberId: String? = null,
     val confirmDeleteExpenseId: String? = null,
     val confirmSettle: Transfer? = null,
+    val view: GroupView = GroupView.Overview,
 ) : BaseUiState

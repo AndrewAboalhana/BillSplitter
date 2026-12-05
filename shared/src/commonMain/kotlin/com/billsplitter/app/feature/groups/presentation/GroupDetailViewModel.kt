@@ -14,6 +14,8 @@ import com.billsplitter.app.feature.groups.domain.usecase.RecordSettlementUseCas
 import com.billsplitter.app.feature.groups.domain.usecase.RemoveMemberUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.RevokeInvitesUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.SuggestSettlementsUseCase
+import com.billsplitter.app.core.ui.formatCents
+import com.billsplitter.app.feature.groups.domain.model.Transfer
 import kotlinx.coroutines.launch
 
 class GroupDetailViewModel(
@@ -81,7 +83,13 @@ class GroupDetailViewModel(
             GroupDetailIntent.DialogDismissed -> setState {
                 copy(confirmLeave = false, confirmRemoveMemberId = null, confirmDeleteExpenseId = null, confirmSettle = null)
             }
-            GroupDetailIntent.BackClicked -> sendEffect(GroupDetailUiEffect.Navigation.NavigateBack)
+            GroupDetailIntent.SettleOpened -> setState { copy(view = GroupView.Settle) }
+            GroupDetailIntent.SettleClosed -> setState { copy(view = GroupView.Overview) }
+            is GroupDetailIntent.ReminderClicked -> remind(intent.transfer)
+            GroupDetailIntent.BackClicked -> {
+                if (uiState.value.view == GroupView.Settle) setState { copy(view = GroupView.Overview) }
+                else sendEffect(GroupDetailUiEffect.Navigation.NavigateBack)
+            }
         }
     }
 
@@ -126,6 +134,13 @@ class GroupDetailViewModel(
                 }
                 .onFailure { e -> setState { copy(isBusy = false, actionError = e.toUserMessage()) } }
         }
+    }
+
+    private fun remind(t: Transfer) {
+        val d = uiState.value.detail ?: return
+        val from = d.members.firstOrNull { it.id == t.fromId }?.name.orEmpty()
+        val cur = if (d.currency == "EGP") "ج.م" else d.currency
+        sendEffect(GroupDetailUiEffect.Ui.ShareText("تذكير بسيط: عليك ${t.amountCents.formatCents()} $cur في جروب \"${d.name}\" يا $from 🙏"))
     }
 
     private fun shareInvite() {

@@ -18,16 +18,17 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.base.CollectEffects
 import com.billsplitter.app.core.deeplink.InviteLinks
-import com.billsplitter.app.core.ui.AppCard
+import com.billsplitter.app.core.ui.AppColors
+import com.billsplitter.app.core.ui.AppIcon
+import com.billsplitter.app.core.ui.Banner
+import com.billsplitter.app.core.ui.BannerKind
+import com.billsplitter.app.core.ui.LabeledField
+import com.billsplitter.app.core.ui.StateIllustration
 import com.billsplitter.app.core.ui.AppField
 import com.billsplitter.app.core.ui.AppTheme
 import com.billsplitter.app.core.ui.EmptyState
-import com.billsplitter.app.core.ui.GoldButton
 import com.billsplitter.app.core.ui.GoldPanel
-import com.billsplitter.app.core.ui.Hint
-import com.billsplitter.app.core.ui.InlineError
 import com.billsplitter.app.core.ui.LoadingBlock
-import com.billsplitter.app.core.ui.SecTitle
 import com.billsplitter.app.core.ui.StepScaffold
 import com.billsplitter.app.feature.groups.domain.model.InvitePreview
 import org.koin.compose.viewmodel.koinViewModel
@@ -57,44 +58,61 @@ fun JoinGroupScreen(
 @Composable
 private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostState, onIntent: (JoinGroupIntent) -> Unit) {
     val preview = uiState.preview
-    StepScaffold(
-        snackbar = snackbar,
-        onBack = { onIntent(JoinGroupIntent.BackClicked) },
-        bottomLabel = when {
-            preview == null -> null
-            uiState.isJoining -> "جاري الانضمام..."
-            preview.alreadyMember -> "افتح الجروب"
-            else -> "انضم للجروب"
-        },
-        bottomEnabled = !uiState.isJoining,
-        onBottomClick = { if (preview?.alreadyMember == true) onIntent(JoinGroupIntent.OpenGroupClicked) else onIntent(JoinGroupIntent.JoinClicked) },
-    ) {
-        SecTitle("🔗 الانضمام لجروب")
-        when {
-            !uiState.signedIn -> {
-                if (uiState.code.isNotEmpty()) Hint("جاتلك دعوة بالكود ${InviteLinks.display(uiState.code)} — سجّل دخول عشان تكمّل.")
-                EmptyState(
-                    "🔐", "سجّل دخول الأول", "محتاج حساب عشان تنضم لجروب وتشوف حسابك فيه.",
-                    action = "سجّل دخول / اعمل حساب" to { onIntent(JoinGroupIntent.SignInClicked) },
-                )
+    val invalid = uiState.signedIn && preview == null && !uiState.isLoading && uiState.errorMessage != null
+    when {
+        !uiState.signedIn -> StepScaffold(
+            snackbar = snackbar, title = "الانضمام لجروب",
+            subtitle = if (uiState.code.isNotEmpty()) "جاتلك دعوة بالكود ${InviteLinks.display(uiState.code)}" else "سجّل دخولك الأول عشان تكمّل",
+            bottomLabel = "سجّل دخول / اعمل حساب", onBottomClick = { onIntent(JoinGroupIntent.SignInClicked) },
+            secondaryLabel = "رجوع", onBack = { onIntent(JoinGroupIntent.BackClicked) },
+        ) { EmptyState(AppIcon.Users, "سجّل دخول الأول", "محتاج حساب عشان تنضم لجروب وتشوف حسابك فيه.") }
+        invalid -> StepScaffold(
+            snackbar = snackbar,
+            bottomLabel = "جرّب كود تاني", onBottomClick = { onIntent(JoinGroupIntent.CheckClicked) },
+            secondaryLabel = "رجوع", onBack = { onIntent(JoinGroupIntent.BackClicked) },
+        ) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                StateIllustration(AppIcon.Warning, AppColors.Blush, AppColors.Red)
+                Text("اللينك مش شغال", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                Text("الدعوة منتهية أو الجروب مش موجود.", style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2), textAlign = TextAlign.Center)
             }
-            uiState.isLoading -> LoadingBlock("بدوّر على الدعوة...")
-            preview != null -> PreviewCard(preview)
-            else -> {
-                AppCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("اكتب كود الدعوة", style = MaterialTheme.typography.titleMedium)
-                        AppField(
-                            uiState.code, { onIntent(JoinGroupIntent.CodeChanged(it)) }, "مثال: K7M2-9QXP4A",
-                            Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                        )
-                        GoldButton("تحقق من الكود", { onIntent(JoinGroupIntent.CheckClicked) }, Modifier.fillMaxWidth(), enabled = uiState.code.isNotEmpty())
-                    }
-                }
-                Hint("💡 الكود بتاخده من صاحب الجروب، أو بيتفتح تلقائي لو دوست على لينك الدعوة.")
+            Banner(BannerKind.Error, uiState.errorMessage.orEmpty())
+            LabeledField("كود الجروب") {
+                AppField(uiState.code, { onIntent(JoinGroupIntent.CodeChanged(it)) }, "XXXX-XXXXXX", Modifier.fillMaxWidth(), isError = true)
             }
         }
-        if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
+        else -> StepScaffold(
+            snackbar = snackbar,
+            title = "الانضمام لجروب",
+            subtitle = if (preview == null) "اكتب كود الدعوة اللي جالك" else null,
+            bottomLabel = when {
+                preview == null -> "تحقق من الكود"
+                uiState.isJoining -> "جاري الانضمام..."
+                preview.alreadyMember -> "افتح الجروب"
+                else -> "انضم للجروب"
+            },
+            bottomEnabled = !uiState.isJoining && !uiState.isLoading && (preview != null || uiState.code.isNotEmpty()),
+            onBottomClick = {
+                when {
+                    preview == null -> onIntent(JoinGroupIntent.CheckClicked)
+                    preview.alreadyMember -> onIntent(JoinGroupIntent.OpenGroupClicked)
+                    else -> onIntent(JoinGroupIntent.JoinClicked)
+                }
+            },
+            secondaryLabel = "رجوع", onBack = { onIntent(JoinGroupIntent.BackClicked) },
+        ) {
+            when {
+                uiState.isLoading -> LoadingBlock("بدوّر على الدعوة...")
+                preview != null -> PreviewCard(preview)
+                else -> {
+                    LabeledField("كود الجروب") {
+                        AppField(uiState.code, { onIntent(JoinGroupIntent.CodeChanged(it)) }, "مثال: K7M2-9QXP4A", Modifier.fillMaxWidth())
+                    }
+                    Banner(BannerKind.Info, "الكود بتاخده من صاحب الجروب، أو بيتفتح تلقائي لو دوست على لينك الدعوة.")
+                }
+            }
+            if (preview != null && uiState.errorMessage != null) Banner(BannerKind.Error, uiState.errorMessage)
+        }
     }
 }
 

@@ -4,8 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -19,16 +20,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.base.CollectEffects
-import com.billsplitter.app.core.ui.AppCard
+import com.billsplitter.app.core.ui.AppIcon
+import com.billsplitter.app.core.ui.Banner
+import com.billsplitter.app.core.ui.BannerKind
+import com.billsplitter.app.core.ui.LabeledField
+import com.billsplitter.app.core.ui.PersonPill
+import com.billsplitter.app.core.ui.SoftButton
 import com.billsplitter.app.core.ui.AppColors
 import com.billsplitter.app.core.ui.AppField
 import com.billsplitter.app.core.ui.AppTheme
 import com.billsplitter.app.core.ui.EmptyState
-import com.billsplitter.app.core.ui.Hint
-import com.billsplitter.app.core.ui.InlineError
 import com.billsplitter.app.core.ui.LoadingBlock
-import com.billsplitter.app.core.ui.PersonChip
-import com.billsplitter.app.core.ui.SecTitle
 import com.billsplitter.app.core.ui.StepScaffold
 import com.billsplitter.app.core.ui.clickableNoRipple
 import com.billsplitter.app.core.ui.formatCents
@@ -54,75 +56,76 @@ fun AddExpenseScreen(
 }
 
 @Composable
+private fun SectionLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Text2), modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
 private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHostState, onIntent: (AddExpenseIntent) -> Unit) {
     StepScaffold(
         snackbar = snackbar,
-        onBack = { onIntent(AddExpenseIntent.BackClicked) },
+        title = "مصروف جديد",
+        subtitle = "اكتب التفاصيل واختار مين دفع",
         bottomLabel = if (uiState.isSaving) "جاري الحفظ..." else "حفظ المصروف",
         bottomEnabled = !uiState.isSaving && !uiState.isLoading && uiState.members.isNotEmpty(),
         onBottomClick = { onIntent(AddExpenseIntent.SaveClicked) },
     ) {
-        SecTitle("➕ مصروف جديد${if (uiState.groupName.isNotBlank()) " — ${uiState.groupName}" else ""}")
         when {
             uiState.isLoading -> LoadingBlock()
-            uiState.members.isEmpty() -> EmptyState(
-                "📡", "مش قادر أحمّل الأعضاء", uiState.errorMessage ?: "حصل خطأ", action = "↩ جرّب تاني" to { onIntent(AddExpenseIntent.RetryClicked) },
-            )
+            uiState.members.isEmpty() -> {
+                EmptyState(AppIcon.WifiOff, "مش قادر أحمّل الأعضاء", uiState.errorMessage ?: "حصل خطأ")
+                SoftButton("جرّب تاني", { onIntent(AddExpenseIntent.RetryClicked) }, Modifier.fillMaxWidth())
+            }
             else -> {
-                AppField(uiState.title, { onIntent(AddExpenseIntent.TitleChanged(it)) }, "على إيه؟ (مثلاً: عشا)", Modifier.fillMaxWidth())
-                AppField(uiState.amountText, { onIntent(AddExpenseIntent.AmountChanged(it)) }, "المبلغ", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Decimal)
+                LabeledField("الوصف") { AppField(uiState.title, { onIntent(AddExpenseIntent.TitleChanged(it)) }, "عشا الأربع", Modifier.fillMaxWidth()) }
+                LabeledField("المبلغ") {
+                    AppField(uiState.amountText, { onIntent(AddExpenseIntent.AmountChanged(it)) }, "0.00", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Decimal)
+                }
+                val cents = uiState.amountText.toCentsOrZero()
+                val chosen = uiState.members.map { it.id }.filter { it in uiState.participantIds }
+                val shares = if (cents > 0 && chosen.isNotEmpty()) SplitEquallyUseCase()(cents, chosen) else emptyMap()
 
-                SecTitle("💳 مين دفع؟")
-                MemberChips(uiState.members, selected = { it.id == uiState.paidById }) { onIntent(AddExpenseIntent.PayerSelected(it.id)) }
-
-                SecTitle("👥 اتقسّم على مين؟")
-                MemberChips(uiState.members, selected = { it.id in uiState.participantIds }) { onIntent(AddExpenseIntent.ParticipantToggled(it.id)) }
+                SectionLabel("مين دفع؟")
+                MemberPills(uiState.members, selected = { it.id == uiState.paidById }, amount = { if (it.id == uiState.paidById) cents.formatCents() else "0.00" }) {
+                    onIntent(AddExpenseIntent.PayerSelected(it.id))
+                }
+                SectionLabel("اتقسم على")
+                MemberPills(uiState.members, selected = { it.id in uiState.participantIds }, amount = { (shares[it.id] ?: 0L).formatCents() }) {
+                    onIntent(AddExpenseIntent.ParticipantToggled(it.id))
+                }
                 Text(
                     "تحديد الكل",
-                    style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold),
+                    style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Gold),
                     modifier = Modifier.clickableNoRipple { onIntent(AddExpenseIntent.SelectAllClicked) },
                 )
-
-                SharePreview(uiState)
-                if (uiState.formError != null) InlineError(uiState.formError)
+                if (cents <= 0 || chosen.isEmpty()) {
+                    Banner(BannerKind.Info, "اكتب المبلغ واختار الأشخاص، وهنقسّمه بالتساوي.")
+                } else {
+                    val low = shares.values.min()
+                    val high = shares.values.max()
+                    Banner(BannerKind.Info, if (low == high) "كل واحد عليه ${low.formatCents()}" else "كل واحد عليه ${low.formatCents()} – ${high.formatCents()} (الفرق قروش التقريب)")
+                }
+                if (uiState.formError != null) Banner(BannerKind.Error, uiState.formError)
             }
         }
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Figma PersonPill row: up to 3 share the width equally; more scroll sideways at a fixed width. */
 @Composable
-private fun MemberChips(members: List<Member>, selected: (Member) -> Boolean, onClick: (Member) -> Unit) {
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+private fun MemberPills(members: List<Member>, selected: (Member) -> Boolean, amount: (Member) -> String, onClick: (Member) -> Unit) {
+    val scroll = members.size > 3
+    Row(
+        Modifier.fillMaxWidth().then(if (scroll) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
         members.forEach { m ->
-            PersonChip(
-                emoji = m.name.take(1).ifBlank { "👤" },
-                name = m.name + if (m.isMe) " (أنت)" else "",
-                colorIndex = m.id.hashCode().let { if (it < 0) -it else it },
-                selected = selected(m),
-                onClick = { onClick(m) },
+            PersonPill(
+                avatar = m.name.take(1).ifBlank { "👤" }, colorIndex = m.id.hashCode().let { if (it < 0) -it else it },
+                name = m.name + if (m.isMe) " (أنت)" else "", amount = amount(m), selected = selected(m), onClick = { onClick(m) },
+                modifier = if (scroll) Modifier.width(112.dp) else Modifier.weight(1f),
             )
         }
-    }
-}
-
-/** Live "each pays" line so the split is visible before saving. */
-@Composable
-private fun SharePreview(uiState: AddExpenseUiState) {
-    val cents = uiState.amountText.toCentsOrZero()
-    val chosen = uiState.members.map { it.id }.filter { it in uiState.participantIds }
-    if (cents <= 0 || chosen.isEmpty()) {
-        Hint("اكتب المبلغ واختار الأشخاص — هنقسّمه بالتساوي.")
-        return
-    }
-    val shares = SplitEquallyUseCase()(cents, chosen)
-    val low = shares.values.min()
-    val high = shares.values.max()
-    AppCard {
-        Text(
-            if (low == high) "كل واحد عليه ${low.formatCents()}" else "كل واحد عليه ${low.formatCents()} – ${high.formatCents()} (الفرق قروش التقريب)",
-            style = MaterialTheme.typography.titleMedium,
-        )
     }
 }
 

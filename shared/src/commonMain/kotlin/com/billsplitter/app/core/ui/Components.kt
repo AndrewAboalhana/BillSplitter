@@ -192,6 +192,8 @@ fun AppField(
     visualTransformation: VisualTransformation = VisualTransformation.None,
     textAlign: TextAlign = TextAlign.Start,
     trailing: (@Composable () -> Unit)? = null,
+    isError: Boolean = false,
+    readOnly: Boolean = false,
 ) {
     var focused by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(16.dp)
@@ -200,6 +202,7 @@ fun AppField(
         onValueChange = onValueChange,
         modifier = modifier.onFocusChanged { focused = it.isFocused },
         singleLine = true,
+        readOnly = readOnly,
         textStyle = MaterialTheme.typography.bodyLarge.copy(textAlign = textAlign),
         cursorBrush = SolidColor(AppColors.Gold),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
@@ -207,7 +210,7 @@ fun AppField(
         decorationBox = { inner ->
             Row(
                 Modifier.fillMaxWidth().clip(shape).background(AppColors.Card)
-                    .border(BorderStroke(if (focused) 2.dp else 1.dp, if (focused) AppColors.Gold else AppColors.Border), shape)
+                    .border(BorderStroke(if (focused || isError) 2.dp else 1.dp, if (isError) AppColors.Red else if (focused) AppColors.Gold else AppColors.Border), shape)
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
