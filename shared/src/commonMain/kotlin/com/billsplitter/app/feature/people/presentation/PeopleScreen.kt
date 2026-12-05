@@ -33,6 +33,8 @@ import com.billsplitter.app.core.ui.EmptyState
 import com.billsplitter.app.core.ui.GoldButton
 import com.billsplitter.app.core.ui.LabeledField
 import com.billsplitter.app.core.ui.PersonRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
