@@ -49,7 +49,7 @@ Done in code (this branch):
 - ✅ SQL **verified**: migration + `supabase/tests/rpc_test.sql` pass on Postgres 16 (also a `backend-sql` CI job).
 - ✅ Pure logic **verified on JVM** (Kotlin 2.1.21 ad-hoc, not Gradle): invite links, cents formatting, equal split, settlement suggestions (tests in `commonTest`).
 - ✅ Client: Supabase over Ktor, auth screen, scan via backend (no user API key; old keys wiped on first launch), header badge "scans left", account screen (sign out, delete account, consent withdraw), groups list/detail/add expense/settle, invite by code + share link, name-only members, join screen, deep links.
-- ✅ Rebrand: sage/apricot dark palette in `AppColors`/`design/tokens.json`.
+- ✅ Rebrand to the new identity (Claude Design canvas "قسّم الحساب — الهوية الجديدة"): cream/forest-green light theme + mint/charcoal dark theme (follows system), apricot accent, Readex Pro font, new receipt logo (`AppLogo`), Android adaptive icon, iOS AppIcon, Play icon; restyled header, progress bar, buttons, cards, fields, chips, Home hero, splash, consent text (now says: sent via our server to Google Gemini, not stored). Source files: `design/tokens.json`, `store-assets/app-icon.svg`.
 
 NOT verified (no Gradle / Mac / Supabase project here — CI + a real run must confirm):
 - ⚠️ Kotlin/Compose code was written without compiling it. First `CI` run on the PR is the compile check; expect a few fix-ups.
@@ -60,6 +60,9 @@ NOT verified (no Gradle / Mac / Supabase project here — CI + a real run must c
 - ⚠️ Session tokens are stored in plain prefs (BACKLOG: Keystore/Keychain).
 - ⚠️ Visual QA of the new screens against Figma on real devices (small phone, tablet, font scale 200%, RTL).
 
-Not done (see BACKLOG): light theme, Readex Pro / Plus Jakarta Sans fonts, App Links / Universal Links on a custom domain, password reset, Google/Apple sign-in.
+Design NOT verified: nothing was compiled or screenshotted here (no Gradle). Compare every screen against the canvas on a device, light and dark, font scale 200%.
+Design not yet applied screen-by-screen: People/Assign/Summary/Group screens only inherit the new components (colours, radii, fonts); their layouts are still the v1 layouts, not the canvas's `Screens` boards (Assign cards with person chips, Summary with the big mint total, Group with balance cards).
+
+Not done (see BACKLOG): Google/Apple sign-in (needs owner accounts), App Links / Universal Links on a custom domain, password reset, Google/Apple sign-in.
 
 👤 Owner steps (details in the PR description / chat): create Supabase project → `supabase db push` → set `GEMINI_API_KEY` secret → deploy functions → add `SUPABASE_URL`, `SUPABASE_ANON_KEY` (+ `SUPABASE_HOST` for iOS) as GitHub secrets / local gradle properties → enable GitHub Pages (for `join.html`) → update Play Data safety + privacy policy → decide email confirmation → test on devices.

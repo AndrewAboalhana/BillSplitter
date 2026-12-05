@@ -47,12 +47,12 @@ fun UploadZone(onGallery: () -> Unit, onCamera: () -> Unit, modifier: Modifier =
     val border = AppColors.Border2
     Column(
         modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(28.dp))
             .background(AppColors.Card)
             .drawBehind {
                 drawRoundRect(
                     color = border,
-                    cornerRadius = CornerRadius(20.dp.toPx()),
+                    cornerRadius = CornerRadius(28.dp.toPx()),
                     style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
                 )
             }
@@ -61,10 +61,10 @@ fun UploadZone(onGallery: () -> Unit, onCamera: () -> Unit, modifier: Modifier =
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("📸", fontSize = 52.sp)
+        AppLogo(64.dp)
         Text("ارفع صورة الفاتورة", style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp))
         Text(
-            "اضغط أو اختار الصورة هنا\nالـ AI هيستخرج الأصناف والأسعار أوتوماتيك",
+            "اضغط أو اختار الصورة هنا\nوالباقي علينا: بنستخرج الأصناف والأسعار",
             style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
             textAlign = TextAlign.Center,
         )
@@ -94,17 +94,17 @@ fun ScanLoader(messageIndex: Int, modifier: Modifier = Modifier) {
             }
             Box(
                 Modifier.size(88.dp).clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(AppColors.Gold.copy(alpha = 0.18f), AppColors.PurpleDeep.copy(alpha = 0.12f))))
+                    .background(AppColors.Mint)
                     .border(BorderStroke(2.dp, AppColors.Gold.copy(alpha = 0.35f)), CircleShape),
                 contentAlignment = Alignment.Center,
-            ) { Text("🧾", fontSize = 40.sp) }
+            ) { AppLogo(48.dp) }
         }
         Text(
             scanMessages[messageIndex % scanMessages.size],
             style = MaterialTheme.typography.titleLarge.copy(color = AppColors.Gold),
             modifier = Modifier.padding(top = 22.dp),
         )
-        Text("الـ AI بيستخرج الأصناف والأسعار", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 7.dp))
+        Text("بنستخرج الأصناف والأسعار", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 7.dp))
         Row(Modifier.padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             repeat(3) { i ->
                 val a by t.animateFloat(
@@ -122,10 +122,10 @@ fun ScanLoader(messageIndex: Int, modifier: Modifier = Modifier) {
 /** Figma "ErrorCard". */
 @Composable
 fun ErrorCard(title: String, detail: String, primary: Pair<String, () -> Unit>, secondary: Pair<String, () -> Unit>) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(28.dp)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(AppColors.Red.copy(alpha = 0.06f))
-            .border(BorderStroke(1.dp, AppColors.Red.copy(alpha = 0.25f)), shape).padding(16.dp),
+        Modifier.fillMaxWidth().clip(shape).background(AppColors.Red.copy(alpha = 0.10f))
+            .border(BorderStroke(1.dp, AppColors.Red.copy(alpha = 0.25f)), shape).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -135,7 +135,7 @@ fun ErrorCard(title: String, detail: String, primary: Pair<String, () -> Unit>, 
             detail,
             style = MaterialTheme.typography.labelMedium,
             textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(9.dp)).background(AppColors.Bg3).padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(AppColors.Bg3).padding(horizontal = 12.dp, vertical = 10.dp),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GhostButton(secondary.first, secondary.second, Modifier.weight(1f))
@@ -152,16 +152,16 @@ fun ConsentDialog(onAccept: () -> Unit, onDismiss: () -> Unit) {
 
 @Composable
 private fun ConsentCard(onAccept: () -> Unit, onDismiss: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(28.dp)
     Column(
-        Modifier.widthIn(max = 326.dp).fillMaxWidth().clip(shape).background(AppColors.Bg2)
-            .border(BorderStroke(1.dp, AppColors.Border2), shape).padding(20.dp),
+        Modifier.widthIn(max = 340.dp).fillMaxWidth().clip(shape).background(AppColors.Card)
+            .border(BorderStroke(1.dp, AppColors.Border), shape).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("إرسال صورة الفاتورة للـ AI", style = MaterialTheme.typography.titleLarge)
+        Text("إرسال صورة الفاتورة للمعالجة", style = MaterialTheme.typography.titleLarge)
         Text(
-            "عشان نستخرج الأصناف، صورة الفاتورة هتتبعت مباشرة من جهازك لخدمة الـ AI اللي اخترتها " +
-                "(Google Gemini أو OpenAI) باستخدام الـ API key بتاعك. التطبيق نفسه مابيخزنش ولا بيشوف الصورة. موافق؟",
+            "عشان نستخرج الأصناف، صورة الفاتورة هتتبعت بشكل مشفّر لسيرفرنا، ومنه لخدمة Google Gemini للذكاء الاصطناعي. " +
+                "مابنخزنش الصورة ولا بنسجّلها. تقدر تسحب موافقتك في أي وقت من الإعدادات. موافق؟",
             style = MaterialTheme.typography.bodySmall.copy(lineHeight = 20.sp),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
