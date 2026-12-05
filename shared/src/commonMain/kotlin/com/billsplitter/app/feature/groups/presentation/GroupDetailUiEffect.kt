@@ -9,6 +9,6 @@ sealed interface GroupDetailUiEffect {
     sealed interface Ui : GroupDetailUiEffect {
         data class ShowMessage(val message: String) : Ui
         data class ShareText(val text: String) : Ui
-        data class CopyText(val text: String, val message: String) : Ui
+        data class CopyText(val text: String, val message: String, val openInstapay: Boolean = false) : Ui
     }
 }

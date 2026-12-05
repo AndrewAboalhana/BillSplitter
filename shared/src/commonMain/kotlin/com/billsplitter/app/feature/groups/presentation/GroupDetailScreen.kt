@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.base.CollectEffects
 import com.billsplitter.app.core.deeplink.InviteLinks
+import com.billsplitter.app.core.platform.PlatformApps
 import com.billsplitter.app.core.platform.PlatformClipboard
 import com.billsplitter.app.core.platform.PlatformShare
 import com.billsplitter.app.core.ui.AppCard
@@ -71,6 +72,7 @@ fun GroupDetailScreen(
     val scope = rememberCoroutineScope()
     val share = koinInject<PlatformShare>()
     val clipboard = koinInject<PlatformClipboard>()
+    val apps = koinInject<PlatformApps>()
 
     LaunchedEffect(Unit) { viewModel.onIntent(GroupDetailIntent.Refresh) }
     CollectEffects(viewModel.effect) { effect ->
@@ -82,6 +84,7 @@ fun GroupDetailScreen(
             is GroupDetailUiEffect.Ui.CopyText -> {
                 clipboard.copyText(effect.text)
                 scope.launch { snackbar.showSnackbar(effect.message) }
+                if (effect.openInstapay) apps.openInstapay()
             }
         }
     }
@@ -138,7 +141,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
         }
         settle -> StepScaffold(
             snackbar = snackbar, title = "تسوية الحسابات", subtitle = "مين يدفع لمين",
-            bottomLabel = "سجّلت إني دفعت", bottomEnabled = myTransfer != null && !uiState.isBusy,
+            bottomLabel = if (d?.iAmOwner == true) "سجّلت إني دفعت" else null, bottomEnabled = myTransfer != null && !uiState.isBusy,
             onBottomClick = { myTransfer?.let { onIntent(GroupDetailIntent.SettleClicked(it)) } },
             secondaryLabel = if (owedName != null) "ذكّر $owedName" else "رجوع",
             onBack = { if (owedToMe != null) onIntent(GroupDetailIntent.ReminderClicked(owedToMe)) else onIntent(GroupDetailIntent.SettleClosed) },
@@ -163,14 +166,15 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     }
                     PersonRow(
                         avatar = from?.name?.take(1).orEmpty().ifBlank { "👤" }, colorIndex = colorOf(t.fromId), name = title,
-                        caption = "تحويل أو كاش", trailing = t.amountCents.formatCents(),
-                        onClick = { onIntent(GroupDetailIntent.SettleClicked(t)) },
+                        trailing = t.amountCents.formatCents(),
+                        caption = if (d.iAmOwner) "اضغط لتسجيل التسوية" else "تحويل أو كاش",
+                        onClick = if (d.iAmOwner) ({ onIntent(GroupDetailIntent.SettleClicked(t)) }) else null,
                     )
                     if (from?.isMe == true && to?.instapayAddress != null) {
                         SoftButton("ادفع بـ InstaPay", { onIntent(GroupDetailIntent.InstapayClicked(t)) }, Modifier.fillMaxWidth())
                     }
                 }
-                Banner(BannerKind.Info, "الدفع بيحصل برا التطبيق، سجّله هنا بعد ما تدفع.")
+                Banner(BannerKind.Info, if (d.iAmOwner) "الدفع بيحصل برا التطبيق، سجّله هنا بعد ما تتأكد إنه اتدفع." else "الدفع بيحصل برا التطبيق. صاحب الجروب هو اللي بيسجّل إن التسوية تمت.")
             }
         }
         else -> StepScaffold(

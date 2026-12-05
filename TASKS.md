@@ -117,3 +117,8 @@ Done (CI: backend SQL tests, android, ios-compile green; NOT verified on a devic
 - NOT designed in the Figma file (built from the existing design kit components). TODO: add frames when convenient.
 Owner step: run `supabase db push` again to apply the new migration to the staging project.
 Open: the button does not open the InstaPay app (no verified deep link; copy only); free-form calendar date (presets only); due-date reminders/notifications; settlement due date is UTC-day based.
+
+## Phase 10 — InstaPay opens the app, owner-only settlements (2026-12-05)
+- InstaPay button: copies the receiver's IPA, then opens the app (Android launch intent for `com.egyptianbanks.instapay` with Play Store fallback + `<queries>` in the manifest; iOS opens the App Store page id1592108795, no known URL scheme). Verified from the store listings only; InstaPay has no public deep link that prefills the amount (checked: only in-app QR / payment links). Not run on a device; iOS opener is blind-written.
+- Migration `20261205130000_owner_only_settlements.sql`: `record_settlement` is owner-only (`forbidden` otherwise). Test: `supabase/tests/rpc_test_owner_settle.sql`. App: only the owner sees the "سجّلت إني دفعت" button and can tap transfer rows; members see an explanation banner. Owner step: `supabase db push` again.
+- Open: members cannot flag "I paid" for the owner to confirm (would need a pending-settlement table).

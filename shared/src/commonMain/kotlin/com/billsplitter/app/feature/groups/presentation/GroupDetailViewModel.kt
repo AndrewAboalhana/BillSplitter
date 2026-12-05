@@ -64,7 +64,9 @@ class GroupDetailViewModel(
                 val name = uiState.value.ghostName
                 act(null, onSuccess = { setState { copy(showAddGhost = false, ghostName = "") } }) { id -> addGhost(id, name).map { } }
             }
-            is GroupDetailIntent.SettleClicked -> setState { copy(confirmSettle = intent.transfer) }
+            is GroupDetailIntent.SettleClicked ->
+                if (uiState.value.detail?.iAmOwner == true) setState { copy(confirmSettle = intent.transfer) }
+                else sendEffect(GroupDetailUiEffect.Ui.ShowMessage("صاحب الجروب بس هو اللي بيسجّل التسوية"))
             GroupDetailIntent.SettleConfirmed -> {
                 val t = uiState.value.confirmSettle ?: return
                 setState { copy(confirmSettle = null) }
@@ -155,7 +157,7 @@ class GroupDetailViewModel(
         if (address == null) {
             sendEffect(GroupDetailUiEffect.Ui.ShowMessage("${to.name} لسه ماحطش عنوان InstaPay"))
         } else {
-            sendEffect(GroupDetailUiEffect.Ui.CopyText(address, "اتنسخ عنوان InstaPay لـ ${to.name}. افتح InstaPay وابعتله ${t.amountCents.formatCents()}"))
+            sendEffect(GroupDetailUiEffect.Ui.CopyText(address, "اتنسخ عنوان InstaPay لـ ${to.name}. ابعتله ${t.amountCents.formatCents()}", openInstapay = true))
         }
     }
 
