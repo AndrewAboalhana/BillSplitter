@@ -52,7 +52,7 @@ class GroupsRepositoryImpl(
 
     override suspend fun getGroup(id: String): Result<GroupDetail> = call {
         val me = sessions.session.value?.userId ?: throw BackendException("unauthorized", 401)
-        val info = client.get("groups?select=id,name,currency&id=eq.$id").rows().firstOrNull() ?: throw BackendException("not_found")
+        val info = client.get("groups?select=id,name,currency,settle_due_date&id=eq.$id").rows().firstOrNull() ?: throw BackendException("not_found")
         val roles = client.get("group_members?select=id,user_id,role&group_id=eq.$id").rows()
         val owners = roles.filter { it.str("role") == "owner" }.map { it.str("id") }.toSet()
         val balances = client.rpc("get_group_balances", buildJsonObject { put("p_group", id) }).rows()
@@ -64,6 +64,7 @@ class GroupsRepositoryImpl(
                 isMe = b.str("user_id") == me,
                 isOwner = b.str("member_id") in owners,
                 balanceCents = b["balance_cents"]?.jsonPrimitive?.longOrNull ?: 0L,
+                instapayAddress = b.optStr("instapay_address"),
             )
         }
         val myMember = members.firstOrNull { it.isMe } ?: throw BackendException("forbidden")
@@ -96,6 +97,7 @@ class GroupsRepositoryImpl(
             id = info.str("id"), name = info.str("name"), currency = info.str("currency").ifBlank { "EGP" },
             members = members, expenses = expenses, settlements = settlements,
             myMemberId = myMember.id, iAmOwner = myMember.isOwner,
+            dueDate = info.optStr("settle_due_date"),
         )
     }
 
@@ -165,6 +167,19 @@ class GroupsRepositoryImpl(
         }); Unit
     }
 
+    override suspend fun setGroupDueDate(groupId: String, isoDate: String?): Result<Unit> = call {
+        client.rpc("set_group_due_date", buildJsonObject { put("p_group", groupId); put("p_date", isoDate) }); Unit
+    }
+
+    override suspend fun setInstapayAddress(address: String): Result<Unit> = call {
+        client.rpc("set_instapay_address", buildJsonObject { put("p_address", address) }); Unit
+    }
+
+    override suspend fun getMyInstapayAddress(): Result<String> = call {
+        val me = sessions.session.value?.userId ?: throw BackendException("unauthorized", 401)
+        client.get("profiles?select=instapay_address&id=eq.$me").rows().firstOrNull()?.optStr("instapay_address").orEmpty()
+    }
+
     private suspend inline fun <T> call(block: () -> T): Result<T> = try {
         Result.success(block())
     } catch (e: CancellationException) {
@@ -183,3 +198,6 @@ private fun JsonObject.requireOk(): JsonObject {
     if (this["ok"]?.jsonPrimitive?.booleanOrNull != true) throw BackendException(str("error").ifBlank { "invalid_invite" })
     return this
 }
+
+private fun JsonObject.optStr(key: String): String? =
+    (this[key] as? JsonPrimitive)?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.contentOrNull?.takeIf { it.isNotBlank() }

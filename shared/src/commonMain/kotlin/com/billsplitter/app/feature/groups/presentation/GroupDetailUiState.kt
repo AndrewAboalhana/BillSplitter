@@ -23,4 +23,5 @@ data class GroupDetailUiState(
     val confirmDeleteExpenseId: String? = null,
     val confirmSettle: Transfer? = null,
     val view: GroupView = GroupView.Overview,
+    val showDueDialog: Boolean = false,
 ) : BaseUiState

@@ -13,8 +13,11 @@ import com.billsplitter.app.feature.groups.domain.usecase.ObserveActiveGroupIdUs
 import com.billsplitter.app.feature.groups.domain.usecase.RecordSettlementUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.RemoveMemberUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.RevokeInvitesUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.SetGroupDueDateUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.SuggestSettlementsUseCase
 import com.billsplitter.app.core.ui.formatCents
+import com.billsplitter.app.core.ui.isoDatePlusDays
+import com.billsplitter.app.core.ui.nowMs
 import com.billsplitter.app.feature.groups.domain.model.Transfer
 import kotlinx.coroutines.launch
 
@@ -29,6 +32,7 @@ class GroupDetailViewModel(
     private val leaveGroup: LeaveGroupUseCase,
     private val recordSettlement: RecordSettlementUseCase,
     private val suggestSettlements: SuggestSettlementsUseCase,
+    private val setDueDate: SetGroupDueDateUseCase,
 ) : BaseViewModel<GroupDetailIntent, GroupDetailUiState, GroupDetailUiEffect>(GroupDetailUiState()) {
 
     private val groupId: String? get() = observeActiveGroup().value
@@ -81,11 +85,19 @@ class GroupDetailViewModel(
             GroupDetailIntent.LeaveClicked -> setState { copy(confirmLeave = true) }
             GroupDetailIntent.LeaveConfirmed -> leave()
             GroupDetailIntent.DialogDismissed -> setState {
-                copy(confirmLeave = false, confirmRemoveMemberId = null, confirmDeleteExpenseId = null, confirmSettle = null)
+                copy(confirmLeave = false, confirmRemoveMemberId = null, confirmDeleteExpenseId = null, confirmSettle = null, showDueDialog = false)
             }
             GroupDetailIntent.SettleOpened -> setState { copy(view = GroupView.Settle) }
             GroupDetailIntent.SettleClosed -> setState { copy(view = GroupView.Overview) }
             is GroupDetailIntent.ReminderClicked -> remind(intent.transfer)
+            GroupDetailIntent.DueDateClicked -> if (uiState.value.detail?.iAmOwner == true) setState { copy(showDueDialog = true) }
+            is GroupDetailIntent.DueDatePicked -> {
+                val days = intent.days
+                setState { copy(showDueDialog = false) }
+                val iso = days?.let { isoDatePlusDays(nowMs(), it) }
+                act(if (iso == null) "اتشال موعد التسوية" else "اتحدد موعد التسوية") { id -> setDueDate(id, iso) }
+            }
+            is GroupDetailIntent.InstapayClicked -> instapay(intent.transfer)
             GroupDetailIntent.BackClicked -> {
                 if (uiState.value.view == GroupView.Settle) setState { copy(view = GroupView.Overview) }
                 else sendEffect(GroupDetailUiEffect.Navigation.NavigateBack)
@@ -133,6 +145,17 @@ class GroupDetailViewModel(
                     setState { copy(isBusy = false, inviteCode = code, inviteForName = forName) }
                 }
                 .onFailure { e -> setState { copy(isBusy = false, actionError = e.toUserMessage()) } }
+        }
+    }
+
+    private fun instapay(t: Transfer) {
+        val d = uiState.value.detail ?: return
+        val to = d.members.firstOrNull { it.id == t.toId } ?: return
+        val address = to.instapayAddress
+        if (address == null) {
+            sendEffect(GroupDetailUiEffect.Ui.ShowMessage("${to.name} لسه ماحطش عنوان InstaPay"))
+        } else {
+            sendEffect(GroupDetailUiEffect.Ui.CopyText(address, "اتنسخ عنوان InstaPay لـ ${to.name}. افتح InstaPay وابعتله ${t.amountCents.formatCents()}"))
         }
     }
 

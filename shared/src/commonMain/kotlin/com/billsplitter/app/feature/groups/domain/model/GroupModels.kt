@@ -11,6 +11,8 @@ data class Member(
     val isOwner: Boolean,
     /** Positive: the group owes this member. Negative: this member owes the group. */
     val balanceCents: Long,
+    /** InstaPay address the member chose to share with the group (null for name-only members). */
+    val instapayAddress: String? = null,
 )
 
 data class GroupExpense(
@@ -34,6 +36,8 @@ data class GroupDetail(
     val settlements: List<GroupSettlement>,
     val myMemberId: String,
     val iAmOwner: Boolean,
+    /** ISO date (yyyy-MM-dd) the owner wants everyone settled by. */
+    val dueDate: String? = null,
 )
 
 /** Suggested payment that settles part of the group's debts. */

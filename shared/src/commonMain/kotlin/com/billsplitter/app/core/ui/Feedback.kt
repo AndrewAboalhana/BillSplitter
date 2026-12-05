@@ -106,6 +106,24 @@ fun ConfirmDialog(
     }
 }
 
+/** Bottom-line choice list (e.g. settlement due date presets). The last option can be marked as destructive. */
+@Composable
+fun ChoiceDialog(title: String, options: List<Pair<String, () -> Unit>>, onDismiss: () -> Unit, dangerLast: Boolean = false) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Card).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            options.forEachIndexed { i, (label, action) ->
+                if (dangerLast && i == options.lastIndex) DangerButton(label, action, Modifier.fillMaxWidth())
+                else SoftButton(label, action, Modifier.fillMaxWidth())
+            }
+            GhostButton("إلغاء", onDismiss, Modifier.fillMaxWidth())
+        }
+    }
+}
+
 @Composable
 fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(999.dp)

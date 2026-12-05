@@ -12,4 +12,7 @@ data class SettingsUiState(
     val aiConsentGiven: Boolean = false,
     val showSignOutConfirm: Boolean = false,
     val showDeleteConfirm: Boolean = false,
+    val instapayText: String = "",
+    val instapaySaved: String = "",
+    val isSavingInstapay: Boolean = false,
 ) : BaseUiState

@@ -9,5 +9,7 @@ sealed interface SettingsIntent {
     data object DialogDismissed : SettingsIntent
     data object RevokeConsentClicked : SettingsIntent
     data object PrivacyPolicyClicked : SettingsIntent
+    data class InstapayChanged(val value: String) : SettingsIntent
+    data object InstapaySaveClicked : SettingsIntent
     data object BackClicked : SettingsIntent
 }

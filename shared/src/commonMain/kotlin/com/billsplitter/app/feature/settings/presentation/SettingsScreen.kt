@@ -26,6 +26,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.base.CollectEffects
 import com.billsplitter.app.core.ui.AppCard
 import com.billsplitter.app.core.ui.AppColors
+import com.billsplitter.app.core.ui.AppField
+import com.billsplitter.app.core.ui.SoftButton
 import com.billsplitter.app.core.ui.AppTheme
 import com.billsplitter.app.core.ui.Avatar
 import com.billsplitter.app.core.ui.ConfirmDialog
@@ -65,6 +67,23 @@ fun SettingsScreen(
     SettingsContent(uiState, snackbar, viewModel::onIntent)
 }
 
+/** Address shared with group mates so they can pay you through InstaPay. */
+@Composable
+private fun InstapayCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit) {
+    AppCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("عنوان InstaPay", style = MaterialTheme.typography.titleLarge)
+            Text("بيظهر لأعضاء جروباتك عشان يدفعولك بسهولة. سيبه فاضي لو مش عايز تشاركه.", style = MaterialTheme.typography.bodySmall)
+            AppField(uiState.instapayText, { onIntent(SettingsIntent.InstapayChanged(it)) }, "مثال: name@instapay", Modifier.fillMaxWidth())
+            SoftButton(
+                if (uiState.isSavingInstapay) "جاري الحفظ..." else "حفظ",
+                { if (uiState.instapayText.trim() != uiState.instapaySaved) onIntent(SettingsIntent.InstapaySaveClicked) },
+                Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
 @Composable
 private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostState, onIntent: (SettingsIntent) -> Unit) {
     StepScaffold(snackbar = snackbar, title = "الحساب", tab = com.billsplitter.app.core.ui.AppTab.Settings) {
@@ -76,7 +95,10 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
                 detail = "سجّل دخول عشان تمسح الفواتير بالـ AI وتعمل جروبات وتدعو أصحابك.",
                 action = "سجّل دخول / اعمل حساب" to { onIntent(SettingsIntent.SignInClicked) },
             )
-            else -> SignedInSection(uiState.user, uiState.quota, onIntent)
+            else -> {
+                SignedInSection(uiState.user, uiState.quota, onIntent)
+                InstapayCard(uiState, onIntent)
+            }
         }
         if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
 

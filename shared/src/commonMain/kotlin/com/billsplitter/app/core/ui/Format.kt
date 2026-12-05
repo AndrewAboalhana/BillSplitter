@@ -61,3 +61,43 @@ fun formatDateTime(epochMs: Long): String {
     fun two(n: Long) = n.toString().padStart(2, '0')
     return "$y-${two(m)}-${two(d)} ${two(secs / 3600)}:${two(secs % 3600 / 60)}"
 }
+
+@OptIn(kotlin.time.ExperimentalTime::class)
+fun nowMs(): Long = kotlin.time.Clock.System.now().toEpochMilliseconds()
+
+/** Epoch millis -> "2026-12-05" (UTC). */
+fun isoDateOf(epochMs: Long): String = formatDateTime(epochMs).take(10)
+
+fun isoDatePlusDays(fromMs: Long, days: Int): String = isoDateOf(fromMs + days * 86_400_000L)
+
+/** Whole days from today (UTC) to an ISO "yyyy-MM-dd" date: 0 = today, negative = overdue. Null if unparsable. */
+fun daysUntil(iso: String, nowMs: Long): Int? {
+    val parts = iso.take(10).split('-')
+    if (parts.size != 3) return null
+    val y0 = parts[0].toLongOrNull() ?: return null
+    val m = parts[1].toLongOrNull() ?: return null
+    val d = parts[2].toLongOrNull() ?: return null
+    // days-from-civil (Howard Hinnant)
+    val y = if (m <= 2) y0 - 1 else y0
+    val era = y.floorDiv(400L)
+    val yoe = y - era * 400
+    val doy = (153 * (if (m > 2) m - 3 else m + 9) + 2) / 5 + d - 1
+    val doe = yoe * 365 + yoe / 4 - yoe / 100 + doy
+    val target = era * 146_097 + doe - 719_468
+    return (target - nowMs.floorDiv(86_400_000L)).toInt()
+}
+
+/** "موعد التسوية" caption: "2026-12-10 · بعد 5 أيام". */
+fun dueCaption(iso: String, nowMs: Long): String {
+    val days = daysUntil(iso, nowMs) ?: return iso
+    val rel = when {
+        days < -1 -> "عدّى بـ ${-days} أيام"
+        days == -1 -> "عدّى بيوم"
+        days == 0 -> "النهاردة"
+        days == 1 -> "بكره"
+        days == 2 -> "بعد يومين"
+        days <= 10 -> "بعد $days أيام"
+        else -> "بعد $days يوم"
+    }
+    return "$iso · $rel"
+}

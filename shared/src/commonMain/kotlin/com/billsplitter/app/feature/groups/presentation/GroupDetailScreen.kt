@@ -21,13 +21,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.base.CollectEffects
 import com.billsplitter.app.core.deeplink.InviteLinks
+import com.billsplitter.app.core.platform.PlatformClipboard
 import com.billsplitter.app.core.platform.PlatformShare
 import com.billsplitter.app.core.ui.AppCard
 import com.billsplitter.app.core.ui.AppColors
 import com.billsplitter.app.core.ui.AppField
 import com.billsplitter.app.core.ui.AppTheme
 import com.billsplitter.app.core.ui.Avatar
+import com.billsplitter.app.core.ui.ChoiceDialog
 import com.billsplitter.app.core.ui.ConfirmDialog
+import com.billsplitter.app.core.ui.dueCaption
+import com.billsplitter.app.core.ui.daysUntil
+import com.billsplitter.app.core.ui.nowMs
 import com.billsplitter.app.core.ui.DangerButton
 import com.billsplitter.app.core.ui.DelButton
 import com.billsplitter.app.core.ui.EmptyState
@@ -65,6 +70,7 @@ fun GroupDetailScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val share = koinInject<PlatformShare>()
+    val clipboard = koinInject<PlatformClipboard>()
 
     LaunchedEffect(Unit) { viewModel.onIntent(GroupDetailIntent.Refresh) }
     CollectEffects(viewModel.effect) { effect ->
@@ -73,6 +79,10 @@ fun GroupDetailScreen(
             GroupDetailUiEffect.Navigation.ToAddExpense -> onNavigateToAddExpense()
             is GroupDetailUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is GroupDetailUiEffect.Ui.ShareText -> share.shareText(effect.text)
+            is GroupDetailUiEffect.Ui.CopyText -> {
+                clipboard.copyText(effect.text)
+                scope.launch { snackbar.showSnackbar(effect.message) }
+            }
         }
     }
 
@@ -84,6 +94,18 @@ private fun money(cents: Long, currency: String) = "${cents.formatCents()} ${if 
 @Composable
 private fun SectionLabel(text: String) {
     Text(text, style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Text2), modifier = Modifier.fillMaxWidth())
+}
+
+/** Settlement due date row. Only the owner can tap it to change the date. */
+@Composable
+private fun DueDateRow(d: GroupDetail, onIntent: (GroupDetailIntent) -> Unit) {
+    val now = nowMs()
+    PersonRow(
+        avatar = "📅", colorIndex = 0, name = "موعد التسوية",
+        caption = d.dueDate?.let { dueCaption(it, now) } ?: if (d.iAmOwner) "اضغط عشان تحدد موعد" else "صاحب الجروب لسه ماحددش موعد",
+        trailing = null,
+        onClick = if (d.iAmOwner) ({ onIntent(GroupDetailIntent.DueDateClicked) }) else null,
+    )
 }
 
 private fun colorOf(id: String) = id.hashCode().let { if (it < 0) -it else it }
@@ -124,6 +146,9 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
             val total = uiState.transfers.sumOf { it.amountCents }
             TotalCard("إجمالي المتبقي", money(total, d!!.currency), "بين ${d.members.size} أعضاء")
             if (uiState.actionError != null) Banner(BannerKind.Error, uiState.actionError)
+            DueDateRow(d, onIntent)
+            val overdue = d.dueDate?.let { (daysUntil(it, nowMs()) ?: 0) < 0 } == true
+            if (overdue && uiState.transfers.isNotEmpty()) Banner(BannerKind.Warning, "عدّى موعد التسوية. ادفعوا اللي عليكم وسجّلوه هنا.")
             SectionLabel("المطلوب")
             if (uiState.transfers.isEmpty()) {
                 Banner(BannerKind.Info, "كله متسوّي، محدش عليه حاجة لحد.")
@@ -141,6 +166,9 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         caption = "تحويل أو كاش", trailing = t.amountCents.formatCents(),
                         onClick = { onIntent(GroupDetailIntent.SettleClicked(t)) },
                     )
+                    if (from?.isMe == true && to?.instapayAddress != null) {
+                        SoftButton("ادفع بـ InstaPay", { onIntent(GroupDetailIntent.InstapayClicked(t)) }, Modifier.fillMaxWidth())
+                    }
                 }
                 Banner(BannerKind.Info, "الدفع بيحصل برا التطبيق، سجّله هنا بعد ما تدفع.")
             }
@@ -167,6 +195,9 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         when { bal > 0 -> "لك ${money(bal, d.currency)}"; bal < 0 -> "عليك ${money(-bal, d.currency)}"; else -> "متسوّي" },
                         "من ${d.expenses.size} مصاريف",
                     )
+                    DueDateRow(d, onIntent)
+                    val overdue = d.dueDate?.let { (daysUntil(it, nowMs()) ?: 0) < 0 } == true
+                    if (overdue && uiState.transfers.isNotEmpty()) Banner(BannerKind.Warning, "عدّى موعد التسوية. افتح تسوية الحسابات وادفع اللي عليك.")
                     if (uiState.actionError != null) Banner(BannerKind.Error, uiState.actionError)
                     if (uiState.errorMessage != null) Banner(BannerKind.Error, uiState.errorMessage)
                     SectionLabel("آخر المصاريف")
@@ -219,6 +250,16 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
         }
     }
 
+    if (uiState.showDueDialog && d != null) {
+        val options = buildList<Pair<String, () -> Unit>> {
+            add("بعد 3 أيام" to { onIntent(GroupDetailIntent.DueDatePicked(3)) })
+            add("بعد أسبوع" to { onIntent(GroupDetailIntent.DueDatePicked(7)) })
+            add("بعد أسبوعين" to { onIntent(GroupDetailIntent.DueDatePicked(14)) })
+            add("بعد شهر" to { onIntent(GroupDetailIntent.DueDatePicked(30)) })
+            if (d.dueDate != null) add("شيل الموعد" to { onIntent(GroupDetailIntent.DueDatePicked(null)) })
+        }
+        ChoiceDialog("موعد التسوية", options, { onIntent(GroupDetailIntent.DialogDismissed) }, dangerLast = d.dueDate != null)
+    }
     if (uiState.confirmLeave) ConfirmDialog(
         "تطلع من الجروب؟", "مصاريفك هتفضل ظاهرة لأصحابك باسمك عشان الحسابات تفضل مظبوطة.", "اطلع",
         { onIntent(GroupDetailIntent.LeaveConfirmed) }, { onIntent(GroupDetailIntent.DialogDismissed) }, danger = true,

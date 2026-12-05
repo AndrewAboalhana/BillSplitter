@@ -51,6 +51,9 @@ import com.billsplitter.app.feature.groups.domain.usecase.PreviewInviteUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.RecordSettlementUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.RemoveMemberUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.RevokeInvitesUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.GetMyInstapayAddressUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.SetGroupDueDateUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.SetInstapayAddressUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.SplitEquallyUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.SuggestSettlementsUseCase
 import com.billsplitter.app.feature.groups.presentation.AddExpenseViewModel
@@ -113,6 +116,9 @@ val groupsModule = module {
     factory { OpenGroupUseCase(get()) }
     factory { ObserveActiveGroupIdUseCase(get()) }
     factory { ListGroupsUseCase(get()) }
+    factory { SetGroupDueDateUseCase(get()) }
+    factory { SetInstapayAddressUseCase(get()) }
+    factory { GetMyInstapayAddressUseCase(get()) }
     factory { GetGroupDetailUseCase(get()) }
     factory { CreateGroupUseCase(get()) }
     factory { AddGhostMemberUseCase(get()) }

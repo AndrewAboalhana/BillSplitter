@@ -9,6 +9,8 @@ import com.billsplitter.app.feature.auth.domain.usecase.SignOutUseCase
 import com.billsplitter.app.feature.scan.domain.usecase.ObserveScanQuotaUseCase
 import com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase
 import com.billsplitter.app.feature.settings.domain.usecase.RevokeAiConsentUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.GetMyInstapayAddressUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.SetInstapayAddressUseCase
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -19,12 +21,16 @@ class SettingsViewModel(
     private val signOut: SignOutUseCase,
     private val deleteAccount: DeleteAccountUseCase,
     private val revokeConsent: RevokeAiConsentUseCase,
+    private val getInstapay: GetMyInstapayAddressUseCase,
+    private val saveInstapay: SetInstapayAddressUseCase,
 ) : BaseViewModel<SettingsIntent, SettingsUiState, SettingsUiEffect>(SettingsUiState()) {
 
     init {
         viewModelScope.launch {
             combine(observeUser(), observeQuota(), observeSettings()) { u, q, s -> Triple(u, q, s) }.collect { (u, q, s) ->
+                val signedInNow = u != null && uiState.value.user == null
                 setState { copy(user = u, quota = q, aiConsentGiven = s.aiConsentGiven) }
+                if (signedInNow) loadInstapay()
             }
         }
     }
@@ -46,7 +52,29 @@ class SettingsViewModel(
                 sendEffect(SettingsUiEffect.Ui.ShowMessage("اتلغت الموافقة — هنسألك تاني قبل أول مسح"))
             }
             SettingsIntent.PrivacyPolicyClicked -> sendEffect(SettingsUiEffect.Ui.OpenUrl(PRIVACY_URL))
+            is SettingsIntent.InstapayChanged -> setState { copy(instapayText = intent.value.take(80)) }
+            SettingsIntent.InstapaySaveClicked -> saveInstapayAddress()
             SettingsIntent.BackClicked -> sendEffect(SettingsUiEffect.Navigation.NavigateBack)
+        }
+    }
+
+    private fun loadInstapay() {
+        viewModelScope.launch {
+            getInstapay().onSuccess { a -> setState { copy(instapayText = a, instapaySaved = a) } }
+        }
+    }
+
+    private fun saveInstapayAddress() {
+        val value = uiState.value.instapayText.trim()
+        if (uiState.value.isSavingInstapay) return
+        viewModelScope.launch {
+            setState { copy(isSavingInstapay = true, errorMessage = null) }
+            saveInstapay(value)
+                .onSuccess {
+                    setState { copy(isSavingInstapay = false, instapayText = value, instapaySaved = value) }
+                    sendEffect(SettingsUiEffect.Ui.ShowMessage(if (value.isEmpty()) "اتشال عنوان InstaPay" else "اتحفظ عنوان InstaPay"))
+                }
+                .onFailure { e -> setState { copy(isSavingInstapay = false, errorMessage = e.toUserMessage()) } }
         }
     }
 

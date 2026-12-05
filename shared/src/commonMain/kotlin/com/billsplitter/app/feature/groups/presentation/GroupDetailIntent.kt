@@ -27,5 +27,9 @@ sealed interface GroupDetailIntent {
     data object SettleOpened : GroupDetailIntent
     data object SettleClosed : GroupDetailIntent
     data class ReminderClicked(val transfer: Transfer) : GroupDetailIntent
+    data object DueDateClicked : GroupDetailIntent
+    /** Days from today; null removes the due date. */
+    data class DueDatePicked(val days: Int?) : GroupDetailIntent
+    data class InstapayClicked(val transfer: Transfer) : GroupDetailIntent
     data object BackClicked : GroupDetailIntent
 }

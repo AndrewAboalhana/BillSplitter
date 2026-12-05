@@ -23,5 +23,8 @@ interface GroupsRepository {
     suspend fun removeMember(groupId: String, memberId: String): Result<Unit>
     suspend fun createExpense(groupId: String, title: String, amountCents: Long, paidById: String, splits: Map<String, Long>): Result<Unit>
     suspend fun deleteExpense(expenseId: String): Result<Unit>
+    suspend fun setGroupDueDate(groupId: String, isoDate: String?): Result<Unit>
+    suspend fun setInstapayAddress(address: String): Result<Unit>
+    suspend fun getMyInstapayAddress(): Result<String>
     suspend fun recordSettlement(groupId: String, fromId: String, toId: String, amountCents: Long): Result<Unit>
 }
