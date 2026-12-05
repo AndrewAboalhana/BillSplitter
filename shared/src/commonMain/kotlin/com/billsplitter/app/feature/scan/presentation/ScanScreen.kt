@@ -65,7 +65,9 @@ import com.billsplitter.app.core.ui.BreakdownCard
 import com.billsplitter.app.core.ui.FeatureRow
 import com.billsplitter.app.core.ui.ItemRowCard
 import com.billsplitter.app.core.ui.SoftButton
+import com.billsplitter.app.core.ui.PulsingIllustration
 import com.billsplitter.app.core.ui.StateIllustration
+import com.billsplitter.app.core.ui.breathing
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -150,10 +152,10 @@ private fun UploadSection(error: String?, onIntent: (ScanIntent) -> Unit) {
 @Composable
 private fun ScanningSection() {
     // Figma "AR/06 Scanning": illustration + three progress rows. Row copy is ours (the file only names the rows).
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { StateIllustration(AppIcon.Receipt, AppColors.Mint, AppColors.Gold) }
-    FeatureRow(AppIcon.Camera, "بنقرأ الصورة", "بنحدد الأصناف والأسعار")
-    FeatureRow(AppIcon.Calc, "بنحسب", "المجموع والخدمة والضريبة")
-    FeatureRow(AppIcon.Users, "بنجهّز التقسيم", "تقدر توزّع على صحابك بعد لحظات")
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { PulsingIllustration(AppIcon.Receipt, AppColors.Mint, AppColors.Gold) }
+    FeatureRow(AppIcon.Camera, "بنقرأ الصورة", "بنحدد الأصناف والأسعار", Modifier.breathing(0))
+    FeatureRow(AppIcon.Calc, "بنحسب", "المجموع والخدمة والضريبة", Modifier.breathing(300))
+    FeatureRow(AppIcon.Users, "بنجهّز التقسيم", "تقدر توزّع على صحابك بعد لحظات", Modifier.breathing(600))
 }
 
 @Composable

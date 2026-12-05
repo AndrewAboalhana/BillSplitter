@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.billsplitter.app.core.ui.AppColors
 import com.billsplitter.app.core.ui.PersonRow
 import com.billsplitter.app.core.ui.TotalCard
 import com.billsplitter.app.core.ui.currencyLabel
@@ -63,7 +64,7 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
         } else {
             val last = uiState.recent.first()
             TotalCard("آخر فاتورة", "${last.total.format2()} ${currencyLabel(last.currency)}", "${last.people.size} أشخاص · ${last.itemCount} أصناف")
-            Text("فواتيرك الأخيرة", style = MaterialTheme.typography.titleMedium)
+            Text("فواتيرك الأخيرة", style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Text2))
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 uiState.recent.forEach { e ->
                     PersonRow("🧾", 0, formatDateTime(e.createdAtMs), "${e.people.size} أشخاص", "${e.total.format2()} ${currencyLabel(e.currency)}")
@@ -71,11 +72,13 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
             }
         }
         GoldButton("صوّر فاتورة", { onIntent(HomeIntent.NewBillClicked) }, Modifier.fillMaxWidth())
-        SoftButton("أدخل الأصناف يدوي", { onIntent(HomeIntent.ManualEntryClicked) }, Modifier.fillMaxWidth())
-        Text("إزاي بتشتغل؟", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            FeatureRow(AppIcon.Camera, "صوّر الفاتورة", "بنقرأ الأصناف والأسعار لوحدنا")
-            FeatureRow(AppIcon.Users, "وزّع على صحابك", "وكل واحد يعرف حسابه")
+        if (uiState.recent.isEmpty()) SoftButton("أدخل الأصناف يدوي", { onIntent(HomeIntent.ManualEntryClicked) }, Modifier.fillMaxWidth())
+        if (uiState.recent.isEmpty()) {
+            Text("إزاي بتشتغل؟", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                FeatureRow(AppIcon.Camera, "صوّر الفاتورة", "بنقرأ الأصناف والأسعار لوحدنا")
+                FeatureRow(AppIcon.Users, "وزّع على صحابك", "وكل واحد يعرف حسابه")
+            }
         }
     }
 }

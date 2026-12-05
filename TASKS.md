@@ -98,3 +98,14 @@ GroupDetail, AddExpense, Join, Invalid invite, Settle up, Invite members, Add-bi
 - Each transfer row ("you owe X") gets "ادفع بـ InstaPay": amount (integer cents) + receiver's InstaPay address/phone.
 - Needs: receiver's InstaPay address stored on profile/member (migration + RPC + RLS), UI to set it.
 - Unverified: InstaPay has no documented public deep link with prefilled amount. Likely flow = copy amount + address to clipboard, then open the InstaPay app / bank app (Android intent, iOS URL scheme / App Store fallback). Verify on device before promising prefill.
+
+## Phase 8 — Figma screens implemented (2026-12-05, Figma MCP back)
+Done (CI android compiles; NOT verified on a device/emulator, iOS not visually checked):
+- Group detail (G2), Settle up (G4), Invite members (G5), Add expense (G3), Join/Invalid invite (G7) rebuilt from the file's design context; Home with bills (04) hides the how-it-works rows.
+- Dark tokens taken from the file: border #26332F, hero #1D3A31.
+- Loading animation: PulsingIllustration (breathing + expanding ring) in Scanning and LoadingBlock; scanning rows fade in sequence (`Modifier.breathing`).
+Deviations / still open:
+- Settle up secondary "ذكّر X" shares a reminder text (no push). Invite secondary is "تمام" (no clipboard API yet, so no "انسخ الكود").
+- "Add bill sheet" (05) not built: Scan screen's upload zone already offers camera/gallery; a Home bottom sheet needs a hand-off to Scan.
+- Groups empty (G6), consent dialog (02), copied toast (15), tablet/small-phone checks not re-verified against the file.
+- Still missing: Google/Apple login, deep link verification + Pages, settlement due date, InstaPay button, icon-placement bug (needs screenshot).

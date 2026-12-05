@@ -28,8 +28,8 @@ object AppColors {
     val Card get() = pick(0xFFFFFFFF, 0xFF161F1C)
     val CardHover get() = pick(0xFFEDE7DB, 0xFF1E2A26)
     // Dark border is not readable from the file (the dark panel reuses the light value); derived from bg/raised.
-    val Border get() = pick(0xFFE6DFD2, 0xFF2A3833)
-    val Border2 get() = pick(0xFFE6DFD2, 0xFF2A3833)
+    val Border get() = pick(0xFFE6DFD2, 0xFF26332F)
+    val Border2 get() = pick(0xFFE6DFD2, 0xFF26332F)
 
     // Brand (brand/primary, brand/on-primary, brand/accent, brand/on-accent)
     val Gold get() = pick(0xFF2F5D50, 0xFF7BC4A4)
@@ -38,7 +38,7 @@ object AppColors {
     val Accent get() = Color(0xFFF0A24B)
     val OnAccent get() = pick(0xFF1E2B2A, 0xFF0E1412)
     /** TotalCard surface (Figma fallback = brand/primary in light; dark value not defined in the file, derived). */
-    val Hero get() = pick(0xFF2F5D50, 0xFF1F4A3C)
+    val Hero get() = pick(0xFF2F5D50, 0xFF1D3A31)
     val OnHero get() = pick(0xFFF6F2EA, 0xFFE8F0EB)
 
     // Tints

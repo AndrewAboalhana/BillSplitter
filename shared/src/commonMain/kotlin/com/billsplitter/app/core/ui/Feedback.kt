@@ -52,7 +52,7 @@ fun LoadingBlock(label: String = "جاري التحميل...", modifier: Modifie
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CircularProgressIndicator(color = AppColors.Gold, strokeWidth = 2.5.dp)
+        PulsingIllustration(AppIcon.Receipt, AppColors.Mint, AppColors.Gold)
         Text(label, style = MaterialTheme.typography.bodySmall)
     }
 }
