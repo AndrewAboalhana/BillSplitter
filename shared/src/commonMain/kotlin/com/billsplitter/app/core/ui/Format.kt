@@ -43,3 +43,21 @@ fun Long.formatCents(): String {
 
 /** "25", "25.5", "٢٥,٥" -> 2500 / 2550 (rounded to the nearest cent). */
 fun String.toCentsOrZero(): Long = (toDoubleOrZero() * 100).roundToLong()
+
+/** Epoch millis -> "2026-12-05 02:56" (UTC; pure Kotlin so it works on both platforms). */
+fun formatDateTime(epochMs: Long): String {
+    val days = epochMs.floorDiv(86_400_000L)
+    val secs = epochMs.mod(86_400_000L) / 1000
+    // civil-from-days (Howard Hinnant)
+    val z = days + 719_468
+    val era = z.floorDiv(146_097L)
+    val doe = z - era * 146_097
+    val yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
+    val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
+    val mp = (5 * doy + 2) / 153
+    val d = doy - (153 * mp + 2) / 5 + 1
+    val m = if (mp < 10) mp + 3 else mp - 9
+    val y = yoe + era * 400 + if (m <= 2) 1 else 0
+    fun two(n: Long) = n.toString().padStart(2, '0')
+    return "$y-${two(m)}-${two(d)} ${two(secs / 3600)}:${two(secs % 3600 / 60)}"
+}

@@ -102,14 +102,13 @@ private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostSt
 private fun PreviewCard(p: InvitePreview) {
     GoldPanel(strong = true) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("🎉", style = MaterialTheme.typography.headlineLarge)
-            Text(p.groupName, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            Text("${p.memberCount} أعضاء", style = MaterialTheme.typography.bodySmall)
+            Text(p.groupName, style = MaterialTheme.typography.titleLarge.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero), textAlign = TextAlign.Center)
+            Text("${p.memberCount} أعضاء", style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero))
             when {
-                p.alreadyMember -> Text("انت بالفعل عضو في الجروب ده.", style = MaterialTheme.typography.bodySmall)
+                p.alreadyMember -> Text("انت بالفعل عضو في الجروب ده.", style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero))
                 p.ghostName != null -> Text(
                     "الدعوة دي مخصوصة لـ \"${p.ghostName}\" — هتاخد مكانه بكل مصاريفه.",
-                    style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero), textAlign = TextAlign.Center,
                 )
             }
         }

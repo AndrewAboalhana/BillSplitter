@@ -10,6 +10,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.billsplitter.app.core.ui.PersonRow
+import com.billsplitter.app.core.ui.TotalCard
+import com.billsplitter.app.core.ui.currencyLabel
+import com.billsplitter.app.core.ui.format2
+import com.billsplitter.app.core.ui.formatDateTime
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.billsplitter.app.core.base.CollectEffects
@@ -40,7 +47,8 @@ fun HomeScreen(
         }
     }
 
-    HomeContent(snackbar, viewModel::onIntent)
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    HomeContent(uiState, snackbar, viewModel::onIntent)
 }
 
 /**
@@ -48,9 +56,20 @@ fun HomeScreen(
  * The "with bills" variant (AR/04) needs bill history, which is not persisted yet (TASKS.md), so it is not built.
  */
 @Composable
-private fun HomeContent(snackbar: SnackbarHostState, onIntent: (HomeIntent) -> Unit) {
+private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onIntent: (HomeIntent) -> Unit) {
     StepScaffold(snackbar = snackbar, title = "أهلاً بيك", tab = AppTab.Home) {
-        EmptyState(AppIcon.Receipt, "لسه مفيش فواتير", "صوّر فاتورة وهنقسمها لك في ثواني.")
+        if (uiState.recent.isEmpty()) {
+            EmptyState(AppIcon.Receipt, "لسه مفيش فواتير", "صوّر فاتورة وهنقسمها لك في ثواني.")
+        } else {
+            val last = uiState.recent.first()
+            TotalCard("آخر فاتورة", "${last.total.format2()} ${currencyLabel(last.currency)}", "${last.people.size} أشخاص · ${last.itemCount} أصناف")
+            Text("فواتيرك الأخيرة", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                uiState.recent.forEach { e ->
+                    PersonRow("🧾", 0, formatDateTime(e.createdAtMs), "${e.people.size} أشخاص", "${e.total.format2()} ${currencyLabel(e.currency)}")
+                }
+            }
+        }
         GoldButton("صوّر فاتورة", { onIntent(HomeIntent.NewBillClicked) }, Modifier.fillMaxWidth())
         SoftButton("أدخل الأصناف يدوي", { onIntent(HomeIntent.ManualEntryClicked) }, Modifier.fillMaxWidth())
         Text("إزاي بتشتغل؟", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
@@ -64,5 +83,5 @@ private fun HomeContent(snackbar: SnackbarHostState, onIntent: (HomeIntent) -> U
 @Preview
 @Composable
 private fun HomePreview() {
-    AppTheme { HomeContent(remember { SnackbarHostState() }) {} }
+    AppTheme { HomeContent(HomeUiState(), remember { SnackbarHostState() }) {} }
 }

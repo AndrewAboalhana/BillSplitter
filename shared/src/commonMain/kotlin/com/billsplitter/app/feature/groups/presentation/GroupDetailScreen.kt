@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
+import com.billsplitter.app.core.ui.CompactButton
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -91,9 +92,9 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                 if (uiState.actionError != null) InlineError(uiState.actionError)
                 if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
                 GoldButton("➕ أضف مصروف", { onIntent(GroupDetailIntent.AddExpenseClicked) }, Modifier.fillMaxWidth(), enabled = !uiState.isBusy)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GhostButton("🔗 ادعُ أصحابك", { onIntent(GroupDetailIntent.InviteClicked) }, Modifier.weight(1f))
-                    GhostButton("👤 أضف بالاسم", { onIntent(GroupDetailIntent.AddGhostClicked) }, Modifier.weight(1f))
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GhostButton("ادعُ أصحابك", { onIntent(GroupDetailIntent.InviteClicked) }, Modifier.fillMaxWidth())
+                    GhostButton("أضف بالاسم", { onIntent(GroupDetailIntent.AddGhostClicked) }, Modifier.fillMaxWidth())
                 }
                 if (uiState.inviteCode != null) InviteCard(uiState.inviteCode, uiState.inviteForName, d.name, onIntent)
                 if (uiState.showAddGhost) GhostCard(uiState, onIntent)
@@ -153,8 +154,8 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
 private fun Header(d: GroupDetail) {
     GoldPanel(strong = true) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(d.name, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            Text("${d.members.size} أعضاء · ${d.expenses.size} مصروف", style = MaterialTheme.typography.bodySmall)
+            Text(d.name, style = MaterialTheme.typography.titleLarge.copy(color = AppColors.OnHero), textAlign = TextAlign.Center)
+            Text("${d.members.size} أعضاء · ${d.expenses.size} مصروف", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero), textAlign = TextAlign.Center)
         }
     }
 }
@@ -238,7 +239,7 @@ private fun TransferRow(t: Transfer, d: GroupDetail, onIntent: (GroupDetailInten
             Text("${from?.name.orEmpty()} ← ${to?.name.orEmpty()}", style = MaterialTheme.typography.titleMedium)
             Text(money(t.amountCents, d.currency), style = MaterialTheme.typography.bodySmall)
         }
-        GhostButton("تم الدفع", { onIntent(GroupDetailIntent.SettleClicked(t)) })
+        CompactButton("تم الدفع", { onIntent(GroupDetailIntent.SettleClicked(t)) })
     }
 }
 

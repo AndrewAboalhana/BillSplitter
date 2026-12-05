@@ -72,6 +72,12 @@ import com.billsplitter.app.feature.settings.domain.usecase.RevokeAiConsentUseCa
 import com.billsplitter.app.feature.settings.presentation.SettingsViewModel
 import com.billsplitter.app.feature.summary.presentation.SummaryViewModel
 import org.koin.core.module.dsl.viewModelOf
+import com.billsplitter.app.feature.history.data.HistoryRepositoryImpl
+import com.billsplitter.app.feature.history.domain.HistoryRepository
+import com.billsplitter.app.feature.history.domain.usecase.ClearHistoryUseCase
+import com.billsplitter.app.feature.history.domain.usecase.ObserveHistoryUseCase
+import com.billsplitter.app.feature.history.domain.usecase.SaveBillToHistoryUseCase
+import com.billsplitter.app.feature.history.presentation.HistoryViewModel
 import com.billsplitter.app.feature.onboarding.data.OnboardingRepositoryImpl
 import com.billsplitter.app.feature.onboarding.domain.CompleteOnboardingUseCase
 import com.billsplitter.app.feature.onboarding.domain.IsOnboardingSeenUseCase
@@ -169,6 +175,14 @@ val onboardingModule = module {
     viewModelOf(::OnboardingViewModel)
 }
 
+val historyModule = module {
+    single<HistoryRepository> { HistoryRepositoryImpl(get()) }
+    factory { ObserveHistoryUseCase(get()) }
+    factory { ClearHistoryUseCase(get()) }
+    factory { SaveBillToHistoryUseCase(get(), get()) }
+    viewModelOf(::HistoryViewModel)
+}
+
 val presentationModule = module {
     viewModelOf(::HomeViewModel)
     viewModelOf(::PeopleViewModel)
@@ -176,7 +190,7 @@ val presentationModule = module {
     viewModelOf(::SummaryViewModel)
 }
 
-val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, presentationModule)
+val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule)
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
 fun KoinApplication.installAppModules(backend: BackendConfig) {

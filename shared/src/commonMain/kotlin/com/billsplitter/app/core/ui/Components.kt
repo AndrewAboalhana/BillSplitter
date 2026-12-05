@@ -91,6 +91,15 @@ fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
     ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold), textAlign = TextAlign.Center) }
 }
 
+/** Small pill for use inside a row next to text (keeps the text column from being squeezed on narrow phones). */
+@Composable
+fun CompactButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.clip(RoundedCornerShape(999.dp)).background(AppColors.Mint).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Gold, fontWeight = FontWeight.SemiBold), maxLines = 1) }
+}
+
 /** Round button used in the header and the sheet (web .settings-btn / .modal-close). */
 @Composable
 fun CircleIconButton(icon: String, onClick: () -> Unit, size: Int = 36) {

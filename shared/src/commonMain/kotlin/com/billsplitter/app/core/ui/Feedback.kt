@@ -91,15 +91,15 @@ fun ConfirmDialog(
     danger: Boolean = false,
 ) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
-        val shape = RoundedCornerShape(18.dp)
+        val shape = RoundedCornerShape(28.dp)
         Column(
-            Modifier.fillMaxWidth().clip(shape).background(AppColors.Bg2).border(BorderStroke(1.dp, AppColors.Border2), shape).padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().clip(shape).background(AppColors.Card).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge)
-            Text(message, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 21.sp))
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GhostButton("إلغاء", onDismiss, Modifier.weight(1f))
+            Text(message, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SoftButton("إلغاء", onDismiss, Modifier.weight(1f))
                 if (danger) DangerButton(confirmLabel, onConfirm, Modifier.weight(1f)) else GoldButton(confirmLabel, onConfirm, Modifier.weight(1f))
             }
         }
@@ -108,11 +108,10 @@ fun ConfirmDialog(
 
 @Composable
 fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(13.dp)
+    val shape = RoundedCornerShape(999.dp)
     Box(
-        modifier.clip(shape).background(AppColors.Red.copy(alpha = 0.14f))
-            .border(BorderStroke(1.dp, AppColors.Red.copy(alpha = 0.4f)), shape)
-            .clickableNoRipple(onClick).padding(horizontal = 16.dp, vertical = 13.dp),
+        modifier.clip(shape).background(AppColors.Blush)
+            .clickableNoRipple(onClick).padding(horizontal = 24.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Red), textAlign = TextAlign.Center) }
 }
