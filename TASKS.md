@@ -77,3 +77,19 @@ NOT verified / not done:
 - Figma MCP hit the Starter-plan call limit mid-read: button/FeatureRow/onboarding texts, dark border + dark hero colour, and the logo vectors were NOT read; texts were written by us, dark border/hero are derived.
 - Not yet on the new design: GroupDetail, AddExpense, JoinGroup/Invalid invite, Settle up, Invite members, Add-bill bottom sheet, Offline screen, Copied toast, Home "with bills" (needs bill history storage), tablet/responsive checks.
 - Google/Apple login buttons: pending, to be done together.
+
+## Phase 7 — History + group fixes + MISSING LIST (2026-12-05)
+Done (CI android green; not verified on a device):
+- History persists finished bills locally (KeyValueStore JSON, max 100, names+totals only, no images); saved on Summary "تم"; History tab lists/expands/clears; Home shows recent bills.
+- Group header/join card text now uses OnHero (was default dark text on hero fill = "dark in light"); "تم الدفع" is a compact pill; invite buttons stacked; dialogs restyled.
+
+### Missing / not done
+1. Deep links: scheme `billsplitter://join` exists but untested; no deployed GitHub Pages for join.html; no https App Links (assetlinks.json) / iOS Associated Domains; cold-start + onNewIntent handling unverified.
+2. Settlement due date set by group owner: not implemented (needs `due_date` column + RPC + RLS + UI + reminder).
+3. Google / Apple sign-in: not wired. Android OAuth client created (package com.aa.split, SHA-1 21:3B:1C:A1:03:A5:83:A3:94:C4:E0:5C:E3:60:4C:4E:F4:22:C2:92). Need Play App Signing SHA-1 too, Apple Services ID/key, enable providers in Supabase.
+4. Icon placement + card sizes on some phones: group rows hardened, but cause of misplaced icons not confirmed; need screenshots (phone model + screen).
+5. Not verified anywhere: no device/emulator run, iOS blind-written parts.
+6. Owner steps: GitHub secrets SUPABASE_URL/ANON_KEY/HOST, Pages, Play Data safety + privacy policy, email-confirmation decision.
+
+### Deferred until Figma MCP limit resets (design)
+GroupDetail, AddExpense, Join, Invalid invite, Settle up, Invite members, Add-bill sheet, Offline, Copied toast, Home-with-bills, tablet checks, dark border/hero values, logo vectors, onboarding/button copy check.
