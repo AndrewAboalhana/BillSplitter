@@ -66,3 +66,14 @@ Design not yet applied screen-by-screen: People/Assign/Summary/Group screens onl
 Not done (see BACKLOG): Google/Apple sign-in (needs owner accounts), App Links / Universal Links on a custom domain, password reset, Google/Apple sign-in.
 
 👤 Owner steps (details in the PR description / chat): create Supabase project → `supabase db push` → set `GEMINI_API_KEY` secret → deploy functions → add `SUPABASE_URL`, `SUPABASE_ANON_KEY` (+ `SUPABASE_HOST` for iOS) as GitHub secrets / local gradle properties → enable GitHub Pages (for `join.html`) → update Play Data safety + privacy policy → decide email confirmation → test on devices.
+
+## Phase 6 — Figma file fPtSCW2N7lfOPZl6qvkKoi (design system + screens)
+Done (CI green: android, ios-compile, backend-sql, ios-unsigned-ipa):
+- Tokens read from the file's variables (light + dark), Readex Pro type scale, pill buttons, radii 12–32 (`AppColors`, `AppTheme`, `DesignKit.kt`, Lucide icons in `Icons.kt`).
+- New: Onboarding (feature/onboarding, "seen" flag in KeyValueStore), Home empty + TabBar, History tab (empty only), Assign (person pills + tap items), Summary (TotalCard + BreakdownCard + PersonRows), Review items, Scanning/Error states, People, Auth, Groups list, Account tab.
+- CI: `ios-unsigned-ipa` job on every PR/push uploads `BillSplitter-unsigned-ipa`.
+NOT verified / not done:
+- Nobody has looked at it on a device. No screenshots compared against the Figma.
+- Figma MCP hit the Starter-plan call limit mid-read: button/FeatureRow/onboarding texts, dark border + dark hero colour, and the logo vectors were NOT read; texts were written by us, dark border/hero are derived.
+- Not yet on the new design: GroupDetail, AddExpense, JoinGroup/Invalid invite, Settle up, Invite members, Add-bill bottom sheet, Offline screen, Copied toast, Home "with bills" (needs bill history storage), tablet/responsive checks.
+- Google/Apple login buttons: pending, to be done together.
