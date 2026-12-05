@@ -101,22 +101,3 @@ fun dueCaption(iso: String, nowMs: Long): String {
     }
     return "$iso · $rel"
 }
-
-/** Weekday of a day number since 1970-01-01: 0 = Sunday ... 6 = Saturday (1970-01-01 was a Thursday). */
-fun weekdayOfDay(epochDay: Long): Int = (epochDay + 4).mod(7L).toInt()
-
-/** Next date (strictly after today, UTC) that falls on [dow] (0 = Sunday ... 6 = Saturday), as "yyyy-MM-dd". */
-fun nextWeekdayIso(nowMs: Long, dow: Int): String {
-    var delta = (dow - weekdayOfDay(nowMs.floorDiv(86_400_000L))).mod(7)
-    if (delta == 0) delta = 7
-    return isoDatePlusDays(nowMs, delta)
-}
-
-/** Next date (strictly after today, UTC) on day-of-month [dom] (1..28), as "yyyy-MM-dd". */
-fun nextMonthDayIso(nowMs: Long, dom: Int): String {
-    val (y, m, d) = isoDateOf(nowMs).split('-').map { it.toInt() }
-    val thisMonth = dom > d
-    val ny = if (thisMonth) y else if (m == 12) y + 1 else y
-    val nm = if (thisMonth) m else if (m == 12) 1 else m + 1
-    return "$ny-${nm.toString().padStart(2, '0')}-${dom.toString().padStart(2, '0')}"
-}

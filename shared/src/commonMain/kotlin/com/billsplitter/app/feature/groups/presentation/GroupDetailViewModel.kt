@@ -17,8 +17,6 @@ import com.billsplitter.app.feature.groups.domain.usecase.SetGroupDueDateUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.SuggestSettlementsUseCase
 import com.billsplitter.app.core.ui.formatCents
 import com.billsplitter.app.core.ui.isoDatePlusDays
-import com.billsplitter.app.core.ui.nextMonthDayIso
-import com.billsplitter.app.core.ui.nextWeekdayIso
 import com.billsplitter.app.core.ui.nowMs
 import com.billsplitter.app.feature.groups.domain.model.Transfer
 import kotlinx.coroutines.launch
@@ -89,15 +87,14 @@ class GroupDetailViewModel(
             GroupDetailIntent.LeaveClicked -> setState { copy(confirmLeave = true) }
             GroupDetailIntent.LeaveConfirmed -> leave()
             GroupDetailIntent.DialogDismissed -> setState {
-                copy(confirmLeave = false, confirmRemoveMemberId = null, confirmDeleteExpenseId = null, confirmSettle = null, showDueDialog = false)
+                copy(confirmLeave = false, confirmRemoveMemberId = null, confirmDeleteExpenseId = null, confirmSettle = null, showDueDialog = false, dueCalendar = false)
             }
             GroupDetailIntent.SettleOpened -> setState { copy(view = GroupView.Settle) }
             GroupDetailIntent.SettleClosed -> setState { copy(view = GroupView.Overview) }
             is GroupDetailIntent.ReminderClicked -> remind(intent.transfer)
-            GroupDetailIntent.DueDateClicked -> if (uiState.value.detail?.iAmOwner == true) setState { copy(showDueDialog = true, dueStep = 0) }
-            is GroupDetailIntent.DueStepChanged -> setState { copy(dueStep = intent.step) }
-            is GroupDetailIntent.DueWeekdayPicked -> pickDue(nextWeekdayIso(nowMs(), intent.dow))
-            is GroupDetailIntent.DueMonthDayPicked -> pickDue(nextMonthDayIso(nowMs(), intent.dom))
+            GroupDetailIntent.DueDateClicked -> if (uiState.value.detail?.iAmOwner == true) setState { copy(showDueDialog = true, dueCalendar = detail?.dueDate == null) }
+            GroupDetailIntent.DueCalendarClicked -> setState { copy(dueCalendar = true) }
+            is GroupDetailIntent.DueCalendarPicked -> pickDue(intent.iso)
             is GroupDetailIntent.DueDatePicked -> {
                 val days = intent.days
                 setState { copy(showDueDialog = false) }
@@ -167,7 +164,7 @@ class GroupDetailViewModel(
     }
 
     private fun pickDue(iso: String) {
-        setState { copy(showDueDialog = false, dueStep = 0) }
+        setState { copy(showDueDialog = false, dueCalendar = false) }
         act("اتحدد موعد التسوية") { id -> setDueDate(id, iso) }
     }
 

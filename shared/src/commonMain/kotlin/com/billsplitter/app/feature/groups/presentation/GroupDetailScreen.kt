@@ -29,6 +29,7 @@ import com.billsplitter.app.core.ui.AppColors
 import com.billsplitter.app.core.ui.AppField
 import com.billsplitter.app.core.ui.AppTheme
 import com.billsplitter.app.core.ui.Avatar
+import com.billsplitter.app.core.ui.AppDatePickerDialog
 import com.billsplitter.app.core.ui.ChoiceDialog
 import com.billsplitter.app.core.ui.ConfirmDialog
 import com.billsplitter.app.core.ui.dueCaption
@@ -256,26 +257,13 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
 
     if (uiState.showDueDialog && d != null) {
         val dismiss = { onIntent(GroupDetailIntent.DialogDismissed) }
-        when (uiState.dueStep) {
-            1 -> ChoiceDialog(
-                "يوم في الأسبوع",
-                listOf("السبت" to 6, "الأحد" to 0, "الاتنين" to 1, "التلات" to 2, "الأربع" to 3, "الخميس" to 4, "الجمعة" to 5)
-                    .map { (label, dow) -> label to { onIntent(GroupDetailIntent.DueWeekdayPicked(dow)) } },
-                dismiss,
-            )
-            2 -> ChoiceDialog(
-                "يوم في الشهر",
-                listOf(1, 5, 10, 15, 20, 25, 28).map { dom ->
-                    (if (dom == 28) "28 (آخر الشهر)" else "يوم $dom") to { onIntent(GroupDetailIntent.DueMonthDayPicked(dom)) }
-                },
-                dismiss,
-            )
+        when {
+            uiState.dueCalendar -> AppDatePickerDialog({ onIntent(GroupDetailIntent.DueCalendarPicked(it)) }, dismiss)
             else -> {
                 val options = buildList {
                     add("بعد 3 أيام" to { onIntent(GroupDetailIntent.DueDatePicked(3)) })
                     add("بعد أسبوع" to { onIntent(GroupDetailIntent.DueDatePicked(7)) })
-                    add("يوم في الأسبوع…" to { onIntent(GroupDetailIntent.DueStepChanged(1)) })
-                    add("يوم في الشهر…" to { onIntent(GroupDetailIntent.DueStepChanged(2)) })
+                    add("اختار يوم من التقويم" to { onIntent(GroupDetailIntent.DueCalendarClicked) })
                     if (d.dueDate != null) add("شيل الموعد" to { onIntent(GroupDetailIntent.DueDatePicked(null)) })
                 }
                 ChoiceDialog("موعد التسوية", options, dismiss, dangerLast = d.dueDate != null)

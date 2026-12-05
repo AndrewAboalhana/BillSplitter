@@ -30,11 +30,9 @@ sealed interface GroupDetailIntent {
     data object DueDateClicked : GroupDetailIntent
     /** Days from today; null removes the due date. */
     data class DueDatePicked(val days: Int?) : GroupDetailIntent
-    /** 0 = main presets, 1 = pick a weekday, 2 = pick a day of the month. */
-    data class DueStepChanged(val step: Int) : GroupDetailIntent
-    /** dow: 0 = Sunday ... 6 = Saturday. */
-    data class DueWeekdayPicked(val dow: Int) : GroupDetailIntent
-    data class DueMonthDayPicked(val dom: Int) : GroupDetailIntent
+    data object DueCalendarClicked : GroupDetailIntent
+    /** Day chosen in the calendar, ISO yyyy-MM-dd. */
+    data class DueCalendarPicked(val iso: String) : GroupDetailIntent
     data class InstapayClicked(val transfer: Transfer) : GroupDetailIntent
     data object BackClicked : GroupDetailIntent
 }
