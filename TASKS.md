@@ -93,3 +93,8 @@ Done (CI android green; not verified on a device):
 
 ### Deferred until Figma MCP limit resets (design)
 GroupDetail, AddExpense, Join, Invalid invite, Settle up, Invite members, Add-bill sheet, Offline, Copied toast, Home-with-bills, tablet checks, dark border/hero values, logo vectors, onboarding/button copy check.
+
+### Planned: InstaPay button in groups (all members)
+- Each transfer row ("you owe X") gets "ادفع بـ InstaPay": amount (integer cents) + receiver's InstaPay address/phone.
+- Needs: receiver's InstaPay address stored on profile/member (migration + RPC + RLS), UI to set it.
+- Unverified: InstaPay has no documented public deep link with prefilled amount. Likely flow = copy amount + address to clipboard, then open the InstaPay app / bank app (Android intent, iOS URL scheme / App Store fallback). Verify on device before promising prefill.
