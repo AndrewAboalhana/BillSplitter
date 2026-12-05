@@ -39,12 +39,10 @@ import com.billsplitter.app.core.ui.AppField
 import com.billsplitter.app.core.ui.AppTheme
 import com.billsplitter.app.core.ui.ConsentDialog
 import com.billsplitter.app.core.ui.DelButton
-import com.billsplitter.app.core.ui.ErrorCard
 import com.billsplitter.app.core.ui.GhostButton
 import com.billsplitter.app.core.ui.GoldPanel
 import com.billsplitter.app.core.ui.Hint
 import com.billsplitter.app.core.ui.ListCard
-import com.billsplitter.app.core.ui.ScanLoader
 import com.billsplitter.app.core.ui.SecTitle
 import com.billsplitter.app.core.ui.StepScaffold
 import com.billsplitter.app.core.ui.UploadZone
@@ -60,6 +58,14 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.billsplitter.app.core.ui.AppIcon
+import com.billsplitter.app.core.ui.Banner
+import com.billsplitter.app.core.ui.BannerKind
+import com.billsplitter.app.core.ui.BreakdownCard
+import com.billsplitter.app.core.ui.FeatureRow
+import com.billsplitter.app.core.ui.ItemRowCard
+import com.billsplitter.app.core.ui.SoftButton
+import com.billsplitter.app.core.ui.StateIllustration
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -98,14 +104,21 @@ fun ScanScreen(
 
 @Composable
 private fun ScanContent(uiState: ScanUiState, snackbar: SnackbarHostState, onIntent: (ScanIntent) -> Unit) {
+    val failed = uiState.phase == ScanPhase.Upload && uiState.errorMessage != null
+    val (title, subtitle) = when {
+        failed -> "مقدرناش نقرأ الفاتورة" to "جرّب صورة أوضح أو أدخل الأصناف يدوي."
+        uiState.phase == ScanPhase.Scanning -> "بنقرأ الفاتورة…" to "ثواني وهنجهّز كل حاجة"
+        uiState.phase == ScanPhase.Items -> "راجع الأصناف" to "اتأكد إن الأسعار مظبوطة قبل ما نكمّل."
+        else -> "فاتورة جديدة" to "صوّر الفاتورة أو ارفعها من المعرض."
+    }
     StepScaffold(
         snackbar = snackbar,
-        step = 0,
-        onSettings = { onIntent(ScanIntent.SettingsClicked) },
-        onBack = { onIntent(ScanIntent.BackClicked) },
-        bottomLabel = "التالي →",
-        bottomEnabled = uiState.phase == ScanPhase.Items,
-        onBottomClick = { onIntent(ScanIntent.NextClicked) },
+        title = title,
+        subtitle = subtitle,
+        onBack = if (uiState.phase == ScanPhase.Scanning) null else { { onIntent(ScanIntent.BackClicked) } },
+        secondaryLabel = if (failed) "أدخل يدوي" else "رجوع",
+        bottomLabel = when { failed -> "جرّب تاني"; uiState.phase == ScanPhase.Items -> "التالي"; else -> null },
+        onBottomClick = { if (failed) onIntent(ScanIntent.RetryClicked) else onIntent(ScanIntent.NextClicked) },
     ) {
         when (uiState.phase) {
             ScanPhase.Upload -> UploadSection(uiState.errorMessage, onIntent)
@@ -120,54 +133,51 @@ private fun ScanContent(uiState: ScanUiState, snackbar: SnackbarHostState, onInt
 @Composable
 private fun UploadSection(error: String?, onIntent: (ScanIntent) -> Unit) {
     if (error != null) {
-        ErrorCard(
-            title = "ماقدرناش نمسح الفاتورة",
-            detail = error,
-            primary = "↩ جرب تاني" to { onIntent(ScanIntent.RetryClicked) },
-            secondary = "✏️ أدخل يدوياً" to { onIntent(ScanIntent.EnterManuallyClicked) },
-        )
+        // Figma "AR/13 Error scan failed". The failed state's secondary pill is "enter manually" (wired below).
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { StateIllustration(AppIcon.Alert, AppColors.Blush, AppColors.Red) }
+        Banner(BannerKind.Error, error)
+        Text("نصايح لصورة أحسن", style = MaterialTheme.typography.titleMedium)
+        FeatureRow(AppIcon.Camera, "إضاءة كويسة", "صوّر الفاتورة في مكان منوّر")
+        FeatureRow(AppIcon.Receipt, "الفاتورة كاملة", "خلّي الفاتورة مفرودة وتظهر بالكامل")
+        GhostButton("أدخل يدوي", { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.fillMaxWidth())
         return
     }
     UploadZone(onGallery = { onIntent(ScanIntent.GalleryClicked) }, onCamera = { onIntent(ScanIntent.CameraClicked) })
-    GhostButton("✏️ أدخل الأصناف يدوياً", { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.fillMaxWidth())
-    Hint("💡 يشتغل مع أي فاتورة — مطعم، كافيه، أو أي تقسيمة\nبعد الاستخراج تقدر تضيف أو تعدل الأصناف")
+    SoftButton("أدخل الأصناف يدوي", { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.fillMaxWidth())
+    Banner(BannerKind.Info, "بعد القراءة تقدر تضيف الأصناف وتعدّلها.")
 }
 
 @Composable
 private fun ScanningSection() {
-    var index by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) { delay(2200); index++ }
-    }
-    ScanLoader(index)
+    // Figma "AR/06 Scanning": illustration + three progress rows. Row copy is ours (the file only names the rows).
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { StateIllustration(AppIcon.Receipt, AppColors.Mint, AppColors.Gold) }
+    FeatureRow(AppIcon.Camera, "بنقرأ الصورة", "بنحدد الأصناف والأسعار")
+    FeatureRow(AppIcon.Calc, "بنحسب", "المجموع والخدمة والضريبة")
+    FeatureRow(AppIcon.Users, "بنجهّز التقسيم", "تقدر توزّع على صحابك بعد لحظات")
 }
 
 @Composable
 private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
     val cur = currencyLabel(uiState.currency)
-    SecTitle("🛒 الأصناف المستخرجة")
     if (uiState.items.isEmpty()) {
-        Text("لا توجد أصناف — أضف من الأسفل", style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(10.dp))
+        Banner(BannerKind.Info, "مفيش أصناف لسه. ضيف من تحت.")
     }
-    uiState.items.forEach { item -> ItemCard(item, onIntent) }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        uiState.items.forEach { item ->
+            ItemRowCard(
+                name = item.name, caption = "", price = item.price.format2(), selectable = false,
+                trailingContent = { DelButton { onIntent(ScanIntent.ItemRemoved(item.id)) } },
+            )
+        }
+    }
     AddItemRow(onIntent)
 
-    SecTitle("⚙️ الرسوم الإضافية")
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text("الرسوم الإضافية", style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         RateBox("خدمة %", uiState.serviceRateText, { onIntent(ScanIntent.ServiceRateChanged(it)) }, Modifier.weight(1f))
-        RateBox("ضريبة VAT %", uiState.vatRateText, { onIntent(ScanIntent.VatRateChanged(it)) }, Modifier.weight(1f))
+        RateBox("ضريبة %", uiState.vatRateText, { onIntent(ScanIntent.VatRateChanged(it)) }, Modifier.weight(1f))
     }
     Totals(uiState, cur)
-}
-
-/** Figma "ItemCard" (web .item-card): name, gold price, remove. */
-@Composable
-private fun ItemCard(item: BillItem, onIntent: (ScanIntent) -> Unit) {
-    ListCard {
-        Text(item.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp), modifier = Modifier.weight(1f))
-        Text(item.price.format2(), style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold))
-        DelButton { onIntent(ScanIntent.ItemRemoved(item.id)) }
-    }
 }
 
 @Composable
@@ -187,9 +197,9 @@ private fun AddItemRow(onIntent: (ScanIntent) -> Unit) {
 /** Figma "RateBox" (web .rate-box). */
 @Composable
 private fun RateBox(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(11.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
-        modifier.clip(shape).background(AppColors.Bg3).border(BorderStroke(1.5.dp, AppColors.Border2), shape).padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier.clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape).padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -210,7 +220,7 @@ private fun RateBox(label: String, value: String, onChange: (String) -> Unit, mo
     }
 }
 
-/** Figma "TotalsPreview" (web .totals-preview). */
+/** Figma BreakdownCard under the items. */
 @Composable
 private fun Totals(uiState: ScanUiState, cur: String) {
     val net = uiState.items.sumOf { it.price }
@@ -218,23 +228,12 @@ private fun Totals(uiState: ScanUiState, cur: String) {
     val vatRate = uiState.vatRateText.toDoubleOrZero()
     val svc = net * svcRate / 100
     val vat = (net + svc) * vatRate / 100
-    GoldPanel {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TotRow("الصافي", "${net.format2()} $cur")
-            if (svcRate > 0) TotRow("خدمة ${svcRate.toInputText()}%", "${svc.format2()} $cur")
-            if (vatRate > 0) TotRow("ضريبة ${vatRate.toInputText()}%", "${vat.format2()} $cur")
-            TotRow("الإجمالي", "${(net + svc + vat).format2()} $cur", grand = true)
-        }
+    val rows = buildList {
+        add("المجموع الفرعي" to net.format2())
+        if (svcRate > 0) add("الخدمة ${svcRate.toInputText()}%" to svc.format2())
+        if (vatRate > 0) add("الضريبة ${vatRate.toInputText()}%" to vat.format2())
     }
-}
-
-@Composable
-private fun TotRow(label: String, value: String, grand: Boolean = false) {
-    val style = if (grand) MaterialTheme.typography.titleMedium.copy(color = AppColors.Gold, fontSize = 16.sp) else MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2)
-    Row(Modifier.fillMaxWidth().padding(top = if (grand) 6.dp else 0.dp)) {
-        Text(label, style = style, modifier = Modifier.weight(1f))
-        Text(value, style = style)
-    }
+    BreakdownCard(rows, "الإجمالي", "${(net + svc + vat).format2()} $cur")
 }
 
 private val previewItems = listOf(BillItem("i0", "برجر كلاسيك", 185.0), BillItem("i1", "بيتزا مارجريتا", 160.0), BillItem("i2", "عصير برتقال", 45.0))

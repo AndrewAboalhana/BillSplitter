@@ -41,36 +41,54 @@ import androidx.compose.ui.unit.sp
 
 /* ───────── Buttons ───────── */
 
-/** Primary button: solid green/mint, radius 20. */
+/** Figma Button/Primary: pill, brand/primary, 17 semibold. */
 @Composable
 fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     Box(
         modifier
             .alpha(if (enabled) 1f else 0.4f)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(AppColors.Gold)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 17.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Bg), textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnPrimary), textAlign = TextAlign.Center)
     }
 }
 
-/** Secondary button: white card with hairline border. */
+/** Figma Button/Secondary: pill, surface + 1dp border. */
 @Composable
 fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(999.dp))
             .background(AppColors.Card)
-            .border(BorderStroke(1.dp, AppColors.Border), RoundedCornerShape(20.dp))
+            .border(BorderStroke(1.dp, AppColors.Border), RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 17.dp),
+            .padding(horizontal = 24.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Text), textAlign = TextAlign.Center)
     }
+}
+
+/** Figma Button/Accent: pill, brand/accent. */
+@Composable
+fun AccentButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.clip(RoundedCornerShape(999.dp)).background(AppColors.Accent).clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnAccent), textAlign = TextAlign.Center) }
+}
+
+/** Figma Button/Ghost: pill, tint/sage + primary text. */
+@Composable
+fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.clip(RoundedCornerShape(999.dp)).background(AppColors.Mint).clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold), textAlign = TextAlign.Center) }
 }
 
 /** Round button used in the header and the sheet (web .settings-btn / .modal-close). */
@@ -97,9 +115,9 @@ fun DelButton(onClick: () -> Unit) {
 @Composable
 fun AddButton(onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(AppColors.Gold).clickable(onClick = onClick),
+        Modifier.size(48.dp).clip(CircleShape).background(AppColors.Gold).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text("+", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = AppColors.Bg) }
+    ) { AppIconView(AppIcon.Plus, size = 22.dp, tint = AppColors.OnPrimary) }
 }
 
 /* ───────── Cards & text ───────── */
@@ -116,12 +134,12 @@ fun AppCard(modifier: Modifier = Modifier, radius: Int = 24, content: @Composabl
 /** Single-row list card (web .item-card / .person-card). */
 @Composable
 fun ListCard(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     Row(
         modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape)
-            .padding(horizontal = 18.dp, vertical = 16.dp),
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
 }
@@ -135,19 +153,19 @@ fun SecTitle(text: String, modifier: Modifier = Modifier) {
 /** Tip box (web .hint). */
 @Composable
 fun Hint(text: String, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(AppColors.Bg3).padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Text(text, style = MaterialTheme.typography.bodySmall.copy(lineHeight = 21.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AppColors.Sky).padding(16.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
     }
 }
 
-/** Soft mint panel for totals / "the big number" (name kept from v1). */
+/** Figma TotalCard when [strong] (hero surface, radius 32, 24 padding); soft raised panel otherwise. */
 @Composable
-fun GoldPanel(modifier: Modifier = Modifier, radius: Int = 28, strong: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+fun GoldPanel(modifier: Modifier = Modifier, radius: Int = 32, strong: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(radius.dp)
     Column(
         modifier.fillMaxWidth().clip(shape)
-            .background(if (strong) AppColors.Mint else AppColors.Bg3)
-            .padding(if (strong) 24.dp else 18.dp),
+            .background(if (strong) AppColors.Hero else AppColors.Bg3)
+            .padding(24.dp),
         content = content,
     )
 }
@@ -180,15 +198,15 @@ fun AppField(
         decorationBox = { inner ->
             Row(
                 Modifier.fillMaxWidth().clip(shape).background(AppColors.Card)
-                    .border(BorderStroke(if (focused) 1.5.dp else 1.dp, if (focused) AppColors.Gold else AppColors.Border2), shape)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .border(BorderStroke(if (focused) 2.dp else 1.dp, if (focused) AppColors.Gold else AppColors.Border), shape)
+                    .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.weight(1f)) {
                     if (value.isEmpty()) {
                         Text(
                             placeholder,
-                            style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.Text3, textAlign = textAlign),
+                            style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.Text2, textAlign = textAlign),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -204,9 +222,9 @@ fun AppField(
 
 /** Avatar: initial/emoji on the person's pastel colour. */
 @Composable
-fun Avatar(emoji: String, colorIndex: Int, size: Int = 38) {
+fun Avatar(emoji: String, colorIndex: Int, size: Int = 44) {
     Box(Modifier.size(size.dp).clip(CircleShape).background(AppColors.avatarFill(colorIndex)), contentAlignment = Alignment.Center) {
-        Text(emoji, fontSize = (size / 2).sp, fontWeight = FontWeight.SemiBold, color = AppColors.avatarInk(colorIndex))
+        Text(emoji, fontSize = (size / 2.9f).sp, fontWeight = FontWeight.Medium, color = AppColors.avatarInk(colorIndex))
     }
 }
 

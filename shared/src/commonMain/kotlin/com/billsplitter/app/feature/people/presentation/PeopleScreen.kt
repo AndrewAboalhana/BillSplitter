@@ -28,6 +28,11 @@ import com.billsplitter.app.core.ui.SecTitle
 import com.billsplitter.app.core.ui.StepScaffold
 import com.billsplitter.app.feature.bill.domain.model.Person
 import kotlinx.coroutines.launch
+import com.billsplitter.app.core.ui.AppIcon
+import com.billsplitter.app.core.ui.EmptyState
+import com.billsplitter.app.core.ui.GoldButton
+import com.billsplitter.app.core.ui.LabeledField
+import com.billsplitter.app.core.ui.PersonRow
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -56,31 +61,28 @@ fun PeopleScreen(
 private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, onIntent: (PeopleIntent) -> Unit) {
     StepScaffold(
         snackbar = snackbar,
-        step = 1,
+        title = "الأشخاص",
         onBack = { onIntent(PeopleIntent.BackClicked) },
-        bottomLabel = "التالي →",
+        bottomLabel = "التالي",
         onBottomClick = { onIntent(PeopleIntent.NextClicked) },
     ) {
-        SecTitle("👥 من في الجماعة؟")
+        LabeledField("اسم الشخص") {
+            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, "اكتب هنا", Modifier.fillMaxWidth())
+        }
+        GoldButton("إضافة", { onIntent(PeopleIntent.AddClicked) }, Modifier.fillMaxWidth())
         if (uiState.people.isEmpty()) {
-            AppCard {
-                Text("👋", fontSize = 42.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Text("ابدأ بإضافة أشخاص", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
-                Text("اكتب الاسم في الأسفل", style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterHorizontally))
+            EmptyState(AppIcon.Users, "مفيش أشخاص لسه", "ضيف اسمك وأسماء صحابك.")
+        } else {
+            Text("صحابك في الفاتورة", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                uiState.people.forEach { p ->
+                    PersonRow(
+                        avatar = p.emoji, colorIndex = p.colorIndex, name = p.name, caption = "", trailing = null,
+                        trailingContent = { DelButton { onIntent(PeopleIntent.RemoveClicked(p.id)) } },
+                    )
+                }
             }
         }
-        uiState.people.forEach { p ->
-            ListCard {
-                Avatar(p.emoji, p.colorIndex)
-                Text(p.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp), modifier = Modifier.weight(1f))
-                DelButton { onIntent(PeopleIntent.RemoveClicked(p.id)) }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, "اسم الشخص...", Modifier.weight(1f))
-            AddButton { onIntent(PeopleIntent.AddClicked) }
-        }
-        Hint("💡 أضف اسمك وأسماء أصحابك\nبعد كده هتختار كل واحد اللي اخده")
     }
 }
 

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,82 +60,28 @@ fun AppBackdrop(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().background(AppColors.Bg))
 }
 
-/* ───────── Header: logo + wordmark, account pill, settings ───────── */
+/* ───────── Screen frame (Figma screens: 20dp side padding, Title/L + Body/L header, pinned actions, optional TabBar) ───────── */
 
-@Composable
-fun AppHeader(badge: AccountBadge, onSettings: () -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        AppLogo(40.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("قسّم الحساب", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
-            AccountBadgePill(badge)
-        }
-        CircleIconButton("⚙", onSettings, size = 44)
-    }
-}
-
-@Composable
-private fun AccountBadgePill(badge: AccountBadge) {
-    val c = if (badge.ready) AppColors.Green else AppColors.Red
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(c))
-        Text(badge.text, style = MaterialTheme.typography.labelMedium.copy(color = AppColors.Text2))
-    }
-}
-
-/* ───────── Progress (replaces the 4-circle stepper): "الخطوة 2 من 4" + bar ───────── */
-
-private val stepNames = listOf("الفاتورة", "الأشخاص", "التوزيع", "الحساب")
-
-@Composable
-fun Stepper(step: Int, modifier: Modifier = Modifier) {
-    val total = stepNames.size
-    Column(modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, top = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("الخطوة ${step + 1} من $total", style = MaterialTheme.typography.bodySmall)
-            Text(stepNames.getOrElse(step) { "" }, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text))
-        }
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Border)) {
-            Box(Modifier.fillMaxWidth((step + 1) / total.toFloat()).height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Gold))
-        }
-    }
-}
-
-/* ───────── Bottom nav (Figma "BottomNav", web .bnav) ───────── */
-
-@Composable
-fun BottomNav(
-    nextLabel: String?,
-    onNext: () -> Unit,
-    nextEnabled: Boolean = true,
-    onBack: (() -> Unit)? = null,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier.fillMaxWidth()
-            .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to AppColors.Bg))
-            .padding(start = 22.dp, end = 22.dp, top = 12.dp, bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        if (onBack != null) GhostButton("رجوع", onBack, Modifier.width(104.dp))
-        if (nextLabel != null) GoldButton(nextLabel, onNext, Modifier.weight(1f), enabled = nextEnabled)
-    }
-}
-
-/* ───────── Screen frame ───────── */
+/** Opens a tab root (Home / Groups / History / Settings). Provided by AppRoot. */
+val LocalTabAction = compositionLocalOf<(AppTab) -> Unit> { {} }
 
 /**
- * Standard screen: flat backdrop, [AppHeader], optional [Stepper], scrolling body, pinned [BottomNav], snackbar.
- * Every step screen uses this, so a rebrand touches one file.
+ * Standard screen. [title]/[subtitle] are the Figma screen header; [bottomLabel] is the pinned primary pill, [onBack]
+ * adds the secondary pill below it ([secondaryLabel]); [tab] shows the TabBar. Content column is capped at 560dp
+ * (Figma "Responsive rules": tablets keep a centred column) and the body scrolls above the pinned actions.
+ * [step] and [onSettings] are accepted for source compatibility; the new design has no stepper or header gear.
  */
 @Composable
 fun StepScaffold(
     snackbar: SnackbarHostState,
     modifier: Modifier = Modifier,
+    title: String? = null,
+    subtitle: String? = null,
+    tab: AppTab? = null,
     step: Int? = null,
     onSettings: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
+    secondaryLabel: String = "رجوع",
     bottomLabel: String? = null,
     bottomEnabled: Boolean = true,
     onBottomClick: () -> Unit = {},
@@ -141,20 +89,51 @@ fun StepScaffold(
 ) {
     Box(modifier.fillMaxSize()) {
         AppBackdrop()
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.fillMaxSize().widthIn(max = 460.dp)) {
-                AppHeader(LocalAccountBadge.current, onSettings ?: LocalSettingsAction.current)
-                if (step != null) Stepper(step)
-                Column(
-                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, top = 16.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    content = content,
-                )
-                if (bottomLabel != null || onBack != null) BottomNav(bottomLabel, onBottomClick, bottomEnabled, onBack)
+        Column(
+            Modifier.fillMaxSize().windowInsetsPadding(
+                WindowInsets.safeDrawing.only(if (tab == null) WindowInsetsSides.Top + WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom else WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+            ),
+        ) {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.fillMaxSize().widthIn(max = 560.dp)) {
+                    Column(
+                        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        if (title != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(title, style = MaterialTheme.typography.headlineMedium)
+                                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 28.sp, color = AppColors.Text2))
+                            }
+                        }
+                        content()
+                    }
+                    if (bottomLabel != null || onBack != null) {
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = if (tab == null) 16.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                            if (bottomLabel != null) GoldButton(bottomLabel, onBottomClick, Modifier.fillMaxWidth(), enabled = bottomEnabled)
+                            if (onBack != null) GhostButton(secondaryLabel, onBack, Modifier.fillMaxWidth())
+                        }
+                    }
+                }
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp, start = 20.dp, end = 20.dp)) { data ->
+                    Box(Modifier.fillMaxWidth()) { ToastPill(data.visuals.message) }
+                }
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 84.dp)) { data ->
-                Snackbar(snackbarData = data, containerColor = AppColors.Hero, contentColor = AppColors.OnHero, shape = RoundedCornerShape(18.dp))
+            if (tab != null) {
+                val onTab = LocalTabAction.current
+                AppTabBar(tab, onTab, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
             }
+        }
+    }
+}
+
+/** Figma "Progress" block of the assign screen: caption + 8dp track with a primary bar. */
+@Composable
+fun StepProgress(label: String, fraction: Float, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, style = MaterialTheme.typography.bodySmall)
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Border)) {
+            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Gold))
         }
     }
 }
@@ -164,9 +143,8 @@ fun StepScaffold(
 private fun StepScaffoldPreview() {
     AppTheme {
         CompositionLocalProvider(LocalAccountBadge provides AccountBadge.SignedOut) {
-            StepScaffold(remember { SnackbarHostState() }, step = 1, onBack = {}, bottomLabel = "التالي →", onBottomClick = {}) {
-                SecTitle("👥 من في الجماعة؟")
-                Hint("💡 أضف اسمك وأسماء أصحابك")
+            StepScaffold(remember { SnackbarHostState() }, title = "الأشخاص", onBack = {}, bottomLabel = "التالي", onBottomClick = {}) {
+                Hint("أضف اسمك وأسماء أصحابك")
             }
         }
     }

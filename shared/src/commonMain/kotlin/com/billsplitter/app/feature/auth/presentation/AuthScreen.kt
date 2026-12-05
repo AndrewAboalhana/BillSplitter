@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import com.billsplitter.app.core.ui.Banner
+import com.billsplitter.app.core.ui.BannerKind
+import com.billsplitter.app.core.ui.LabeledField
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +57,8 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
     val signUp = uiState.mode == AuthMode.SignUp
     StepScaffold(
         snackbar = snackbar,
+        title = if (signUp) "اعمل حسابك" else "أهلاً بيك",
+        subtitle = "سجّل دخولك عشان فواتيرك وجروباتك تتزامن.",
         onBack = { onIntent(AuthIntent.BackClicked) },
         bottomLabel = when {
             uiState.isLoading -> "جاري التحميل..."
@@ -63,24 +68,16 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
         bottomEnabled = !uiState.isLoading,
         onBottomClick = { onIntent(AuthIntent.SubmitClicked) },
     ) {
-        AppCard {
-            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                AppLogo(56.dp)
-                Text(if (signUp) "اعمل حسابك" else "سجّل دخول", style = MaterialTheme.typography.titleLarge)
-                Text(
-                    "الحساب بيخليك تعمل جروبات وتدعو أصحابك وتمسح الفواتير بالـ AI من غير ما تحتاج أي API key.",
-                    style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
-                )
-            }
-        }
         if (uiState.infoMessage != null) InlineSuccess(uiState.infoMessage)
-        if (signUp) AppField(uiState.name, { onIntent(AuthIntent.NameChanged(it)) }, "اسمك (بيظهر لأصحابك)", Modifier.fillMaxWidth())
-        AppField(uiState.email, { onIntent(AuthIntent.EmailChanged(it)) }, "الإيميل", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Email)
-        AppField(
-            uiState.password, { onIntent(AuthIntent.PasswordChanged(it)) },
-            if (signUp) "الباسورد (8 حروف على الأقل)" else "الباسورد",
-            Modifier.fillMaxWidth(), keyboardType = KeyboardType.Password, visualTransformation = PasswordVisualTransformation(),
-        )
+        if (signUp) LabeledField("الاسم") { AppField(uiState.name, { onIntent(AuthIntent.NameChanged(it)) }, "اسمك (بيظهر لأصحابك)", Modifier.fillMaxWidth()) }
+        LabeledField("الإيميل") { AppField(uiState.email, { onIntent(AuthIntent.EmailChanged(it)) }, "اكتب هنا", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Email) }
+        LabeledField("الباسورد") {
+            AppField(
+                uiState.password, { onIntent(AuthIntent.PasswordChanged(it)) },
+                if (signUp) "8 حروف على الأقل" else "اكتب هنا",
+                Modifier.fillMaxWidth(), keyboardType = KeyboardType.Password, visualTransformation = PasswordVisualTransformation(),
+            )
+        }
         if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
         Text(
             if (signUp) "عندك حساب؟ سجّل دخول" else "معندكش حساب؟ اعمل واحد",
@@ -88,7 +85,7 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickableNoRipple { onIntent(AuthIntent.ModeToggled) },
         )
-        Hint("🔒 باسوردك بيتخزن مشفّر عند Supabase، ومنشوفوش.")
+        Banner(BannerKind.Info, "باسوردك بيتخزن مشفّر عند Supabase ومنشوفوش.")
     }
 }
 

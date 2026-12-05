@@ -14,12 +14,20 @@ class AssignViewModel(
 ) : BaseViewModel<AssignIntent, AssignUiState, AssignUiEffect>(AssignUiState()) {
 
     init {
-        viewModelScope.launch { observeBill().collect { bill -> setState { copy(bill = bill) } } }
+        viewModelScope.launch {
+            observeBill().collect { bill ->
+                setState {
+                    val stillThere = bill.people.any { it.id == activePersonId }
+                    copy(bill = bill, activePersonId = if (stillThere) activePersonId else bill.people.firstOrNull()?.id)
+                }
+            }
+        }
     }
 
     override fun onIntent(intent: AssignIntent) {
         when (intent) {
-            is AssignIntent.PersonToggled -> toggleAssignment(intent.itemId, intent.personId)
+            is AssignIntent.PersonSelected -> setState { copy(activePersonId = intent.personId) }
+            is AssignIntent.ItemClicked -> uiState.value.activePersonId?.let { toggleAssignment(intent.itemId, it) }
             AssignIntent.SplitAllClicked -> assignAll()
             AssignIntent.NextClicked -> sendEffect(AssignUiEffect.Navigation.ToSummary)
             AssignIntent.BackClicked -> sendEffect(AssignUiEffect.Navigation.NavigateBack)

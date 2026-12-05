@@ -60,8 +60,7 @@ fun GroupsScreen(
 
 @Composable
 private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, onIntent: (GroupsIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, onBack = { onIntent(GroupsIntent.BackClicked) }) {
-        SecTitle("👥 جروباتي")
+    StepScaffold(snackbar = snackbar, title = "الجروبات", subtitle = "اللي بتشاركهم المصاريف", tab = com.billsplitter.app.core.ui.AppTab.Groups) {
         when {
             !uiState.signedIn -> EmptyState(
                 "🔐", "سجّل دخول الأول", "الجروبات بتحفظ المصاريف وبتخلّي كل واحد من أصحابك يشوف حسابه.",
@@ -108,14 +107,14 @@ private fun CreateCard(uiState: GroupsUiState, onIntent: (GroupsIntent) -> Unit)
 
 @Composable
 private fun GroupRow(group: GroupSummary, onClick: () -> Unit) {
-    ListCard(Modifier.clickableNoRipple(onClick)) {
-        Avatar(group.name.take(1).ifBlank { "👥" }, group.id.hashCode().let { if (it < 0) -it else it })
-        Column(Modifier.weight(1f)) {
-            Text(group.name, style = MaterialTheme.typography.titleMedium)
-            Text("${group.memberCount} أعضاء", style = MaterialTheme.typography.bodySmall)
-        }
-        Text("‹", style = MaterialTheme.typography.titleLarge.copy(color = AppColors.Text3))
-    }
+    com.billsplitter.app.core.ui.PersonRow(
+        avatar = group.name.take(1).ifBlank { "👥" },
+        colorIndex = group.id.hashCode().let { if (it < 0) -it else it },
+        name = group.name,
+        caption = "${group.memberCount} أعضاء",
+        trailing = null,
+        onClick = onClick,
+    )
 }
 
 @Preview

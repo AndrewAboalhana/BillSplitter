@@ -31,13 +31,23 @@ import com.billsplitter.app.feature.groups.presentation.GroupDetailScreen
 import com.billsplitter.app.feature.groups.presentation.GroupsScreen
 import com.billsplitter.app.feature.groups.presentation.JoinGroupScreen
 import com.billsplitter.app.feature.settings.presentation.AccountBadgeViewModel
+import com.billsplitter.app.core.ui.AppTab
+import com.billsplitter.app.core.ui.LocalTabAction
+import com.billsplitter.app.feature.history.presentation.HistoryScreen
+import com.billsplitter.app.feature.onboarding.domain.IsOnboardingSeenUseCase
+import com.billsplitter.app.feature.onboarding.presentation.OnboardingScreen
 
 /** Shared entry point for both platforms. Android: setContent { AppRoot() }. iOS: ComposeUIViewController { AppRoot() }. */
 @Composable
 fun AppRoot() {
     AppTheme {
         var showSplash by remember { mutableStateOf(true) }
-        LaunchedEffect(Unit) { delay(1200); showSplash = false }
+        val onboardingSeen = koinInject<IsOnboardingSeenUseCase>()
+        val startNavigator = koinInject<AppNavigator>()
+        LaunchedEffect(Unit) {
+            if (!onboardingSeen()) startNavigator.resetTo(Route.Onboarding)
+            delay(1200); showSplash = false
+        }
         if (showSplash) { SplashScreen(); return@AppTheme }
 
         val navigator = koinInject<AppNavigator>()
@@ -53,8 +63,17 @@ fun AppRoot() {
         }
 
         val openSettings = { if (navigator.current != Route.Settings) navigator.navigate(Route.Settings) }
-        CompositionLocalProvider(LocalAccountBadge provides badge, LocalSettingsAction provides openSettings) {
+        val openTab: (AppTab) -> Unit = { tab ->
+            val target = when (tab) { AppTab.Home -> Route.Home; AppTab.Groups -> Route.Groups; AppTab.History -> Route.History; AppTab.Settings -> Route.Settings }
+            if (navigator.current != target) navigator.resetTo(target)
+        }
+        CompositionLocalProvider(LocalAccountBadge provides badge, LocalSettingsAction provides openSettings, LocalTabAction provides openTab) {
             when (stack.last()) {
+                Route.Onboarding -> OnboardingScreen(
+                    onStart = { navigator.resetTo(Route.Home) },
+                    onSignIn = { navigator.resetTo(Route.Home); navigator.navigate(Route.Auth) },
+                )
+                Route.History -> HistoryScreen()
                 Route.Home -> HomeScreen(
                     onNavigateToScan = { navigator.navigate(Route.Scan) },
                     onNavigateToSettings = { navigator.navigate(Route.Settings) },

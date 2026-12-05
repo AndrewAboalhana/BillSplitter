@@ -72,6 +72,11 @@ import com.billsplitter.app.feature.settings.domain.usecase.RevokeAiConsentUseCa
 import com.billsplitter.app.feature.settings.presentation.SettingsViewModel
 import com.billsplitter.app.feature.summary.presentation.SummaryViewModel
 import org.koin.core.module.dsl.viewModelOf
+import com.billsplitter.app.feature.onboarding.data.OnboardingRepositoryImpl
+import com.billsplitter.app.feature.onboarding.domain.CompleteOnboardingUseCase
+import com.billsplitter.app.feature.onboarding.domain.IsOnboardingSeenUseCase
+import com.billsplitter.app.feature.onboarding.domain.OnboardingRepository
+import com.billsplitter.app.feature.onboarding.presentation.OnboardingViewModel
 import org.koin.core.module.Module
 import org.koin.core.KoinApplication
 import org.koin.dsl.module
@@ -157,6 +162,13 @@ val scanModule = module {
     viewModelOf(::ScanViewModel)
 }
 
+val onboardingModule = module {
+    single<OnboardingRepository> { OnboardingRepositoryImpl(get()) }
+    factory { IsOnboardingSeenUseCase(get()) }
+    factory { CompleteOnboardingUseCase(get()) }
+    viewModelOf(::OnboardingViewModel)
+}
+
 val presentationModule = module {
     viewModelOf(::HomeViewModel)
     viewModelOf(::PeopleViewModel)
@@ -164,7 +176,7 @@ val presentationModule = module {
     viewModelOf(::SummaryViewModel)
 }
 
-val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, presentationModule)
+val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, presentationModule)
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
 fun KoinApplication.installAppModules(backend: BackendConfig) {

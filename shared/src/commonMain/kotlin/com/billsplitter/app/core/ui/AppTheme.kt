@@ -41,22 +41,24 @@ fun AppTheme(content: @Composable () -> Unit) {
     AppColors.isDark = dark
     val base = TextStyle(fontFamily = font, color = AppColors.Text)
     // Type scale from the new identity: big numbers 700, titles 600, body 400/500.
+    // Figma text styles: Number/XL 52, Number/L 40, Title/L 28, Title/M 20, Body/L 17, Body/M 15, Label/M 15, Caption 13, Button 17.
     val typography = Typography(
-        headlineLarge = base.copy(fontSize = 40.sp, fontWeight = FontWeight.Bold),   // Amount
-        headlineMedium = base.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),  // Screen title / wordmark
-        headlineSmall = base.copy(fontSize = 22.sp, fontWeight = FontWeight.Bold),   // AmountSm
-        titleLarge = base.copy(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),  // TitleLg
-        titleMedium = base.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),  // Title / names
-        bodyLarge = base.copy(fontSize = 15.sp),                                     // Input
-        bodyMedium = base.copy(fontSize = 14.sp),                                    // BodySm
-        bodySmall = base.copy(fontSize = 13.sp, color = AppColors.Text2),            // Small
-        labelLarge = base.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),  // Section / buttons
-        labelMedium = base.copy(fontSize = 12.sp, color = AppColors.Text2),          // Caption
-        labelSmall = base.copy(fontSize = 11.sp, color = AppColors.Text2),           // Micro
+        displayLarge = base.copy(fontSize = 52.sp, lineHeight = 62.sp, fontWeight = FontWeight.Bold),    // Number/XL
+        headlineLarge = base.copy(fontSize = 40.sp, lineHeight = 48.sp, fontWeight = FontWeight.Bold),   // Number/L
+        headlineMedium = base.copy(fontSize = 28.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold), // Title/L
+        headlineSmall = base.copy(fontSize = 20.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),  // Title/M
+        titleLarge = base.copy(fontSize = 20.sp, lineHeight = 30.sp, fontWeight = FontWeight.SemiBold),     // Title/M
+        titleMedium = base.copy(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),      // Label/M
+        bodyLarge = base.copy(fontSize = 15.sp, lineHeight = 24.sp),                                        // Body/M (inputs)
+        bodyMedium = base.copy(fontSize = 15.sp, lineHeight = 24.sp),                                       // Body/M
+        bodySmall = base.copy(fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = AppColors.Text2), // Caption
+        labelLarge = base.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold),     // Button
+        labelMedium = base.copy(fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = AppColors.Text2), // Caption
+        labelSmall = base.copy(fontSize = 13.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, color = AppColors.Text2),
     )
     val colors = if (dark) {
         darkColorScheme(
-            primary = AppColors.Gold, onPrimary = AppColors.Bg,
+            primary = AppColors.Gold, onPrimary = AppColors.OnPrimary,
             background = AppColors.Bg, onBackground = AppColors.Text,
             surface = AppColors.Bg2, onSurface = AppColors.Text,
             surfaceVariant = AppColors.Bg3, onSurfaceVariant = AppColors.Text2,
@@ -64,7 +66,7 @@ fun AppTheme(content: @Composable () -> Unit) {
         )
     } else {
         lightColorScheme(
-            primary = AppColors.Gold, onPrimary = AppColors.Bg,
+            primary = AppColors.Gold, onPrimary = AppColors.OnPrimary,
             background = AppColors.Bg, onBackground = AppColors.Text,
             surface = AppColors.Bg2, onSurface = AppColors.Text,
             surfaceVariant = AppColors.Bg3, onSurfaceVariant = AppColors.Text2,

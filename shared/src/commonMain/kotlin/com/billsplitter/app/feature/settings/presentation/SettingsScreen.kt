@@ -67,8 +67,7 @@ fun SettingsScreen(
 
 @Composable
 private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostState, onIntent: (SettingsIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, onBack = { onIntent(SettingsIntent.BackClicked) }) {
-        SecTitle("👤 حسابي")
+    StepScaffold(snackbar = snackbar, title = "الحساب", tab = com.billsplitter.app.core.ui.AppTab.Settings) {
         when {
             uiState.isLoading -> LoadingBlock("جاري حذف الحساب...")
             uiState.user == null -> EmptyState(
@@ -81,7 +80,7 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
         }
         if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
 
-        SecTitle("🔒 الخصوصية")
+        Text("الخصوصية", style = MaterialTheme.typography.titleMedium)
         AppCard {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
