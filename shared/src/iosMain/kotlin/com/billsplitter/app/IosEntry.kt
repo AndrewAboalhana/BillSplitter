@@ -4,7 +4,7 @@ import androidx.compose.ui.window.ComposeUIViewController
 import com.billsplitter.app.core.backend.BackendConfig
 import com.billsplitter.app.core.deeplink.PendingInvite
 import com.billsplitter.app.di.installAppModules
-import org.koin.core.context.GlobalContext
+import org.koin.mp.KoinPlatform
 import org.koin.core.context.startKoin
 import platform.UIKit.UIViewController
 
@@ -17,5 +17,5 @@ fun MainViewController(): UIViewController = ComposeUIViewController { AppRoot()
 
 /** Swift: .onOpenURL { IosEntryKt.handleDeepLink(url: $0.absoluteString) } for billsplitter://join/CODE links. */
 fun handleDeepLink(url: String) {
-    GlobalContext.get().get<PendingInvite>().handleLink(url)
+    KoinPlatform.getKoin().get<PendingInvite>().handleLink(url)
 }
