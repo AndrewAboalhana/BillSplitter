@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>دعوة لجروب — قسّم الحساب</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#0E1412; color:#E8F0EB;
+         font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  main { width:min(92vw,420px); background:#161F1C; border:1px solid #26332F; border-radius:20px; padding:28px 22px; text-align:center; }
+  h1 { font-size:20px; margin:0 0 8px; }
+  p { color:#93A89F; line-height:1.8; margin:6px 0; font-size:14px; }
+  .code { font-size:30px; letter-spacing:4px; font-weight:700; color:#7BC4A4; direction:ltr; margin:16px 0; user-select:all; }
+  a.btn, button { display:block; width:100%; box-sizing:border-box; margin-top:10px; padding:14px; border-radius:13px; font-size:15px;
+         font-weight:700; text-decoration:none; border:1px solid #30403A; cursor:pointer; font-family:inherit; }
+  .primary { background:#7BC4A4; color:#0E1412; border-color:#7BC4A4; }
+  .ghost { background:#1E2A26; color:#E8F0EB; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🧾 دعوة لجروب على قسّم الحساب</h1>
+  <div id="ok" class="hide">
+    <p>معاك دعوة للانضمام لجروب. لو التطبيق متسطّب افتحه من الزرار، ولو لأ نزّله وبعدين اكتب الكود:</p>
+    <div class="code" id="code"></div>
+    <a class="btn primary" id="open" href="#">افتح في التطبيق</a>
+    <button class="btn ghost" id="copy" type="button">نسخ الكود</button>
+    <a class="btn ghost" href="https://play.google.com/store/apps/details?id=com.aa.split">نزّل التطبيق (أندرويد)</a>
+  </div>
+  <div id="bad" class="hide"><p>اللينك ده مش صحيح. اطلب من صاحبك يبعتلك الدعوة تاني.</p></div>
+</main>
+<script>
+(function () {
+  var raw = (new URLSearchParams(location.search).get("c") || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+  if (raw.length !== 10) { document.getElementById("bad").className = ""; return; }
+  var shown = raw.slice(0, 4) + "-" + raw.slice(4);
+  document.getElementById("ok").className = "";
+  document.getElementById("code").textContent = shown;
+  var link = "billsplitter://join/" + raw;
+  document.getElementById("open").href = link;
+  document.getElementById("copy").onclick = function () {
+    var b = this;
+    (navigator.clipboard ? navigator.clipboard.writeText(shown) : Promise.reject()).then(function () { b.textContent = "اتنسخ ✅"; }, function () { b.textContent = "اضغط مطوّلاً على الكود لنسخه"; });
+  };
+})();
+</script>
+</body>
+</html>
