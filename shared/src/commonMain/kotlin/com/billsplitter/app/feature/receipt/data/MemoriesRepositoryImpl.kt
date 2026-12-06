@@ -36,7 +36,7 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
         client.rpc("save_receipt_memory", buildJsonObject {
             put("p_title", title)
             put("p_theme", theme.id)
-            put("p_style", styleJson(style))
+            put("p_style", styleJson(style, theme))
             put("p_data", dataJson(data))
             put("p_caption", caption)
         })
@@ -53,7 +53,13 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
         Result.failure(e)
     }
 
-    private fun styleJson(s: ReceiptStyle) = buildJsonObject {
+    private fun styleJson(s: ReceiptStyle, theme: ReceiptTheme) = buildJsonObject {
+        put("stamp_text", s.stampText)
+        // A user-made theme is not in the app catalog, so its colors travel with the memory.
+        if (theme.custom) put("custom_theme", buildJsonObject {
+            put("name", theme.nameAr); put("paper", theme.paper); put("ink", theme.ink); put("accent", theme.accent)
+            put("emojis", theme.emojis.joinToString(" ")); put("stamp", theme.stamp)
+        })
         put("font", s.font.id); put("background", s.background.id); put("paper", s.paper.id)
         put("stamp", s.stamp.id); put("motion", s.motion.id); put("watermark", s.watermark)
     }
@@ -65,6 +71,16 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
 
     private fun JsonElement?.str(): String? = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
 
+    private fun customTheme(style: JsonObject?): ReceiptTheme? {
+        val c = style?.get("custom_theme") as? JsonObject ?: return null
+        fun n(k: String) = c[k]?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+        return ReceiptTheme(
+            id = "memory-custom", nameAr = c["name"].str().orEmpty(), paper = n("paper") ?: return null, ink = n("ink") ?: return null,
+            accent = n("accent") ?: return null, emojis = c["emojis"].str().orEmpty().split(' ').filter { it.isNotBlank() },
+            stamp = c["stamp"].str().orEmpty(), pro = true, custom = true,
+        )
+    }
+
     private fun toMemory(o: JsonObject): ReceiptMemory? {
         val id = o["id"].str() ?: return null
         val locked = o["locked"]?.jsonPrimitive?.booleanOrNull == true
@@ -73,7 +89,7 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
         return ReceiptMemory(
             id = id,
             title = o["title"].str(),
-            theme = if (locked) null else ReceiptThemes.byId(o["theme_id"].str()),
+            theme = if (locked) null else customTheme(st) ?: ReceiptThemes.byId(o["theme_id"].str()),
             style = st?.let {
                 ReceiptStyle(
                     font = ReceiptFont.entries.firstOrNull { f -> f.id == it["font"].str() } ?: ReceiptFont.Default,
@@ -82,6 +98,7 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
                     stamp = ReceiptStamp.entries.firstOrNull { f -> f.id == it["stamp"].str() } ?: ReceiptStamp.Text,
                     motion = ReceiptMotion.entries.firstOrNull { f -> f.id == it["motion"].str() } ?: ReceiptMotion.None,
                     watermark = it["watermark"]?.jsonPrimitive?.booleanOrNull ?: true,
+                    stampText = it["stamp_text"].str().orEmpty(),
                 )
             },
             data = d?.let {

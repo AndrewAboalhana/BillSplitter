@@ -38,7 +38,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.billsplitter.app.feature.receipt.domain.model.APP_WATERMARK
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptBackground
+import com.billsplitter.app.generated.resources.Res
+import com.billsplitter.app.generated.resources.amiri_bold
+import com.billsplitter.app.generated.resources.amiri_regular
+import com.billsplitter.app.generated.resources.arefruqaa_bold
+import com.billsplitter.app.generated.resources.arefruqaa_regular
+import com.billsplitter.app.generated.resources.lalezar_regular
+import org.jetbrains.compose.resources.Font
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptData
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptFont
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptMotion
@@ -64,12 +72,17 @@ fun ReceiptCard(
     val paper = Color(theme.paper)
     val ink = Color(theme.ink)
     val accent = Color(theme.accent)
+    // Real Arabic fonts (bundled): the system Serif/Monospace families have no Arabic glyphs, so they changed nothing.
+    val amiri = FontFamily(Font(Res.font.amiri_regular, FontWeight.Normal), Font(Res.font.amiri_bold, FontWeight.Bold))
+    val ruqaa = FontFamily(Font(Res.font.arefruqaa_regular, FontWeight.Normal), Font(Res.font.arefruqaa_bold, FontWeight.Bold))
+    val display = FontFamily(Font(Res.font.lalezar_regular, FontWeight.Normal))
     val family = when (style.font) {
-        ReceiptFont.Default -> FontFamily.Default
-        ReceiptFont.Serif -> FontFamily.Serif
-        ReceiptFont.Mono -> FontFamily.Monospace
+        ReceiptFont.Default -> null
+        ReceiptFont.Classic -> amiri
+        ReceiptFont.Ruqaa -> ruqaa
+        ReceiptFont.Display -> display
     }
-    fun TextStyle.f() = copy(fontFamily = family)
+    fun TextStyle.f() = if (family == null) this else copy(fontFamily = family)
 
     // R9: paper drop + stamp pop (spring) and confetti drift. Final values are the resting state, so a capture is always complete.
     val drop = remember { Animatable(1f) }
@@ -101,6 +114,16 @@ fun ReceiptCard(
                 .drawBehind {
                     when (style.paper) {
                         ReceiptPaper.Plain -> Unit
+                        ReceiptPaper.Vintage -> {
+                            // Old paper: sepia wash, darker edges, scattered specks (seeded so the look is stable).
+                            drawRect(Color(0xFFB08850).copy(alpha = 0.22f))
+                            drawRect(Brush.radialGradient(listOf(Color.Transparent, Color(0xFF6B4A22).copy(alpha = 0.35f)), center = center, radius = size.maxDimension * 0.75f))
+                            var seed = 12345L
+                            fun next(): Float { seed = (seed * 1103515245L + 12345L) and 0x7fffffffL; return (seed % 10000L) / 10000f }
+                            repeat(70) {
+                                drawCircle(Color(0xFF5A3E1B).copy(alpha = 0.10f + next() * 0.18f), radius = 0.6f + next() * 2.2f, center = Offset(next() * size.width, next() * size.height))
+                            }
+                        }
                         ReceiptPaper.Lined -> { var y = 28.dp.toPx(); while (y < size.height) { drawLine(ink.copy(alpha = 0.08f), Offset(0f, y), Offset(size.width, y), 1f); y += 28.dp.toPx() } }
                         ReceiptPaper.Grid -> {
                             var y = 24.dp.toPx(); while (y < size.height) { drawLine(ink.copy(alpha = 0.06f), Offset(0f, y), Offset(size.width, y), 1f); y += 24.dp.toPx() }
@@ -143,9 +166,9 @@ fun ReceiptCard(
                         else -> it
                     }
                 }
-                Text(theme.stamp, modifier = stampMod, style = MaterialTheme.typography.titleMedium.copy(color = accent, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center).f())
+                Text(style.stampText.ifBlank { theme.stamp }, modifier = stampMod, style = MaterialTheme.typography.titleMedium.copy(color = accent, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center).f())
             }
-            if (watermark) Text("اتقسم بتطبيق قسّم الحساب", style = MaterialTheme.typography.labelSmall.copy(color = ink.copy(alpha = 0.5f)).f())
+            if (watermark) Text(APP_WATERMARK, style = MaterialTheme.typography.labelSmall.copy(color = ink.copy(alpha = 0.5f)).f())
         }
     }
 }

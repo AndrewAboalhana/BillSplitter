@@ -189,3 +189,11 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] R8 group share: group detail "🧾 شارك حساب الجروب" → studio with group expenses (`ReceiptSource`). Figma R8 `61:1334`.
 - NOT VERIFIED (no device/Mac here): real layout and animation feel on Android/iOS, blur on Android < 12, FileProvider share, iOS PNG/Share (blind-written), Compose APIs `toImageBitmap`/`asSkiaBitmap` are checked by CI compile only. The studio gained buttons "احفظ في ذكرياتي" / "ذكرياتي" that are not yet drawn in Figma (R5 frame needs them).
 - Needs `supabase db push` for memories.
+
+## Phase 21 — studio feedback round · `feat/pro`
+- [x] Fonts really change now: bundled Amiri (كلاسيك), Aref Ruqaa (رقعة), Lalezar (عريض) in composeResources/font (OFL, see OFL-ReceiptFonts.txt). Old Serif/Monospace had no Arabic glyphs.
+- [x] Paper "ورقة قديمة" (sepia wash, dark edges, specks).
+- [x] Custom stamp message (replaces "عيد سعيد" etc.), also in text share and memories.
+- [x] Custom themes: name, paper/ink/accent colors (swatches + hex), emojis, stamp; Pro; stored on the device (`KeyValueStore`, not synced across devices); travel inside saved memories.
+- [x] Watermark text = app name "قسّم الحساب · Split" (`APP_WATERMARK`). Assumed that is what was asked; change the constant if not.
+- [ ] Figma: editor card, vintage paper, stamp-message field, save-memory buttons NOT drawn yet. Not verified on device.

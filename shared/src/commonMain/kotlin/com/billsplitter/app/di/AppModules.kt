@@ -220,6 +220,10 @@ val presentationModule = module {
     viewModelOf(::SummaryViewModel)
     factory { com.billsplitter.app.feature.receipt.domain.usecase.BuildReceiptTextUseCase() }
     single { com.billsplitter.app.feature.receipt.domain.ReceiptSource() }
+    single<com.billsplitter.app.feature.receipt.domain.repository.CustomThemesRepository> { com.billsplitter.app.feature.receipt.data.CustomThemesRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.ListCustomThemesUseCase(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.SaveCustomThemeUseCase(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.DeleteCustomThemeUseCase(get()) }
     single<com.billsplitter.app.feature.receipt.domain.repository.MemoriesRepository> { com.billsplitter.app.feature.receipt.data.MemoriesRepositoryImpl(get()) }
     factory { com.billsplitter.app.feature.receipt.domain.usecase.ListMemoriesUseCase(get()) }
     factory { com.billsplitter.app.feature.receipt.domain.usecase.SaveMemoryUseCase(get()) }

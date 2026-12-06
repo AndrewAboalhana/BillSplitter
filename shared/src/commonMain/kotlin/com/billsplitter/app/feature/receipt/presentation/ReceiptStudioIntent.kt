@@ -10,6 +10,17 @@ sealed interface ReceiptStudioIntent {
     data class MotionSelected(val value: com.billsplitter.app.feature.receipt.domain.model.ReceiptMotion) : ReceiptStudioIntent
     data class WatermarkToggled(val show: Boolean) : ReceiptStudioIntent
     data object ReplayClicked : ReceiptStudioIntent
+    data class StampTextChanged(val text: String) : ReceiptStudioIntent
+    data object NewThemeClicked : ReceiptStudioIntent
+    data object EditorCancelled : ReceiptStudioIntent
+    data class EditorName(val v: String) : ReceiptStudioIntent
+    data class EditorPaper(val v: Long) : ReceiptStudioIntent
+    data class EditorInk(val v: Long) : ReceiptStudioIntent
+    data class EditorAccent(val v: Long) : ReceiptStudioIntent
+    data class EditorEmojis(val v: String) : ReceiptStudioIntent
+    data class EditorStamp(val v: String) : ReceiptStudioIntent
+    data object EditorSaved : ReceiptStudioIntent
+    data object DeleteThemeClicked : ReceiptStudioIntent
     data object SaveMemoryClicked : ReceiptStudioIntent
     data object MemoriesClicked : ReceiptStudioIntent
     data object ShareClicked : ReceiptStudioIntent

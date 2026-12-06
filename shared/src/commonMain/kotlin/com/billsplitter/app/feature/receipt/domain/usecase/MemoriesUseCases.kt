@@ -18,3 +18,15 @@ class SaveMemoryUseCase(private val repo: MemoriesRepository) {
 class DeleteMemoryUseCase(private val repo: MemoriesRepository) {
     suspend operator fun invoke(id: String): Result<Unit> = repo.delete(id)
 }
+
+class ListCustomThemesUseCase(private val repo: com.billsplitter.app.feature.receipt.domain.repository.CustomThemesRepository) {
+    operator fun invoke() = repo.list()
+}
+
+class SaveCustomThemeUseCase(private val repo: com.billsplitter.app.feature.receipt.domain.repository.CustomThemesRepository) {
+    operator fun invoke(theme: ReceiptTheme) = repo.save(theme)
+}
+
+class DeleteCustomThemeUseCase(private val repo: com.billsplitter.app.feature.receipt.domain.repository.CustomThemesRepository) {
+    operator fun invoke(id: String) = repo.delete(id)
+}
