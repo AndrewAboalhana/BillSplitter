@@ -51,3 +51,9 @@ Proposed split (to confirm):
 5. Memories gallery + year recap.
 6. iOS billing (blind-written, TestFlight to verify).
 7. Remaining themes, EN mirror in Figma, store listing updates.
+
+## Decisions locked (2026-12-06)
+- Free: 3 bills/day (group or solo, same quota as scans), 1 group total (joined OR created, no difference), plain share, people names NOT saved in solo bills.
+- Pro: save people names without a group ("saved people"), rich animated/themed receipt, memories, unlimited groups.
+- Assumptions (user did not answer, change anytime): billing via RevenueCat; price 49 EGP/month + 7-day trial (placeholder); seasonal themes included in Pro; static PNG share first, video later.
+- Suggestions pending user opinion: yearly plan (~399 EGP), Pro-only export (PDF/Excel), higher scan quota in Pro, group "recurring orders" in Pro, ad-free/no-limit history, family/friends sharing of one Pro (no).
