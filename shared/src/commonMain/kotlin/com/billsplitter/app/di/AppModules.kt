@@ -72,6 +72,7 @@ import com.billsplitter.app.feature.settings.domain.repository.SettingsRepositor
 import com.billsplitter.app.feature.settings.domain.usecase.AcceptAiConsentUseCase
 import com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase
 import com.billsplitter.app.feature.settings.domain.usecase.RevokeAiConsentUseCase
+import com.billsplitter.app.feature.pro.presentation.ProViewModel
 import com.billsplitter.app.feature.settings.presentation.SettingsViewModel
 import com.billsplitter.app.feature.summary.presentation.SummaryViewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -168,7 +169,7 @@ val proModule = module {
     factory { com.billsplitter.app.feature.pro.domain.usecase.ManageSubscriptionUrlUseCase(get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.PurchaseProUseCase(get(), get(), get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.RestorePurchasesUseCase(get(), get()) }
-    viewModelOf(com.billsplitter.app.feature.pro.presentation::ProViewModel)
+    viewModelOf(::ProViewModel)
 }
 
 val settingsModule = module {

@@ -25,7 +25,7 @@ class ProViewModel(
 
     init {
         viewModelScope.launch {
-            combine(observeUser(), observePro()) { u, p -> u != null to p }.collect { (signedIn, pro) ->
+            combine(observeUser(), observePro()) { u, p -> (u != null) to p }.collect { (signedIn, pro) ->
                 setState { copy(signedIn = signedIn, pro = pro, pending = if (pro.isPro) false else pending) }
             }
         }
