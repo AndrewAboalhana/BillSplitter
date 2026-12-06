@@ -49,7 +49,8 @@ import com.billsplitter.app.feature.onboarding.presentation.OnboardingScreen
 /** Shared entry point for both platforms. Android: setContent { AppRoot() }. iOS: ComposeUIViewController { AppRoot() }. */
 @Composable
 fun AppRoot() {
-    AppTheme {
+    val themeMode by koinInject<com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase>()().collectAsStateWithLifecycle()
+    AppTheme(themeMode.theme) {
         var showSplash by remember { mutableStateOf(true) }
         val onboardingSeen = koinInject<IsOnboardingSeenUseCase>()
         val startNavigator = koinInject<AppNavigator>()

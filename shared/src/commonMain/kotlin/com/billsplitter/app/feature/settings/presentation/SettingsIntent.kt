@@ -1,5 +1,7 @@
 package com.billsplitter.app.feature.settings.presentation
 
+import com.billsplitter.app.feature.settings.domain.model.ThemeMode
+
 sealed interface SettingsIntent {
     data object SignInClicked : SettingsIntent
     data object SignOutClicked : SettingsIntent
@@ -11,5 +13,6 @@ sealed interface SettingsIntent {
     data object PrivacyPolicyClicked : SettingsIntent
     data class InstapayChanged(val value: String) : SettingsIntent
     data object InstapaySaveClicked : SettingsIntent
+    data class ThemeSelected(val mode: ThemeMode) : SettingsIntent
     data object BackClicked : SettingsIntent
 }

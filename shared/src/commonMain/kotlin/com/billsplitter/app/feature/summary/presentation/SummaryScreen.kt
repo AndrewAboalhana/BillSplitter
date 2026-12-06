@@ -86,8 +86,12 @@ private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState,
         TotalCard("إجمالي الحساب", "${uiState.totals.total.format2()} $cur", caption)
         val rows = buildList {
             add("المجموع الفرعي" to uiState.totals.net.format2())
+            if (uiState.totals.discount > 0) add("الخصم" to "-${uiState.totals.discount.format2()}")
             if (uiState.serviceRate > 0) add("الخدمة ${uiState.serviceRate.toInputText()}%" to uiState.totals.service.format2())
             if (uiState.vatRate > 0) add("الضريبة ${uiState.vatRate.toInputText()}%" to uiState.totals.vat.format2())
+            if (uiState.totals.delivery > 0) add("التوصيل" to uiState.totals.delivery.format2())
+            if (uiState.totals.tip > 0) add("البقشيش" to uiState.totals.tip.format2())
+            if (uiState.totals.deposit > 0) add("العربون" to "-${uiState.totals.deposit.format2()}")
         }
         BreakdownCard(rows, "الإجمالي", uiState.totals.total.format2())
         if (uiState.unassignedCount > 0) {
@@ -108,8 +112,12 @@ private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState,
                     if (expanded) {
                         val personRows = buildList {
                             share.lines.forEach { l -> add((l.name + if (l.splitCount > 1) " ÷${l.splitCount}" else "") to l.share.format2()) }
+                            if (share.discount > 0) add("الخصم" to "-${share.discount.format2()}")
                             if (uiState.serviceRate > 0) add("الخدمة ${uiState.serviceRate.toInputText()}%" to share.service.format2())
                             if (uiState.vatRate > 0) add("الضريبة ${uiState.vatRate.toInputText()}%" to share.vat.format2())
+                            if (share.delivery > 0) add("التوصيل" to share.delivery.format2())
+                            if (share.tip > 0) add("البقشيش" to share.tip.format2())
+                            if (share.deposit > 0) add("العربون" to "-${share.deposit.format2()}")
                         }
                         BreakdownCard(personRows, "الإجمالي", share.total.format2())
                     }

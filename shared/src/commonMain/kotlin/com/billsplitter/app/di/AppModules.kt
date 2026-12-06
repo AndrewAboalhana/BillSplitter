@@ -152,6 +152,7 @@ val billModule = module {
     factory { UpdateItemUseCase(get()) }
     factory { RemoveItemUseCase(get()) }
     factory { UpdateRatesUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.UpdateAdjustmentUseCase(get()) }
     factory { AddPersonUseCase(get()) }
     factory { RemovePersonUseCase(get()) }
     factory { ToggleAssignmentUseCase(get()) }
@@ -163,6 +164,7 @@ val settingsModule = module {
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
     factory { ObserveSettingsUseCase(get()) }
     factory { RevokeAiConsentUseCase(get()) }
+    factory { com.billsplitter.app.feature.settings.domain.usecase.SetThemeUseCase(get()) }
     factory { AcceptAiConsentUseCase(get()) }
     viewModelOf(::SettingsViewModel)
     viewModelOf(::AccountBadgeViewModel)

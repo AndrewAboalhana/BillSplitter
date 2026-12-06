@@ -131,3 +131,10 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - Scan without an account: anonymous Supabase session (`ensureGuestSession`) created on the first scan; `user` stays null for guests so groups/settings still ask for a real account. Owner steps: enable "Allow anonymous sign-ins" in Supabase Auth, `supabase db push`, redeploy `scan-receipt`, optional secret `SCAN_IP_SALT`.
 - Abuse: still 5/day per user, plus a per-IP cap `scan_ip_daily_limit()` = 25 (salted hash of IP, migration `20261205140000_scan_ip_cap.sql`, test `rpc_test_ip_cap.sql`). Shared carrier IPs make this deliberately loose; a reinstall or new network still resets a guest. Real fix = Play Integrity / App Attest (BACKLOG).
 - Local data per account: history is stored per account id (legacy key = signed-out bucket); the in-progress bill is reset when the account changes. Not run on a device.
+
+## Phase 13 — adjustments, back buttons, theme
+- [x] Bill adjustments after the scan: tax/service toggles + discount, delivery, tip, deposit (2-column cards, toggle + "تخصيص" dialog). `CalculateSharesUseCase` unchanged when all are off; new `AdjustmentsTest`. Summary shows the new lines.
+- [x] Visible top back arrow (`StepScaffold.topBack`) on group detail / invite / settle, add-expense, join.
+- [x] Theme setting in Settings (system/light/dark), persisted in `KeyValueStore`, applied in `AppTheme`.
+- [ ] Language option (AR/EN): needs all strings moved to resources — not started.
+- Not verified here (no local Gradle/device): compile, UI layout, Switch colors, RTL arrow direction. CI + a real device must confirm.

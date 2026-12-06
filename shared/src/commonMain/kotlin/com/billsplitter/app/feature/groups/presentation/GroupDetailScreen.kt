@@ -130,6 +130,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
             subtitle = if (uiState.inviteForName != null) "الكود ده مخصوص لـ ${uiState.inviteForName}" else "شارك اللينك أو الكود مع صحابك",
             bottomLabel = "شارك اللينك", onBottomClick = { onIntent(GroupDetailIntent.ShareInviteClicked) },
             secondaryLabel = "تمام", onBack = { onIntent(GroupDetailIntent.CloseInviteClicked) },
+            topBack = { onIntent(GroupDetailIntent.CloseInviteClicked) },
         ) {
             LabeledField("كود الجروب") { AppField(InviteLinks.display(uiState.inviteCode.orEmpty()), {}, "", Modifier.fillMaxWidth(), readOnly = true) }
             FeatureRow(AppIcon.Users, "شارك اللينك", "بيفتح التطبيق مباشرة", tint = AppColors.Sky)
@@ -146,6 +147,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
             onBottomClick = { myTransfer?.let { onIntent(GroupDetailIntent.SettleClicked(it)) } },
             secondaryLabel = if (owedName != null) "ذكّر $owedName" else "رجوع",
             onBack = { if (owedToMe != null) onIntent(GroupDetailIntent.ReminderClicked(owedToMe)) else onIntent(GroupDetailIntent.SettleClosed) },
+            topBack = { onIntent(GroupDetailIntent.SettleClosed) },
         ) {
             val total = uiState.transfers.sumOf { it.amountCents }
             TotalCard("إجمالي المتبقي", money(total, d!!.currency), "بين ${d.members.size} أعضاء")
@@ -186,6 +188,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
             onBottomClick = { onIntent(GroupDetailIntent.AddExpenseClicked) },
             secondaryLabel = "تسوية الحسابات",
             onBack = if (d != null) ({ onIntent(GroupDetailIntent.SettleOpened) }) else ({ onIntent(GroupDetailIntent.BackClicked) }),
+            topBack = { onIntent(GroupDetailIntent.BackClicked) },
         ) {
             when {
                 d == null && uiState.isLoading -> LoadingBlock()

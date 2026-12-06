@@ -83,6 +83,7 @@ private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostSt
         }
         else -> StepScaffold(
             snackbar = snackbar,
+            topBack = { onIntent(JoinGroupIntent.BackClicked) },
             title = "الانضمام لجروب",
             subtitle = if (preview == null) "اكتب كود الدعوة اللي جالك" else null,
             bottomLabel = when {

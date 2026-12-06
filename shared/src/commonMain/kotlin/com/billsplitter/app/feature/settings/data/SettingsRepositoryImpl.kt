@@ -2,6 +2,7 @@ package com.billsplitter.app.feature.settings.data
 
 import com.billsplitter.app.core.platform.KeyValueStore
 import com.billsplitter.app.feature.settings.domain.model.AppSettings
+import com.billsplitter.app.feature.settings.domain.model.ThemeMode
 import com.billsplitter.app.feature.settings.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,16 +15,21 @@ class SettingsRepositoryImpl(private val store: KeyValueStore) : SettingsReposit
         LEGACY_KEYS.forEach(store::remove)
     }
 
-    private val _settings = MutableStateFlow(AppSettings(aiConsentGiven = store.getString(K_CONSENT) == "true"))
+    private val _settings = MutableStateFlow(AppSettings(
+        aiConsentGiven = store.getString(K_CONSENT) == "true",
+        theme = ThemeMode.entries.firstOrNull { it.name == store.getString(K_THEME) } ?: ThemeMode.System,
+    ))
     override val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
     override fun save(settings: AppSettings) {
         store.putString(K_CONSENT, settings.aiConsentGiven.toString())
+        store.putString(K_THEME, settings.theme.name)
         _settings.value = settings
     }
 
     private companion object {
         const val K_CONSENT = "ai_consent"
+        const val K_THEME = "theme_mode"
         val LEGACY_KEYS = listOf("provider", "gemini_key", "openai_key", "gemini_model", "openai_model")
     }
 }

@@ -23,13 +23,14 @@ class SettingsViewModel(
     private val revokeConsent: RevokeAiConsentUseCase,
     private val getInstapay: GetMyInstapayAddressUseCase,
     private val saveInstapay: SetInstapayAddressUseCase,
+    private val setTheme: com.billsplitter.app.feature.settings.domain.usecase.SetThemeUseCase,
 ) : BaseViewModel<SettingsIntent, SettingsUiState, SettingsUiEffect>(SettingsUiState()) {
 
     init {
         viewModelScope.launch {
             combine(observeUser(), observeQuota(), observeSettings()) { u, q, s -> Triple(u, q, s) }.collect { (u, q, s) ->
                 val signedInNow = u != null && uiState.value.user == null
-                setState { copy(user = u, quota = q, aiConsentGiven = s.aiConsentGiven) }
+                setState { copy(user = u, quota = q, aiConsentGiven = s.aiConsentGiven, theme = s.theme) }
                 if (signedInNow) loadInstapay()
             }
         }
@@ -54,6 +55,7 @@ class SettingsViewModel(
             SettingsIntent.PrivacyPolicyClicked -> sendEffect(SettingsUiEffect.Ui.OpenUrl(PRIVACY_URL))
             is SettingsIntent.InstapayChanged -> setState { copy(instapayText = intent.value.take(80)) }
             SettingsIntent.InstapaySaveClicked -> saveInstapayAddress()
+            is SettingsIntent.ThemeSelected -> setTheme(intent.mode)
             SettingsIntent.BackClicked -> sendEffect(SettingsUiEffect.Navigation.NavigateBack)
         }
     }

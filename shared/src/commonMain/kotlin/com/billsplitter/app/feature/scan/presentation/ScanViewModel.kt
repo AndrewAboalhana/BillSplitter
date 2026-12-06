@@ -3,12 +3,13 @@ package com.billsplitter.app.feature.scan.presentation
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.core.ui.toDoubleOrZero
-import com.billsplitter.app.core.ui.toInputText
 import com.billsplitter.app.feature.bill.domain.usecase.AddItemUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.ObserveBillUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.RemoveItemUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.ReplaceItemsUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.EnableManualEntryUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.CalculateSharesUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.UpdateAdjustmentUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.UpdateRatesUseCase
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.feature.auth.domain.usecase.EnsureGuestSessionUseCase
@@ -33,6 +34,8 @@ class ScanViewModel(
     private val enableManualEntry: EnableManualEntryUseCase,
     private val removeItem: RemoveItemUseCase,
     private val updateRates: UpdateRatesUseCase,
+    private val updateAdjustment: UpdateAdjustmentUseCase,
+    private val calculateShares: CalculateSharesUseCase,
     private val acceptAiConsent: AcceptAiConsentUseCase,
 ) : BaseViewModel<ScanIntent, ScanUiState, ScanUiEffect>(ScanUiState()) {
 
@@ -47,8 +50,8 @@ class ScanViewModel(
                         items = bill.items,
                         manualEntry = bill.manualEntry,
                         currency = bill.currency,
-                        serviceRateText = if (serviceRateText.toDoubleOrZero() == bill.serviceRate) serviceRateText else bill.serviceRate.toInputText(),
-                        vatRateText = if (vatRateText.toDoubleOrZero() == bill.vatRate) vatRateText else bill.vatRate.toInputText(),
+                        bill = bill,
+                        totals = calculateShares.totals(bill),
                     )
                 }
             }
@@ -63,13 +66,13 @@ class ScanViewModel(
             ScanIntent.RetryClicked -> setState { copy(errorMessage = null) }
             is ScanIntent.AddItem -> add(intent.name, intent.priceText)
             is ScanIntent.ItemRemoved -> removeItem(intent.id)
-            is ScanIntent.ServiceRateChanged -> {
-                setState { copy(serviceRateText = intent.text) }
-                updateRates(serviceRate = intent.text.toDoubleOrZero())
-            }
-            is ScanIntent.VatRateChanged -> {
-                setState { copy(vatRateText = intent.text) }
-                updateRates(vatRate = intent.text.toDoubleOrZero())
+            is ScanIntent.AdjustmentToggled -> updateAdjustment(intent.kind, on = intent.on)
+            is ScanIntent.AdjustmentEditClicked -> setState { copy(editing = intent.kind) }
+            ScanIntent.AdjustmentEditDismissed -> setState { copy(editing = null) }
+            is ScanIntent.AdjustmentSaved -> {
+                val value = intent.valueText.toDoubleOrZero().coerceAtLeast(0.0)
+                updateAdjustment(intent.kind, on = value > 0.0, value = value, percent = intent.percent)
+                setState { copy(editing = null) }
             }
             ScanIntent.ConsentAccepted -> {
                 acceptAiConsent()

@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalLayoutDirection
+import com.billsplitter.app.feature.settings.domain.model.ThemeMode
 import com.billsplitter.app.generated.resources.Res
 import com.billsplitter.app.generated.resources.readex_bold
 import com.billsplitter.app.generated.resources.readex_medium
@@ -35,9 +36,9 @@ fun appFontFamily(): FontFamily = FontFamily(
 )
 
 @Composable
-fun AppTheme(content: @Composable () -> Unit) {
+fun AppTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
     val font = appFontFamily()
-    val dark = isSystemInDarkTheme()
+    val dark = when (mode) { ThemeMode.System -> isSystemInDarkTheme(); ThemeMode.Light -> false; ThemeMode.Dark -> true }
     AppColors.isDark = dark
     val base = TextStyle(fontFamily = font, color = AppColors.Text)
     // Type scale from the new identity: big numbers 700, titles 600, body 400/500.

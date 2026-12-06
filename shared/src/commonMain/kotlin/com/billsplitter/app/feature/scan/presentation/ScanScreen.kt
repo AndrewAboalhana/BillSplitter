@@ -174,11 +174,7 @@ private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
     }
     AddItemRow(onIntent)
 
-    Text("الرسوم الإضافية", style = MaterialTheme.typography.titleMedium)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        RateBox("خدمة %", uiState.serviceRateText, { onIntent(ScanIntent.ServiceRateChanged(it)) }, Modifier.weight(1f))
-        RateBox("ضريبة %", uiState.vatRateText, { onIntent(ScanIntent.VatRateChanged(it)) }, Modifier.weight(1f))
-    }
+    AdjustmentsSection(uiState, cur, onIntent)
     Totals(uiState, cur)
 }
 
@@ -196,46 +192,21 @@ private fun AddItemRow(onIntent: (ScanIntent) -> Unit) {
     }
 }
 
-/** Figma "RateBox" (web .rate-box). */
-@Composable
-private fun RateBox(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        modifier.clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape).padding(horizontal = 16.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelSmall)
-        BasicTextField(
-            value = value,
-            onValueChange = onChange,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleMedium.copy(color = AppColors.Gold, textAlign = TextAlign.Center, fontSize = 16.sp),
-            cursorBrush = SolidColor(AppColors.Gold),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            decorationBox = { inner ->
-                if (value.isEmpty()) Text("0", style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Gold.copy(alpha = 0.4f), fontSize = 16.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                inner()
-            },
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
 /** Figma BreakdownCard under the items. */
 @Composable
 private fun Totals(uiState: ScanUiState, cur: String) {
-    val net = uiState.items.sumOf { it.price }
-    val svcRate = uiState.serviceRateText.toDoubleOrZero()
-    val vatRate = uiState.vatRateText.toDoubleOrZero()
-    val svc = net * svcRate / 100
-    val vat = (net + svc) * vatRate / 100
+    val t = uiState.totals
+    val bill = uiState.bill
     val rows = buildList {
-        add("المجموع الفرعي" to net.format2())
-        if (svcRate > 0) add("الخدمة ${svcRate.toInputText()}%" to svc.format2())
-        if (vatRate > 0) add("الضريبة ${vatRate.toInputText()}%" to vat.format2())
+        add("المجموع الفرعي" to t.net.format2())
+        if (t.discount > 0) add("الخصم" to "-${t.discount.format2()}")
+        if (t.service > 0) add("الخدمة ${bill.effectiveServiceRate.toInputText()}%" to t.service.format2())
+        if (t.vat > 0) add("الضريبة ${bill.effectiveVatRate.toInputText()}%" to t.vat.format2())
+        if (t.delivery > 0) add("التوصيل" to t.delivery.format2())
+        if (t.tip > 0) add("البقشيش" to t.tip.format2())
+        if (t.deposit > 0) add("العربون" to "-${t.deposit.format2()}")
     }
-    BreakdownCard(rows, "الإجمالي", "${(net + svc + vat).format2()} $cur")
+    BreakdownCard(rows, "الإجمالي", "${t.total.format2()} $cur")
 }
 
 private val previewItems = listOf(BillItem("i0", "برجر كلاسيك", 185.0), BillItem("i1", "بيتزا مارجريتا", 160.0), BillItem("i2", "عصير برتقال", 45.0))
@@ -257,7 +228,7 @@ private fun ScanErrorPreview() {
 @Preview
 @Composable
 private fun ScanItemsPreview() {
-    AppTheme { ScanContent(ScanUiState(items = previewItems, serviceRateText = "12", vatRateText = "14", currency = "ج.م"), remember { SnackbarHostState() }) {} }
+    AppTheme { ScanContent(ScanUiState(items = previewItems, bill = com.billsplitter.app.feature.bill.domain.model.Bill(serviceRate = 12.0, vatRate = 14.0), currency = "ج.م"), remember { SnackbarHostState() }) {} }
 }
 
 @Preview

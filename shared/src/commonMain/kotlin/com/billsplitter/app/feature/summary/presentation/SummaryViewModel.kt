@@ -26,8 +26,8 @@ class SummaryViewModel(
                     copy(
                         shares = calculateShares(bill),
                         totals = calculateShares.totals(bill),
-                        serviceRate = bill.serviceRate,
-                        vatRate = bill.vatRate,
+                        serviceRate = bill.effectiveServiceRate,
+                        vatRate = bill.effectiveVatRate,
                         currency = bill.currency,
                         unassignedCount = bill.unassigned.size,
                     )

@@ -2,6 +2,7 @@
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -81,6 +83,8 @@ fun StepScaffold(
     step: Int? = null,
     onSettings: (() -> Unit)? = null,
     onBack: (() -> Unit)? = null,
+    /** Visible back arrow at the top (points right in RTL). Used by screens that have no bottom back button. */
+    topBack: (() -> Unit)? = null,
     secondaryLabel: String = "رجوع",
     bottomLabel: String? = null,
     bottomEnabled: Boolean = true,
@@ -100,6 +104,12 @@ fun StepScaffold(
                         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
+                        if (topBack != null) {
+                            Box(
+                                Modifier.size(44.dp).clip(CircleShape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), CircleShape).clickable(onClick = topBack),
+                                contentAlignment = Alignment.Center,
+                            ) { AppIconView(AppIcon.ChevronLeft, Modifier.graphicsLayer(scaleX = -1f), size = 22.dp) }
+                        }
                         if (title != null) {
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(title, style = MaterialTheme.typography.headlineMedium)

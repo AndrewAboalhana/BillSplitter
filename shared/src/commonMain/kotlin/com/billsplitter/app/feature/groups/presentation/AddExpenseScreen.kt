@@ -73,6 +73,7 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
         bottomLabel = if (uiState.isSaving) "جاري الحفظ..." else "حفظ المصروف",
         bottomEnabled = !uiState.isSaving && !uiState.isLoading && uiState.members.isNotEmpty(),
         onBottomClick = { onIntent(AddExpenseIntent.SaveClicked) },
+        topBack = { onIntent(AddExpenseIntent.BackClicked) },
     ) {
         when {
             uiState.isLoading -> LoadingBlock()

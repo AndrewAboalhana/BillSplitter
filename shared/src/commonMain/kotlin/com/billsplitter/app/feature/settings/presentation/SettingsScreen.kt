@@ -34,6 +34,8 @@ import com.billsplitter.app.core.ui.ConfirmDialog
 import com.billsplitter.app.core.ui.DangerButton
 import com.billsplitter.app.core.ui.EmptyState
 import com.billsplitter.app.core.ui.GhostButton
+import com.billsplitter.app.core.ui.GoldButton
+import com.billsplitter.app.feature.settings.domain.model.ThemeMode
 import com.billsplitter.app.core.ui.Hint
 import com.billsplitter.app.core.ui.InlineError
 import com.billsplitter.app.core.ui.LoadingBlock
@@ -67,6 +69,22 @@ fun SettingsScreen(
     SettingsContent(uiState, snackbar, viewModel::onIntent)
 }
 
+@Composable
+private fun ThemeCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit) {
+    AppCard {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("المظهر", style = MaterialTheme.typography.titleLarge)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(ThemeMode.System to "تلقائي", ThemeMode.Light to "فاتح", ThemeMode.Dark to "داكن").forEach { (mode, label) ->
+                    val modifier = Modifier.weight(1f)
+                    if (uiState.theme == mode) GoldButton(label, { onIntent(SettingsIntent.ThemeSelected(mode)) }, modifier)
+                    else GhostButton(label, { onIntent(SettingsIntent.ThemeSelected(mode)) }, modifier)
+                }
+            }
+        }
+    }
+}
+
 /** Address shared with group mates so they can pay you through InstaPay. */
 @Composable
 private fun InstapayCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit) {
@@ -87,6 +105,7 @@ private fun InstapayCard(uiState: SettingsUiState, onIntent: (SettingsIntent) ->
 @Composable
 private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostState, onIntent: (SettingsIntent) -> Unit) {
     StepScaffold(snackbar = snackbar, title = "الحساب", tab = com.billsplitter.app.core.ui.AppTab.Settings) {
+        ThemeCard(uiState, onIntent)
         when {
             uiState.isLoading -> LoadingBlock("جاري حذف الحساب...")
             uiState.user == null -> EmptyState(
