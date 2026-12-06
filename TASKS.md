@@ -150,3 +150,7 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [ ] Not implemented in code. Animation specs: stamp scale-in, floating emoji drift, tear-edge reveal. EN mirror pending.
 - [x] Figma Pro "Receipt Studio" (Screens AR): R5 customize v2 `61:1089` (live preview + theme grid, 6 themes), R6 styles & motion `61:1206` (fonts, backgrounds, paper, stamp, motion, sound, watermark), R7 Pro paywall `61:1288`, R8 solo-bill share from Summary `61:1334` (Pro works outside groups too), R9 pay moment start/end `61:1367`/`61:1400` (auto Smart Animate: paper drop, stamp, confetti), R11 memories gallery + year recap `61:1434`, R12 animation spec `61:1501`.
 - Open product decisions: Pro price/trial (49 EGP/mo, 7 days are placeholders), which customizations stay free, billing (Play Billing/StoreKit) — not designed.
+
+## Phase 15 — one group per user (free plan)
+- [x] Migration `20261206160000_one_group_limit.sql`: `max_groups_per_user()` (=1, single place), `create_group` raises `group_limit`, `join_group` returns `{ok:false,error:group_limit}`; counts created OR joined; leaving frees the slot. Test `rpc_test_one_group.sql` + CI steps. Client message in `UserMessages.kt`.
+- [ ] Not verified: needs `supabase db push`; existing users with >1 group keep them (limit applies to new create/join only). Pro will raise the limit (feat/pro). No new screen (error text only).
