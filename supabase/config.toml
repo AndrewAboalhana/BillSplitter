@@ -12,3 +12,10 @@ minimum_password_length = 8
 
 [auth.email]
 enable_confirmations = false
+
+[functions.verify-purchase]
+verify_jwt = true
+
+# Pub/Sub cannot send a Supabase JWT: protected by the RTDN_SECRET query parameter instead.
+[functions.play-rtdn]
+verify_jwt = false
