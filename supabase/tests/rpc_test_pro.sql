@@ -22,6 +22,8 @@ begin
   perform save_person('Ali'); perform save_person('ali');       -- dedupe by lower(name)
   assert (select count(*) from list_saved_people())=1 and lower((select name from list_saved_people()))='ali', 'visible for pro';
 
+  -- same-transaction inserts share now(): make g1 clearly the oldest (real groups are created at different times)
+  update group_members set joined_at = now() - interval '1 day' where group_id = g1;
   -- Pro lapses: g1 (oldest) stays writable, g2 becomes read-only, names get hidden but kept
   update entitlements set expires_at = now()-interval '1 day' where user_id=p;
   assert not is_pro(), 'lapsed';
