@@ -1,0 +1,40 @@
+import { buildAttempts, looksLikeReceipt, runVision } from "./vision.ts";
+const assert = (c: boolean, m: string) => { if (!c) throw new Error(m); };
+const GOOD = '{"currency":"EGP","items":[{"name":"x","price":1}],"serviceRate":0,"vatRate":0}';
+const env = (m: Record<string, string>) => (k: string) => m[k];
+const resp = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+const nosleep = () => Promise.resolve();
+
+Deno.test("looksLikeReceipt", () => { assert(looksLikeReceipt(GOOD) && !looksLikeReceipt("sorry") && !looksLikeReceipt("{}"), "shape"); });
+
+Deno.test("chain order and optional providers", () => {
+  const a = buildAttempts(env({ GEMINI_API_KEY: "g", GEMINI_MODELS: "m1,m2", OPENAI_API_KEY: "o", ANTHROPIC_API_KEY: "a" }), "p", "img");
+  assert(a.map((x) => x.provider).join() === "gemini:m1,gemini:m2,openai:gpt-4o-mini,anthropic:claude-haiku-5-5", a.map((x) => x.provider).join());
+  assert(buildAttempts(env({}), "p", "img").length === 0, "none");
+});
+
+Deno.test("falls through retired model and rate limits to the next provider", async () => {
+  const a = buildAttempts(env({ GEMINI_API_KEY: "g", GEMINI_MODELS: "gone,busy", OPENAI_API_KEY: "o" }), "p", "img");
+  const calls: string[] = [];
+  const f = ((url: string) => {
+    calls.push(url);
+    if (url.includes("/gone:")) return Promise.resolve(resp(404, {}));
+    if (url.includes("/busy:")) return Promise.resolve(resp(429, {}));
+    return Promise.resolve(resp(200, { choices: [{ message: { content: GOOD } }] }));
+  }) as unknown as typeof fetch;
+  const r = await runVision(a, f, Date.now, nosleep);
+  assert(r.ok && r.result.provider === "openai:gpt-4o-mini", "openai answered");
+  assert(calls.filter((c) => c.includes("/busy:")).length === 2, "busy retried once");
+  assert(calls.filter((c) => c.includes("/gone:")).length === 1, "404 not retried");
+});
+
+Deno.test("unusable text moves on; all failing returns errors", async () => {
+  const a = buildAttempts(env({ GEMINI_API_KEY: "g", GEMINI_MODELS: "m1", ANTHROPIC_API_KEY: "a" }), "p", "img");
+  const f = ((url: string) => Promise.resolve(url.includes("anthropic")
+    ? resp(200, { content: [{ type: "text", text: GOOD }] })
+    : resp(200, { candidates: [{ content: { parts: [{ text: "I cannot read this" }] } }] }))) as unknown as typeof fetch;
+  const r = await runVision(a, f, Date.now, nosleep);
+  assert(r.ok && r.result.provider.startsWith("anthropic"), "anthropic");
+  const bad = await runVision(a, (() => Promise.resolve(resp(500, {}))) as unknown as typeof fetch, Date.now, nosleep);
+  assert(!bad.ok && bad.errors.length >= 2, "all failed");
+});

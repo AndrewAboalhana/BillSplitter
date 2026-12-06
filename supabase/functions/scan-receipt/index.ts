@@ -2,6 +2,7 @@
 // Verifies the user's JWT, enforces the daily quota (scan_daily_limit() = 3), forwards the image
 // to Gemini and returns the raw model text. The image is never stored or logged.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildAttempts, runVision } from "../_shared/vision.ts";
 
 // Identical to shared/.../ReceiptPrompt.kt (EXTRACT_PROMPT). Keep in sync.
 const EXTRACT_PROMPT = `You are a receipt OCR assistant. Extract all items from this receipt image.
@@ -19,7 +20,6 @@ Rules:
 - Keep item names short and clear
 - If you cannot read the receipt clearly, return whatever items you can see`;
 
-const MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-3.5-flash";
 const MAX_BASE64_CHARS = 6_000_000; // ~4.5 MB of JPEG
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -90,20 +90,12 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": Deno.env.get("GEMINI_API_KEY")! },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: EXTRACT_PROMPT }, { inline_data: { mime_type: "image/jpeg", data: image } }] }],
-        }),
-      },
-    );
-    if (!res.ok) throw new Error(`upstream_${res.status}`);
-    const body = await res.json();
-    const text: string = body?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    if (!text) throw new Error("empty_response");
+    const out = await runVision(buildAttempts((k) => Deno.env.get(k), EXTRACT_PROMPT, image));
+    if (!out.ok) {
+      console.error("scan_failed", JSON.stringify({ tried: out.tried, errors: out.errors })); // statuses only, never the image
+      throw new Error("all_providers_failed");
+    }
+    const text = out.result.text;
     const used = Math.max(q.used, dev[0].used);
     return json(200, { text, used, limit: q.daily_limit, remaining: q.daily_limit - used, resets_at: q.resets_at });
   } catch (_e) {

@@ -68,7 +68,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
       - run: deno check supabase/functions/verify-purchase/index.ts supabase/functions/play-rtdn/index.ts supabase/functions/scan-receipt/index.ts
-      - run: deno test supabase/functions/_shared/play_test.ts
+      - run: deno test supabase/functions/_shared/
   ios-unsigned-ipa:
     # Unsigned .ipa on every PR/push: download the artifact and sign/sideload it (AltStore, Sideloadly) or inspect it.
     runs-on: macos-latest
