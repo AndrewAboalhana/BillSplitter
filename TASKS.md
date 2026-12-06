@@ -196,4 +196,4 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] Custom stamp message (replaces "عيد سعيد" etc.), also in text share and memories.
 - [x] Custom themes: name, paper/ink/accent colors (swatches + hex), emojis, stamp; Pro; stored on the device (`KeyValueStore`, not synced across devices); travel inside saved memories.
 - [x] Watermark text = app name "قسّم الحساب · Split" (`APP_WATERMARK`). Assumed that is what was asked; change the constant if not.
-- [ ] Figma: editor card, vintage paper, stamp-message field, save-memory buttons NOT drawn yet. Not verified on device.
+- [x] Figma R13 `73:1102` (Screens AR): studio v3 with fonts, old paper, stamp message, custom theme editor, save-memory buttons. Not verified on device.
