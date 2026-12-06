@@ -53,7 +53,7 @@ import androidx.compose.ui.tooling.preview.Preview
 /** Opens the account screen from the header gear. Provided by AppRoot so screens don't each need the callback. */
 val LocalSettingsAction = compositionLocalOf<() -> Unit> { {} }
 
-val LocalAccountBadge = compositionLocalOf { AccountBadge(ready = true, text = "متبقي 5 من 5 مسحات النهارده") }
+val LocalAccountBadge = compositionLocalOf { AccountBadge(ready = true, text = "متبقي 3 من 3 مسحات النهارده") }
 
 /* ───────── Backdrop (flat cream / charcoal, no glows) ───────── */
 

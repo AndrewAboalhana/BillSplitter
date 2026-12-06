@@ -1,5 +1,5 @@
 // Receipt scan proxy. The AI key lives ONLY here (secret GEMINI_API_KEY).
-// Verifies the user's JWT, enforces the daily quota (scan_daily_limit() = 5), forwards the image
+// Verifies the user's JWT, enforces the daily quota (scan_daily_limit() = 3), forwards the image
 // to Gemini and returns the raw model text. The image is never stored or logged.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -45,12 +45,14 @@ Deno.serve(async (req) => {
   if (authError || !user) return json(401, { error: "unauthorized" });
 
   let image: string;
+  let deviceId: string;
   try {
-    ({ image_base64: image } = await req.json());
+    ({ image_base64: image, device_id: deviceId } = await req.json());
   } catch {
     return json(400, { error: "bad_request" });
   }
   if (typeof image !== "string" || image.length < 100) return json(400, { error: "bad_request" });
+  if (typeof deviceId !== "string" || deviceId.length < 16 || deviceId.length > 100) return json(400, { error: "device_required" });
   if (image.length > MAX_BASE64_CHARS) return json(413, { error: "image_too_large" });
 
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -61,16 +63,29 @@ Deno.serve(async (req) => {
     return json(429, { error: "daily_limit_reached", used: q.used, limit: q.daily_limit, resets_at: q.resets_at });
   }
 
+  // Cap per device (install id), independent of how many accounts the device uses.
+  const { data: dev, error: devError } = await admin.rpc("consume_scan_quota_device", { p_device: deviceId });
+  if (devError || !dev?.[0]) {
+    await admin.rpc("refund_scan_quota", { p_user: user.id });
+    return json(500, { error: "quota_unavailable" });
+  }
+  if (!dev[0].allowed) {
+    await admin.rpc("refund_scan_quota", { p_user: user.id });
+    return json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
+  }
+
   // Second cap per network address (salted hash) so many anonymous accounts can't multiply the daily limit.
   const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown").trim();
   const ipHash = await sha256Hex(ip + (Deno.env.get("SCAN_IP_SALT") ?? "scan-ip"));
   const { data: ipAllowed, error: ipError } = await admin.rpc("consume_scan_quota_ip", { p_ip_hash: ipHash });
   if (ipError) {
     await admin.rpc("refund_scan_quota", { p_user: user.id });
+    await admin.rpc("refund_scan_quota_device", { p_device: deviceId });
     return json(500, { error: "quota_unavailable" });
   }
   if (!ipAllowed) {
     await admin.rpc("refund_scan_quota", { p_user: user.id });
+    await admin.rpc("refund_scan_quota_device", { p_device: deviceId });
     return json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
   }
 
@@ -89,11 +104,13 @@ Deno.serve(async (req) => {
     const body = await res.json();
     const text: string = body?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
     if (!text) throw new Error("empty_response");
-    return json(200, { text, used: q.used, limit: q.daily_limit, remaining: q.daily_limit - q.used, resets_at: q.resets_at });
+    const used = Math.max(q.used, dev[0].used);
+    return json(200, { text, used, limit: q.daily_limit, remaining: q.daily_limit - used, resets_at: q.resets_at });
   } catch (_e) {
     // A failed scan must not cost the user a scan.
     await admin.rpc("refund_scan_quota", { p_user: user.id });
     await admin.rpc("refund_scan_quota_ip", { p_ip_hash: ipHash });
+    await admin.rpc("refund_scan_quota_device", { p_device: deviceId });
     return json(502, { error: "scan_failed" });
   }
 });

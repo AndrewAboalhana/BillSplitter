@@ -222,7 +222,7 @@ private fun ScanScanningPreview() { AppTheme { ScanContent(ScanUiState(isLoading
 @Preview
 @Composable
 private fun ScanErrorPreview() {
-    AppTheme { ScanContent(ScanUiState(errorMessage = "خلّصت الـ 5 مسحات بتوع النهارده — بيتجدد 12 بالليل. تقدر تدخل الأصناف يدوي"), remember { SnackbarHostState() }) {} }
+    AppTheme { ScanContent(ScanUiState(errorMessage = "خلّصت الـ 3 مسحات بتوع النهارده — بيتجدد 12 بالليل. تقدر تدخل الأصناف يدوي"), remember { SnackbarHostState() }) {} }
 }
 
 @Preview

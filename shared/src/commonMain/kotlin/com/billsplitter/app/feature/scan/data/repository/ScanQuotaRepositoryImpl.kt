@@ -12,12 +12,12 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
-class ScanQuotaRepositoryImpl(private val client: SupabaseClient) : ScanQuotaRepository {
+class ScanQuotaRepositoryImpl(private val client: SupabaseClient, private val deviceId: com.billsplitter.app.core.platform.DeviceId) : ScanQuotaRepository {
     private val _quota = MutableStateFlow<ScanQuota?>(null)
     override val quota: StateFlow<ScanQuota?> = _quota.asStateFlow()
 
     override suspend fun refresh(): Result<Unit> = try {
-        val row = (client.rpc("get_scan_quota") as? JsonArray)?.firstOrNull() as? JsonObject
+        val row = (client.rpc("get_scan_quota", kotlinx.serialization.json.buildJsonObject { put("p_device", deviceId.value) }) as? JsonArray)?.firstOrNull() as? JsonObject
         val used = row?.get("used")?.jsonPrimitive?.intOrNull
         val limit = row?.get("daily_limit")?.jsonPrimitive?.intOrNull
         if (used != null && limit != null) _quota.value = ScanQuota(used, limit)

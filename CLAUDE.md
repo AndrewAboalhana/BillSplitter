@@ -1,6 +1,6 @@
 # Bill Splitter (قسّم الحساب) — Compose Multiplatform
 
-Arabic-first, dark, RTL app: photograph a receipt → AI extracts items → add people → assign items → per-person totals (with service + VAT), plus accounts and shared groups (invite by code/link, name-only members, balances, settlements). Android + iOS from one Kotlin codebase. **Backend = Supabase** (`supabase/`): Postgres+RLS+RPCs, and the `scan-receipt` Edge Function that holds the AI key and enforces **5 scans/day**. The app never holds an AI key.
+Arabic-first, dark, RTL app: photograph a receipt → AI extracts items → add people → assign items → per-person totals (with service + VAT), plus accounts and shared groups (invite by code/link, name-only members, balances, settlements). Android + iOS from one Kotlin codebase. **Backend = Supabase** (`supabase/`): Postgres+RLS+RPCs, and the `scan-receipt` Edge Function that holds the AI key and enforces **3 scans/day (per account, per device, per IP≤10)**. The app never holds an AI key.
 
 Owner: Andrew (senior Android dev). Replies to him: short, Egyptian Arabic OK, code/comments in English.
 

@@ -140,6 +140,7 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] Figma: G12 bill adjustments `54:1089`, G13 group overview (owner) `54:1171` on Screens AR (EN mirror pending)
 - [x] Reminder button in group (share sheet → WhatsApp); auth banner copy changed; button padding/labels fixed
 - [x] Invite code pasted into "new group" name now opens join instead of creating a group named after the code (PendingInvite.offerIfCode)
-- [ ] One-group-per-user limit (pro plan later) — not started
+- [x] Scan limit = 3/day per account AND per device (install id) AND per IP (10): migration 20261206150000, test rpc_test_device_cap.sql. Needs `supabase db push` + redeploy `scan-receipt`. Reinstall = new device id (attestation in BACKLOG).
+- [ ] One-group-per-user limit (pro plan later) — waiting for answer (member vs owner, server-side)
 - [ ] Language option (AR/EN): needs all strings moved to resources — not started.
 - Not verified here (no local Gradle/device): compile, UI layout, Switch colors, RTL arrow direction. CI + a real device must confirm.

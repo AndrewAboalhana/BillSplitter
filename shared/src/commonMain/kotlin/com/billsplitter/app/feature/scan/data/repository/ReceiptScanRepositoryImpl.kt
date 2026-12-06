@@ -30,10 +30,11 @@ import kotlinx.serialization.json.put
 class ReceiptScanRepositoryImpl(
     private val client: SupabaseClient,
     private val quotaRepository: ScanQuotaRepository,
+    private val deviceId: com.billsplitter.app.core.platform.DeviceId,
 ) : ReceiptScanRepository {
 
     override suspend fun scan(jpeg: ByteArray): Result<ScanResult> = try {
-        val response = client.callFunction("scan-receipt", buildJsonObject { put("image_base64", Base64.encode(jpeg)) })
+        val response = client.callFunction("scan-receipt", buildJsonObject { put("image_base64", Base64.encode(jpeg)); put("device_id", deviceId.value) })
         val used = response["used"]?.jsonPrimitive?.intOrNull
         val limit = response["limit"]?.jsonPrimitive?.intOrNull
         if (used != null && limit != null) quotaRepository.update(ScanQuota(used, limit))
