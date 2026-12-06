@@ -93,9 +93,33 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                 val shares = uiState.itemSplits ?: if (cents > 0 && chosen.isNotEmpty()) SplitEquallyUseCase()(cents, chosen) else emptyMap()
 
                 SectionLabel("مين دفع؟")
-                MemberPills(uiState.members, selected = { it.id == uiState.paidById }, amount = { if (it.id == uiState.paidById) cents.formatCents() else "0.00" }) {
-                    onIntent(AddExpenseIntent.PayerSelected(it.id))
+                if (!uiState.multiPayer) {
+                    MemberPills(uiState.members, selected = { it.id == uiState.paidById }, amount = { if (it.id == uiState.paidById) cents.formatCents() else "0.00" }) {
+                        onIntent(AddExpenseIntent.PayerSelected(it.id))
+                    }
+                } else {
+                    uiState.members.forEach { m ->
+                        LabeledField(m.name + if (m.isMe) " (أنت)" else "") {
+                            AppField(uiState.payerAmounts[m.id].orEmpty(), { onIntent(AddExpenseIntent.PayerAmountChanged(m.id, it)) }, "0.00", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Decimal)
+                        }
+                    }
+                    val paidSum = uiState.payerAmounts.values.sumOf { it.toCentsOrZero() }
+                    val diff = cents - paidSum
+                    Banner(
+                        if (cents > 0 && diff == 0L) BannerKind.Info else BannerKind.Error,
+                        when {
+                            cents <= 0 -> "اكتب المبلغ الأول وبعدين وزّع مين دفع كام."
+                            diff == 0L -> "تمام — مجموع اللي اتدفع = ${cents.formatCents()}"
+                            diff > 0 -> "لسه ناقص ${diff.formatCents()} علشان يساوي المبلغ"
+                            else -> "زيادة ${(-diff).formatCents()} عن المبلغ"
+                        },
+                    )
                 }
+                Text(
+                    if (uiState.multiPayer) "↩ دافع واحد بس" else "👥 أكتر من واحد دفع (بمبالغ مختلفة)",
+                    style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Gold),
+                    modifier = Modifier.clickableNoRipple { onIntent(AddExpenseIntent.MultiPayerToggled) },
+                )
                 SectionLabel("اتقسم على")
                 MemberPills(uiState.members, selected = { it.id in uiState.participantIds }, amount = { (shares[it.id] ?: 0L).formatCents() }) {
                     onIntent(AddExpenseIntent.ParticipantToggled(it.id))

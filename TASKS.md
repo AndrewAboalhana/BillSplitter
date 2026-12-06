@@ -204,3 +204,8 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] Group "مصروف جديد" → "🧾 قسّم بالأصناف": scan or type items, then the normal assign screen runs with the group's members as the people (member id = person id). Each member pays only for their items + their share of service/VAT/delivery/tip (same `CalculateSharesUseCase`); members with no items get no row; the expense total = sum of member amounts. Saved through the existing `add_expense` RPC with explicit splits (no server change). Tests: `ItemSplitTest`.
 - [x] Free forever: caption, custom stamp message, plain/lined paper, text/no stamp (`ReceiptStyle.usesPro`). Pro: themes, fonts, backgrounds, grid/vintage paper, round/box stamps, motion, custom themes, hiding watermark. Locked options show 🔒.
 - [ ] Figma: "قسّم بالأصناف" button on the expense form and the "اتقسم بالأصناف" banner not drawn yet. Not verified on device.
+
+## Phase 23 — multi-payer expenses (group) · `feat/pro`
+- [x] One group expense can be paid by several members with different amounts: new `expense_payers` table + `create_expense_multi` RPC (payers must add up; main payer = largest kept in `expenses.paid_by`), balances now read `expense_payers`, single-payer RPC records its payer row via trigger, `remove_member` keeps payers. Migration `20261206220000_multi_payer.sql` (**needs `supabase db push`**), test `rpc_test_multi_payer.sql` (CI step added).
+- [x] Expense form: "👥 أكتر من واحد دفع" → amount per member + live "ناقص/زيادة" banner; list shows "A + B" as payers. Client use case validates sum; no Kotlin unit test (repo fake too big) — covered by the SQL test.
+- [ ] Figma: multi-payer form state + item-split button not drawn yet. Not verified on device.

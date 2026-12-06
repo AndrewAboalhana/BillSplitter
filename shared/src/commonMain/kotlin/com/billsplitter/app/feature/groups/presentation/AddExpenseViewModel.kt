@@ -3,6 +3,7 @@ package com.billsplitter.app.feature.groups.presentation
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel
+import com.billsplitter.app.core.ui.toCentsOrZero
 import com.billsplitter.app.feature.bill.domain.usecase.ResetBillUseCase
 import com.billsplitter.app.feature.groups.domain.GroupScanSession
 import com.billsplitter.app.feature.groups.domain.usecase.AddExpenseUseCase
@@ -40,6 +41,8 @@ class AddExpenseViewModel(
             is AddExpenseIntent.TitleChanged -> setState { copy(title = intent.value, formError = null) }
             is AddExpenseIntent.AmountChanged -> setState { copy(amountText = intent.value, itemSplits = null, formError = null) }
             is AddExpenseIntent.PayerSelected -> setState { copy(paidById = intent.memberId, formError = null) }
+            AddExpenseIntent.MultiPayerToggled -> setState { copy(multiPayer = !multiPayer, payerAmounts = emptyMap(), formError = null) }
+            is AddExpenseIntent.PayerAmountChanged -> setState { copy(payerAmounts = payerAmounts + (intent.memberId to intent.value), formError = null) }
             is AddExpenseIntent.ParticipantToggled -> setState {
                 copy(participantIds = if (intent.memberId in participantIds) participantIds - intent.memberId else participantIds + intent.memberId, itemSplits = null, formError = null)
             }
@@ -97,7 +100,8 @@ class AddExpenseViewModel(
         if (s.isSaving) return
         viewModelScope.launch {
             setState { copy(isSaving = true, formError = null) }
-            addExpense(id, s.title, s.amountText, s.paidById, s.members.map { it.id }.filter { it in s.participantIds }, s.itemSplits)
+            val payers = if (s.multiPayer) s.payerAmounts.mapValues { it.value.toCentsOrZero() }.filterValues { it > 0 } else null
+            addExpense(id, s.title, s.amountText, s.paidById, s.members.map { it.id }.filter { it in s.participantIds }, s.itemSplits, payers)
                 .onSuccess {
                     setState { copy(isSaving = false) }
                     sendEffect(AddExpenseUiEffect.Navigation.NavigateBack)

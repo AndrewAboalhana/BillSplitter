@@ -17,15 +17,20 @@ class AddExpenseUseCase(
         participantIds: List<String>,
         /** Per-member cents from the item split; must add up to the amount. Null = split equally. */
         customSplits: Map<String, Long>? = null,
+        /** Several payers: cents per member, must add up to the amount. Null = [paidById] paid everything. */
+        payers: Map<String, Long>? = null,
     ): Result<Unit> {
         val cents = amountText.toCentsOrZero()
         if (title.trim().length !in 1..80) return Result.failure(BackendException("invalid_title"))
         if (cents <= 0) return Result.failure(BackendException("invalid_amount"))
-        if (participantIds.isEmpty() || paidById.isBlank()) return Result.failure(BackendException("invalid_splits"))
+        if (participantIds.isEmpty()) return Result.failure(BackendException("invalid_splits"))
+        val paid = payers?.filterValues { it > 0 } ?: if (paidById.isBlank()) emptyMap() else mapOf(paidById to cents)
+        if (paid.isEmpty()) return Result.failure(BackendException("invalid_payer"))
+        if (paid.values.sum() != cents) return Result.failure(BackendException("payers_mismatch"))
         if (customSplits != null) {
             if (customSplits.isEmpty() || customSplits.values.sum() != cents || customSplits.values.any { it <= 0 }) return Result.failure(BackendException("splits_mismatch"))
-            return repository.createExpense(groupId, title.trim(), cents, paidById, customSplits)
+            return repository.createExpense(groupId, title.trim(), cents, paid, customSplits)
         }
-        return repository.createExpense(groupId, title.trim(), cents, paidById, splitEqually(cents, participantIds))
+        return repository.createExpense(groupId, title.trim(), cents, paid, splitEqually(cents, participantIds))
     }
 }

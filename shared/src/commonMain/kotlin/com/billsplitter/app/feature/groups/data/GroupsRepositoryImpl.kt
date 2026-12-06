@@ -70,14 +70,15 @@ class GroupsRepositoryImpl(
         val myMember = members.firstOrNull { it.isMe } ?: throw BackendException("forbidden")
         val names = members.associate { it.id to it.name }
         val expenses = client.get(
-            "expenses?select=id,title,amount_cents,paid_by,expense_date,created_by&group_id=eq.$id&order=expense_date.desc,created_at.desc&limit=100",
+            "expenses?select=id,title,amount_cents,paid_by,expense_date,created_by,expense_payers(member_id)&group_id=eq.$id&order=expense_date.desc,created_at.desc&limit=100",
         ).rows().map { e ->
             GroupExpense(
                 id = e.str("id"),
                 title = e.str("title"),
                 amountCents = e["amount_cents"]?.jsonPrimitive?.longOrNull ?: 0L,
                 paidById = e.str("paid_by"),
-                paidByName = names[e.str("paid_by")] ?: "—",
+                paidByName = (e["expense_payers"] as? JsonArray).orEmpty().mapNotNull { x -> (x as? JsonObject)?.str("member_id")?.let { names[it] } }
+                    .let { list -> if (list.size > 1) list.joinToString(" + ") else names[e.str("paid_by")] ?: "—" },
                 date = e.str("expense_date"),
                 canDelete = myMember.isOwner || e.str("created_by") == me,
             )
@@ -145,17 +146,26 @@ class GroupsRepositoryImpl(
     }
 
     override suspend fun createExpense(
-        groupId: String, title: String, amountCents: Long, paidById: String, splits: Map<String, Long>,
+        groupId: String, title: String, amountCents: Long, payers: Map<String, Long>, splits: Map<String, Long>,
     ): Result<Unit> = call {
-        client.rpc("create_expense", buildJsonObject {
-            put("p_group", groupId)
-            put("p_title", title)
-            put("p_amount_cents", amountCents)
-            put("p_paid_by", paidById)
-            put("p_splits", buildJsonArray {
-                splits.forEach { (member, share) -> add(buildJsonObject { put("member_id", member); put("share_cents", share) }) }
+        val splitsJson = buildJsonArray {
+            splits.forEach { (member, share) -> add(buildJsonObject { put("member_id", member); put("share_cents", share) }) }
+        }
+        if (payers.size == 1) {
+            client.rpc("create_expense", buildJsonObject {
+                put("p_group", groupId); put("p_title", title); put("p_amount_cents", amountCents)
+                put("p_paid_by", payers.keys.first()); put("p_splits", splitsJson)
             })
-        }); Unit
+        } else {
+            client.rpc("create_expense_multi", buildJsonObject {
+                put("p_group", groupId); put("p_title", title); put("p_amount_cents", amountCents)
+                put("p_payers", buildJsonArray {
+                    payers.forEach { (member, paid) -> add(buildJsonObject { put("member_id", member); put("paid_cents", paid) }) }
+                })
+                put("p_splits", splitsJson)
+            })
+        }
+        Unit
     }
 
     override suspend fun deleteExpense(expenseId: String): Result<Unit> = call {
