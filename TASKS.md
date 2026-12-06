@@ -174,3 +174,4 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] P3 Group detail read-only: banner + renew button, add expense/invite/ghost/settle blocked. Figma P3 `66:1179`.
 - [x] P4 One-group limit dialog on Groups (create) and Join (code) → Pro screen. Figma P4 `66:1215`.
 - [ ] Not compiled locally: client Kotlin is verified by CI only; blur needs Android 12+ to actually blur (older = plain dots). Not tested on device.
+- [x] Pro scan limit: `scan_pro_daily_limit()`=30 (free 3) in `20261206200000_pro_scan_limit.sql`; Pro skips device/IP caps; `scan-receipt` returns/uses `pro`. Test `rpc_test_pro_scan.sql`. Needs `supabase db push` + redeploy `scan-receipt`.
