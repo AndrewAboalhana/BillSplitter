@@ -147,9 +147,15 @@ fun AppRoot() {
                     onNavigateBack = navigator::back,
                     onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
+                    onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
                 )
                 Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) })
                 Route.ReceiptStudio -> com.billsplitter.app.feature.receipt.presentation.ReceiptStudioScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                    onNavigateToMemories = { navigator.navigate(Route.Memories) },
+                )
+                Route.Memories -> com.billsplitter.app.feature.receipt.presentation.MemoriesScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )

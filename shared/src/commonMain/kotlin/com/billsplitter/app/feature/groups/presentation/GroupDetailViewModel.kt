@@ -33,6 +33,7 @@ class GroupDetailViewModel(
     private val recordSettlement: RecordSettlementUseCase,
     private val suggestSettlements: SuggestSettlementsUseCase,
     private val setDueDate: SetGroupDueDateUseCase,
+    private val receiptSource: com.billsplitter.app.feature.receipt.domain.ReceiptSource,
 ) : BaseViewModel<GroupDetailIntent, GroupDetailUiState, GroupDetailUiEffect>(GroupDetailUiState()) {
 
     private val groupId: String? get() = observeActiveGroup().value
@@ -51,6 +52,7 @@ class GroupDetailViewModel(
         when (intent) {
             GroupDetailIntent.Refresh -> viewModelScope.launch { load(silent = uiState.value.detail != null) }
             GroupDetailIntent.RetryClicked -> viewModelScope.launch { load() }
+            GroupDetailIntent.ShareReceiptClicked -> shareReceipt()
             GroupDetailIntent.UpgradeClicked -> sendEffect(GroupDetailUiEffect.Navigation.ToPro)
             GroupDetailIntent.AddExpenseClicked -> if (!blockedReadOnly()) sendEffect(GroupDetailUiEffect.Navigation.ToAddExpense)
             GroupDetailIntent.InviteClicked -> if (!blockedReadOnly()) invite(null)
@@ -110,6 +112,19 @@ class GroupDetailViewModel(
                 else sendEffect(GroupDetailUiEffect.Navigation.NavigateBack)
             }
         }
+    }
+
+    /** Figma R8: the group's latest expenses as a themed receipt. Read-only groups can still share what they hold. */
+    private fun shareReceipt() {
+        val d = uiState.value.detail ?: return
+        val cur = if (d.currency == "EGP") "ج.م" else d.currency
+        receiptSource.override.value = com.billsplitter.app.feature.receipt.domain.model.ReceiptData(
+            lines = d.expenses.take(8).map { com.billsplitter.app.feature.receipt.domain.model.ReceiptLine(it.title, it.amountCents.formatCents()) },
+            total = d.expenses.sumOf { it.amountCents }.formatCents(),
+            currency = cur,
+        )
+        receiptSource.caption.value = d.name
+        sendEffect(GroupDetailUiEffect.Navigation.ToReceiptStudio)
     }
 
     /** Pro lapsed: the server rejects writes anyway (group_read_only); this tells the user why before they try. */

@@ -22,6 +22,7 @@ import com.billsplitter.app.feature.bill.domain.usecase.UpdateRatesUseCase
 import com.billsplitter.app.feature.home.presentation.HomeViewModel
 import com.billsplitter.app.feature.people.presentation.PeopleViewModel
 import com.billsplitter.app.feature.receipt.presentation.ReceiptStudioViewModel
+import com.billsplitter.app.feature.receipt.presentation.MemoriesViewModel
 import com.billsplitter.app.feature.scan.data.repository.ReceiptScanRepositoryImpl
 import com.billsplitter.app.core.backend.BackendConfig
 import com.billsplitter.app.core.backend.SessionStore
@@ -218,6 +219,12 @@ val presentationModule = module {
     viewModelOf(::AssignViewModel)
     viewModelOf(::SummaryViewModel)
     factory { com.billsplitter.app.feature.receipt.domain.usecase.BuildReceiptTextUseCase() }
+    single { com.billsplitter.app.feature.receipt.domain.ReceiptSource() }
+    single<com.billsplitter.app.feature.receipt.domain.repository.MemoriesRepository> { com.billsplitter.app.feature.receipt.data.MemoriesRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.ListMemoriesUseCase(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.SaveMemoryUseCase(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.DeleteMemoryUseCase(get()) }
+    viewModelOf(::MemoriesViewModel)
     viewModelOf(::ReceiptStudioViewModel)
 }
 

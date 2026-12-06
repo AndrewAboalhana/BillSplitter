@@ -7,6 +7,7 @@ sealed interface GroupDetailIntent {
     data object RetryClicked : GroupDetailIntent
     data object AddExpenseClicked : GroupDetailIntent
     data object UpgradeClicked : GroupDetailIntent
+    data object ShareReceiptClicked : GroupDetailIntent
     data object InviteClicked : GroupDetailIntent
     data class InviteForMemberClicked(val memberId: String) : GroupDetailIntent
     data object ShareInviteClicked : GroupDetailIntent

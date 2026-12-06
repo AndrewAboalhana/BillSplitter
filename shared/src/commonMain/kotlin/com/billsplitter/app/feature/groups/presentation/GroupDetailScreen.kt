@@ -67,6 +67,7 @@ fun GroupDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAddExpense: () -> Unit,
     onNavigateToPro: () -> Unit,
+    onNavigateToReceiptStudio: () -> Unit,
     viewModel: GroupDetailViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -82,6 +83,7 @@ fun GroupDetailScreen(
             GroupDetailUiEffect.Navigation.NavigateBack -> onNavigateBack()
             GroupDetailUiEffect.Navigation.ToAddExpense -> onNavigateToAddExpense()
             GroupDetailUiEffect.Navigation.ToPro -> onNavigateToPro()
+            GroupDetailUiEffect.Navigation.ToReceiptStudio -> onNavigateToReceiptStudio()
             is GroupDetailUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is GroupDetailUiEffect.Ui.ShareText -> share.shareText(effect.text)
             is GroupDetailUiEffect.Ui.CopyText -> {
@@ -262,6 +264,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     }
                     if (uiState.showAddGhost) GhostCard(uiState, onIntent)
 
+                    if (d.expenses.isNotEmpty()) SoftButton("🧾 شارك حساب الجروب", { onIntent(GroupDetailIntent.ShareReceiptClicked) }, Modifier.fillMaxWidth())
                     if (d.settlements.isNotEmpty()) {
                         SectionLabel("التسويات اللي حصلت")
                         d.settlements.forEach { s ->

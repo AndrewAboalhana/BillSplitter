@@ -3,6 +3,7 @@ package com.billsplitter.app.feature.receipt.presentation
 import com.billsplitter.app.core.base.BaseUiState
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptData
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptTheme
+import com.billsplitter.app.feature.receipt.domain.model.ReceiptStyle
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptThemes
 
 data class ReceiptStudioUiState(
@@ -13,7 +14,10 @@ data class ReceiptStudioUiState(
     val theme: ReceiptTheme = ReceiptThemes.default,
     val caption: String = "",
     val isPro: Boolean = false,
+    val style: ReceiptStyle = ReceiptStyle.Default,
+    /** Bumped to replay the card motion. */
+    val playKey: Int = 0,
 ) : BaseUiState {
-    /** Sharing a Pro theme needs Pro; the default theme is free. */
-    val needsPro: Boolean get() = theme.pro && !isPro
+    /** Sharing a Pro theme or any custom style needs Pro; the default theme with default style is free. */
+    val needsPro: Boolean get() = (theme.pro || style.isCustom) && !isPro
 }

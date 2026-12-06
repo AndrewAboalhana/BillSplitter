@@ -180,3 +180,12 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] `feature/receipt`: data-driven themes (default, christmas, ramadan, eid, birthday, midnight), `ReceiptCard` renderer (stamp, tear lines, emojis, caption, watermark), `ReceiptStudioScreen` (Figma R5 `61:1089`: preview + theme grid + caption), entry "🧾 شارك الفاتورة" on Summary. Everyone previews all themes; sharing a Pro theme → Pro screen; free shares default theme with watermark.
 - [x] Share is TEXT for now (BuildReceiptTextUseCase).
 - [ ] Next slices: PNG capture + share (expect/actual bitmap), R6 styles/fonts/paper/stamp, R9 pay-moment animation, R11 memories (needs DB table), R8 group share. Not compiled locally; layout unverified on device. Free-vs-Pro rule per customization (R6) still to decide.
+
+## Phase 20 — Receipt Studio slices 2–5 · `feat/pro`
+- [x] PNG share: card recorded with `rememberGraphicsLayer` → `ImageBitmap.toPngBytes()` (expect/actual) → `PlatformShare.shareImage` (Android FileProvider `${applicationId}.fileprovider`, cache `shared/receipt.png`; iOS UIActivityViewController). Falls back to text if capture fails.
+- [x] R6 styles (font, background, paper, stamp, motion, hide watermark) in `ReceiptStyle`; any custom style or Pro theme = Pro to share, everyone previews. Figma R6 `61:1206`.
+- [x] R9 motion: paper drop + stamp pop + confetti drift in `ReceiptCard` (replay button). Figma R9 `61:1367`/`61:1400`, spec R12 `61:1501`.
+- [x] R11 memories: migration `20261206210000_receipt_memories.sql` (+ test, CI), `MemoriesScreen` (gallery, year recap, delete, locked = blurred placeholder, no content sent when lapsed). Figma R11 `61:1434`. Save from studio.
+- [x] R8 group share: group detail "🧾 شارك حساب الجروب" → studio with group expenses (`ReceiptSource`). Figma R8 `61:1334`.
+- NOT VERIFIED (no device/Mac here): real layout and animation feel on Android/iOS, blur on Android < 12, FileProvider share, iOS PNG/Share (blind-written), Compose APIs `toImageBitmap`/`asSkiaBitmap` are checked by CI compile only. The studio gained buttons "احفظ في ذكرياتي" / "ذكرياتي" that are not yet drawn in Figma (R5 frame needs them).
+- Needs `supabase db push` for memories.
