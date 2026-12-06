@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.BillSplitter" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#121917</item>
+        <item name="android:statusBarColor">#121917</item>
+        <item name="android:navigationBarColor">#121917</item>
+    </style>
+</resources>

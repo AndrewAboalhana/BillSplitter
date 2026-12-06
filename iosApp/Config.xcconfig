@@ -3,3 +3,9 @@ BUNDLE_ID=com.aa.split
 TEAM_ID=
 MARKETING_VERSION=1.0.0
 CURRENT_PROJECT_VERSION=1
+
+// Supabase (public values). Host only: "//" would start a comment in an xcconfig, so the URL is built in Swift.
+// Real values go in Secrets.xcconfig (gitignored; CI writes it from secrets) - see supabase/README.md.
+SUPABASE_HOST=
+SUPABASE_ANON_KEY=
+#include? "Secrets.xcconfig"

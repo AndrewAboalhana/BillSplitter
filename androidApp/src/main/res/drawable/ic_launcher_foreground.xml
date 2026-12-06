@@ -1,8 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="30.9" android:translateY="28">
-        <path android:fillColor="#D4A853" android:pathData="M8,4L56,4L60,8L60,68L53,64L46,68L39,64L32,68L25,64L18,68L11,64L4,68L4,8Z"/>
-        <path android:fillColor="#0C0C18" android:pathData="M14,18h12v3.5h-12z M14,27h9v3.5h-9z M14,36h12v3.5h-12z M38,18h12v3.5h-12z M41,27h9v3.5h-9z M38,36h12v3.5h-12z M31,14h2v36h-2z"/>
-        <path android:fillColor="#0C0C18" android:pathData="M27,54a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z"/>
+    <!-- Brand mark (design canvas "الهوية الجديدة", 96x96) centred in the 66dp adaptive safe zone. -->
+    <group android:scaleX="0.68" android:scaleY="0.68" android:translateX="21.4" android:translateY="21.4">
+        <path android:fillColor="#F0A24B" android:pathData="M28,12H68A4,4 0 0,1 72,16V35L24,55V16A4,4 0 0,1 28,12Z"/>
+        <path android:fillColor="#2F5D50" android:pathData="M24,58L72,38V78L66,83L60,78L54,83L48,78L42,83L36,78L30,83L24,78Z"/>
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeAlpha="0.9" android:pathData="M32,22H56M32,29H46M32,68H52"/>
     </group>
 </vector>

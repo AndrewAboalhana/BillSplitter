@@ -23,7 +23,7 @@ Legend: ✅ done · 🔲 todo · ⚠️ done but unverified (needs a real build/
 - ✅ Choose final `APP_ID` → set to `com.aa.splitter`, app name → `split`
 - 👤 Play Console account ($25) + create app (Play App Signing ON)
 - 🔲 `scripts/gen-keystore.sh` → GitHub secrets (docs/RELEASE-ANDROID.md)
-- 🔲 Host `docs/PRIVACY-POLICY.md` (GitHub Pages) → URL
+- ✅ Privacy policy hosted at repo root (`privacy-policy.html`); rewritten for release 2 (accounts + groups). 🔲 re-check wording + Play Data safety
 - 🔲 Store listing (docs/STORE-LISTING.md), screenshots (≥2 phone), feature graphic 1024×500, Data safety, content rating
 - 🔲 Tag `v1.0.0` → internal track → closed test with 12+ testers → wait 14 days → production
 
@@ -42,3 +42,115 @@ Legend: ✅ done · 🔲 todo · ⚠️ done but unverified (needs a real build/
 Group/recurring orders · Navigation 3 · Keystore/Keychain for API keys · share summary as image/text · history · localization · analytics (opt-in)
 
 - [x] UI parity: align Compose `StepScaffold` (header+circle stepper+bottom nav), item/person/assign/summary cards, settings bottom sheet and backdrop glow with the web-accurate Figma (design/FIGMA.md). Done — every screen has `@Preview`s; verify on a real build.
+
+## Phase 5 — Release 2: accounts, groups, Supabase backend (branch `feat/rebrand-groups-supabase`)
+Done in code (this branch):
+- ✅ `supabase/`: schema + RLS + RPCs (groups, invites, ghost members, expenses, settlements, balances, scan quota **5/day**), Edge Functions `scan-receipt` + `delete-account`.
+- ✅ SQL **verified**: migration + `supabase/tests/rpc_test.sql` pass on Postgres 16 (also a `backend-sql` CI job).
+- ✅ Pure logic **verified on JVM** (Kotlin 2.1.21 ad-hoc, not Gradle): invite links, cents formatting, equal split, settlement suggestions (tests in `commonTest`).
+- ✅ Client: Supabase over Ktor, auth screen, scan via backend (no user API key; old keys wiped on first launch), header badge "scans left", account screen (sign out, delete account, consent withdraw), groups list/detail/add expense/settle, invite by code + share link, name-only members, join screen, deep links.
+- ✅ Rebrand to the new identity (Claude Design canvas "قسّم الحساب — الهوية الجديدة"): cream/forest-green light theme + mint/charcoal dark theme (follows system), apricot accent, Readex Pro font, new receipt logo (`AppLogo`), Android adaptive icon, iOS AppIcon, Play icon; restyled header, progress bar, buttons, cards, fields, chips, Home hero, splash, consent text (now says: sent via our server to Google Gemini, not stored). Source files: `design/tokens.json`, `store-assets/app-icon.svg`.
+
+NOT verified (no Gradle / Mac / Supabase project here — CI + a real run must confirm):
+- ⚠️ Kotlin/Compose code was written without compiling it. First `CI` run on the PR is the compile check; expect a few fix-ups.
+- ⚠️ Edge Functions never deployed/run (Deno, Gemini call, JWT check). Test on a staging project with a real receipt.
+- ⚠️ iOS: `PlatformShare.ios.kt`, `iOSApp.swift` (config + `onOpenURL`), `project.yml` URL type, xcconfig include — blind-written.
+- ⚠️ Android deep link `billsplitter://join/CODE` + `launchMode=singleTask`; `join.html` page (needs GitHub Pages deploy).
+- ⚠️ Auth edge cases against a real GoTrue (email confirmation on/off, error codes).
+- ⚠️ Session tokens are stored in plain prefs (BACKLOG: Keystore/Keychain).
+- ⚠️ Visual QA of the new screens against Figma on real devices (small phone, tablet, font scale 200%, RTL).
+
+Design NOT verified: nothing was compiled or screenshotted here (no Gradle). Compare every screen against the canvas on a device, light and dark, font scale 200%.
+Design not yet applied screen-by-screen: People/Assign/Summary/Group screens only inherit the new components (colours, radii, fonts); their layouts are still the v1 layouts, not the canvas's `Screens` boards (Assign cards with person chips, Summary with the big mint total, Group with balance cards).
+
+Not done (see BACKLOG): Google/Apple sign-in (needs owner accounts), App Links / Universal Links on a custom domain, password reset, Google/Apple sign-in.
+
+👤 Owner steps (details in the PR description / chat): create Supabase project → `supabase db push` → set `GEMINI_API_KEY` secret → deploy functions → add `SUPABASE_URL`, `SUPABASE_ANON_KEY` (+ `SUPABASE_HOST` for iOS) as GitHub secrets / local gradle properties → enable GitHub Pages (for `join.html`) → update Play Data safety + privacy policy → decide email confirmation → test on devices.
+
+## Phase 6 — Figma file fPtSCW2N7lfOPZl6qvkKoi (design system + screens)
+Done (CI green: android, ios-compile, backend-sql, ios-unsigned-ipa):
+- Tokens read from the file's variables (light + dark), Readex Pro type scale, pill buttons, radii 12–32 (`AppColors`, `AppTheme`, `DesignKit.kt`, Lucide icons in `Icons.kt`).
+- New: Onboarding (feature/onboarding, "seen" flag in KeyValueStore), Home empty + TabBar, History tab (empty only), Assign (person pills + tap items), Summary (TotalCard + BreakdownCard + PersonRows), Review items, Scanning/Error states, People, Auth, Groups list, Account tab.
+- CI: `ios-unsigned-ipa` job on every PR/push uploads `BillSplitter-unsigned-ipa`.
+NOT verified / not done:
+- Nobody has looked at it on a device. No screenshots compared against the Figma.
+- Figma MCP hit the Starter-plan call limit mid-read: button/FeatureRow/onboarding texts, dark border + dark hero colour, and the logo vectors were NOT read; texts were written by us, dark border/hero are derived.
+- Not yet on the new design: GroupDetail, AddExpense, JoinGroup/Invalid invite, Settle up, Invite members, Add-bill bottom sheet, Offline screen, Copied toast, Home "with bills" (needs bill history storage), tablet/responsive checks.
+- Google/Apple login buttons: pending, to be done together.
+
+## Phase 7 — History + group fixes + MISSING LIST (2026-12-05)
+Done (CI android green; not verified on a device):
+- History persists finished bills locally (KeyValueStore JSON, max 100, names+totals only, no images); saved on Summary "تم"; History tab lists/expands/clears; Home shows recent bills.
+- Group header/join card text now uses OnHero (was default dark text on hero fill = "dark in light"); "تم الدفع" is a compact pill; invite buttons stacked; dialogs restyled.
+
+### Missing / not done
+1. Deep links: scheme `billsplitter://join` exists but untested; no deployed GitHub Pages for join.html; no https App Links (assetlinks.json) / iOS Associated Domains; cold-start + onNewIntent handling unverified.
+2. Settlement due date set by group owner: not implemented (needs `due_date` column + RPC + RLS + UI + reminder).
+3. Google / Apple sign-in: not wired. Android OAuth client created (package com.aa.split, SHA-1 21:3B:1C:A1:03:A5:83:A3:94:C4:E0:5C:E3:60:4C:4E:F4:22:C2:92). Need Play App Signing SHA-1 too, Apple Services ID/key, enable providers in Supabase.
+4. Icon placement + card sizes on some phones: group rows hardened, but cause of misplaced icons not confirmed; need screenshots (phone model + screen).
+5. Not verified anywhere: no device/emulator run, iOS blind-written parts.
+6. Owner steps: GitHub secrets SUPABASE_URL/ANON_KEY/HOST, Pages, Play Data safety + privacy policy, email-confirmation decision.
+
+### Deferred until Figma MCP limit resets (design)
+GroupDetail, AddExpense, Join, Invalid invite, Settle up, Invite members, Add-bill sheet, Offline, Copied toast, Home-with-bills, tablet checks, dark border/hero values, logo vectors, onboarding/button copy check.
+
+### Planned: InstaPay button in groups (all members)
+- Each transfer row ("you owe X") gets "ادفع بـ InstaPay": amount (integer cents) + receiver's InstaPay address/phone.
+- Needs: receiver's InstaPay address stored on profile/member (migration + RPC + RLS), UI to set it.
+- Unverified: InstaPay has no documented public deep link with prefilled amount. Likely flow = copy amount + address to clipboard, then open the InstaPay app / bank app (Android intent, iOS URL scheme / App Store fallback). Verify on device before promising prefill.
+
+## Phase 8 — Figma screens implemented (2026-12-05, Figma MCP back)
+Done (CI android compiles; NOT verified on a device/emulator, iOS not visually checked):
+- Group detail (G2), Settle up (G4), Invite members (G5), Add expense (G3), Join/Invalid invite (G7) rebuilt from the file's design context; Home with bills (04) hides the how-it-works rows.
+- Dark tokens taken from the file: border #26332F, hero #1D3A31.
+- Loading animation: PulsingIllustration (breathing + expanding ring) in Scanning and LoadingBlock; scanning rows fade in sequence (`Modifier.breathing`).
+Deviations / still open:
+- Settle up secondary "ذكّر X" shares a reminder text (no push). Invite secondary is "تمام" (no clipboard API yet, so no "انسخ الكود").
+- "Add bill sheet" (05) not built: Scan screen's upload zone already offers camera/gallery; a Home bottom sheet needs a hand-off to Scan.
+- Groups empty (G6), consent dialog (02), copied toast (15), tablet/small-phone checks not re-verified against the file.
+- Still missing: Google/Apple login, deep link verification + Pages, settlement due date, InstaPay button, icon-placement bug (needs screenshot).
+
+## Phase 9 — Due date + InstaPay (2026-12-05)
+Done (CI: backend SQL tests, android, ios-compile green; NOT verified on a device):
+- Migration `20261205120000_due_date_instapay.sql`: `groups.settle_due_date`, `profiles.instapay_address`, RPCs `set_group_due_date` (owner only, no past dates, NULL clears) and `set_instapay_address` (own profile), `get_group_balances` now returns `instapay_address`. Tests: `supabase/tests/rpc_test_due_instapay.sql`.
+- App: owner picks the due date from presets (3 days / week / 2 weeks / month / remove) on the group screen; everyone sees it with a relative caption and an overdue warning while debts remain. Settle screen: "ادفع بـ InstaPay" (only when you owe and the receiver shared an address) copies the receiver's address and shows the amount. Settings: "عنوان InstaPay" field. New `PlatformClipboard` expect/actual (iOS blind-written).
+- NOT designed in the Figma file (built from the existing design kit components). TODO: add frames when convenient.
+Owner step: run `supabase db push` again to apply the new migration to the staging project.
+Open: the button does not open the InstaPay app (no verified deep link; copy only); free-form calendar date (presets only); due-date reminders/notifications; settlement due date is UTC-day based.
+
+## Phase 10 — InstaPay opens the app, owner-only settlements (2026-12-05)
+- InstaPay button: copies the receiver's IPA, then opens the app (Android launch intent for `com.egyptianbanks.instapay` with Play Store fallback + `<queries>` in the manifest; iOS opens the App Store page id1592108795, no known URL scheme). Verified from the store listings only; InstaPay has no public deep link that prefills the amount (checked: only in-app QR / payment links). Not run on a device; iOS opener is blind-written.
+- Migration `20261205130000_owner_only_settlements.sql`: `record_settlement` is owner-only (`forbidden` otherwise). Test: `supabase/tests/rpc_test_owner_settle.sql`. App: only the owner sees the "سجّلت إني دفعت" button and can tap transfer rows; members see an explanation banner. Owner step: `supabase db push` again.
+- Open: members cannot flag "I paid" for the owner to confirm (would need a pending-settlement table).
+
+## Phase 11 — Scan receipts inside a group
+- Group "new expense" has a "صوّر الفاتورة" button: opens the normal scanner (same 5/day quota + consent), and "next" returns to the form with the total (service + VAT) filled. Payer ("مين دفع؟") and participants were already selectable on that form. Split is equal among chosen members (items are not assigned per person yet; would need `create_expense` shares from the Assign step). Handoff via `GroupScanSession`. Starting a group scan resets the in-progress personal bill. Not run on a device.
+
+## Phase 12 — due-date weekday/month-day, guest scanning, per-account local data
+- Due date dialog: presets (3 days / week) + "اختار يوم من التقويم" (Material3 DatePicker, any day from today). Stored as a plain date, not recurring.
+- Scan without an account: anonymous Supabase session (`ensureGuestSession`) created on the first scan; `user` stays null for guests so groups/settings still ask for a real account. Owner steps: enable "Allow anonymous sign-ins" in Supabase Auth, `supabase db push`, redeploy `scan-receipt`, optional secret `SCAN_IP_SALT`.
+- Abuse: still 5/day per user, plus a per-IP cap `scan_ip_daily_limit()` = 25 (salted hash of IP, migration `20261205140000_scan_ip_cap.sql`, test `rpc_test_ip_cap.sql`). Shared carrier IPs make this deliberately loose; a reinstall or new network still resets a guest. Real fix = Play Integrity / App Attest (BACKLOG).
+- Local data per account: history is stored per account id (legacy key = signed-out bucket); the in-progress bill is reset when the account changes. Not run on a device.
+
+## Phase 13 — adjustments, back buttons, theme
+- [x] Bill adjustments after the scan: tax/service toggles + discount, delivery, tip, deposit (2-column cards, toggle + "تخصيص" dialog). `CalculateSharesUseCase` unchanged when all are off; new `AdjustmentsTest`. Summary shows the new lines.
+- [x] Visible top back arrow (`StepScaffold.topBack`) on group detail / invite / settle, add-expense, join.
+- [x] Theme setting in Settings (system/light/dark), persisted in `KeyValueStore`, applied in `AppTheme`.
+- [x] Group screen: single gold bottom button, settle as a row, invite/add-by-name owner-only.
+- [x] Figma: G12 bill adjustments `54:1089`, G13 group overview (owner) `54:1171` on Screens AR (EN mirror pending)
+- [x] Reminder button in group (share sheet → WhatsApp); auth banner copy changed; button padding/labels fixed
+- [x] Invite code pasted into "new group" name now opens join instead of creating a group named after the code (PendingInvite.offerIfCode)
+- [x] Scan limit = 3/day per account AND per device (install id) AND per IP (10): migration 20261206150000, test rpc_test_device_cap.sql. Needs `supabase db push` + redeploy `scan-receipt`. Reinstall = new device id (attestation in BACKLOG).
+- [ ] One-group-per-user limit (pro plan later) — waiting for answer (member vs owner, server-side)
+- [ ] Language option (AR/EN): needs all strings moved to resources — not started.
+- Not verified here (no local Gradle/device): compile, UI layout, Switch colors, RTL arrow direction. CI + a real device must confirm.
+
+## Phase 14 — shareable receipt (design only, Figma)
+- [x] Figma (Screens AR): themed share-receipt R1 Default `59:1514`/`59:1571`, R2 Christmas `59:1642`/`59:1699`, R3 Ramadan `59:1770`/`59:1827` (closed → open, Smart Animate bouncy), R4 Customize sheet `59:1898` (themes, stickers, caption, "who pays next" roulette). Prototype: "افتح الفاتورة" → open, "خصّص" → sheet, "تطبيق" → Christmas.
+- [ ] Not implemented in code. Animation specs: stamp scale-in, floating emoji drift, tear-edge reveal. EN mirror pending.
+- [x] Figma Pro "Receipt Studio" (Screens AR): R5 customize v2 `61:1089` (live preview + theme grid, 6 themes), R6 styles & motion `61:1206` (fonts, backgrounds, paper, stamp, motion, sound, watermark), R7 Pro paywall `61:1288`, R8 solo-bill share from Summary `61:1334` (Pro works outside groups too), R9 pay moment start/end `61:1367`/`61:1400` (auto Smart Animate: paper drop, stamp, confetti), R11 memories gallery + year recap `61:1434`, R12 animation spec `61:1501`.
+- Open product decisions: Pro price/trial (49 EGP/mo, 7 days are placeholders), which customizations stay free, billing (Play Billing/StoreKit) — not designed.
+
+## Phase 15 — one group per user (free plan)
+- [x] Migration `20261206160000_one_group_limit.sql`: `max_groups_per_user()` (=1, single place), `create_group` raises `group_limit`, `join_group` returns `{ok:false,error:group_limit}`; counts created OR joined; leaving frees the slot. Test `rpc_test_one_group.sql` + CI steps. Client message in `UserMessages.kt`.
+- [ ] Not verified: needs `supabase db push`; existing users with >1 group keep them (limit applies to new create/join only). Pro will raise the limit (feat/pro). No new screen (error text only).

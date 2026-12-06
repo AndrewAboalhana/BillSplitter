@@ -40,6 +40,13 @@ import com.billsplitter.app.feature.bill.domain.model.BillTotals
 import com.billsplitter.app.feature.bill.domain.model.Person
 import com.billsplitter.app.feature.bill.domain.model.PersonShare
 import com.billsplitter.app.feature.bill.domain.model.ShareLine
+import com.billsplitter.app.core.ui.AppIcon
+import com.billsplitter.app.core.ui.Banner
+import com.billsplitter.app.core.ui.BannerKind
+import com.billsplitter.app.core.ui.BreakdownCard
+import com.billsplitter.app.core.ui.EmptyState
+import com.billsplitter.app.core.ui.PersonRow
+import com.billsplitter.app.core.ui.TotalCard
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -65,112 +72,58 @@ fun SummaryScreen(
 @Composable
 private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState, onIntent: (SummaryIntent) -> Unit) {
     val cur = currencyLabel(uiState.currency)
+    val caption = buildString {
+        if (uiState.serviceRate > 0) append("شامل الخدمة ${uiState.serviceRate.toInputText()}%")
+        if (uiState.vatRate > 0) append(if (isEmpty()) "شامل " else " و").append("الضريبة ${uiState.vatRate.toInputText()}%")
+    }.ifEmpty { null }
     StepScaffold(
         snackbar = snackbar,
-        step = 3,
+        title = "الملخص",
         onBack = { onIntent(SummaryIntent.BackClicked) },
-        bottomLabel = "✓ تم!",
+        bottomLabel = "تم",
         onBottomClick = { onIntent(SummaryIntent.NewBillClicked) },
     ) {
-        GrandCard(uiState, cur)
+        TotalCard("إجمالي الحساب", "${uiState.totals.total.format2()} $cur", caption)
+        val rows = buildList {
+            add("المجموع الفرعي" to uiState.totals.net.format2())
+            if (uiState.totals.discount > 0) add("الخصم" to "-${uiState.totals.discount.format2()}")
+            if (uiState.serviceRate > 0) add("الخدمة ${uiState.serviceRate.toInputText()}%" to uiState.totals.service.format2())
+            if (uiState.vatRate > 0) add("الضريبة ${uiState.vatRate.toInputText()}%" to uiState.totals.vat.format2())
+            if (uiState.totals.delivery > 0) add("التوصيل" to uiState.totals.delivery.format2())
+            if (uiState.totals.tip > 0) add("البقشيش" to uiState.totals.tip.format2())
+            if (uiState.totals.deposit > 0) add("العربون" to "-${uiState.totals.deposit.format2()}")
+        }
+        BreakdownCard(rows, "الإجمالي", uiState.totals.total.format2())
         if (uiState.unassignedCount > 0) {
-            Text(
-                "⚠️ في ${uiState.unassignedCount} أصناف مش متعينة — ارجع خطوة وعيّنها",
-                style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Red),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(11.dp)).background(AppColors.Red.copy(alpha = 0.05f))
-                    .border(BorderStroke(1.dp, AppColors.Red.copy(alpha = 0.2f)), RoundedCornerShape(11.dp)).padding(12.dp),
-            )
+            Banner(BannerKind.Warning, "في ${uiState.unassignedCount} أصناف مش متوزّعة. ارجع وراجع التوزيع.")
         }
         if (uiState.shares.isEmpty()) {
-            AppCard {
-                Text("💰", fontSize = 42.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Text("لا يوجد أشخاص", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
-                Text("أضف أشخاص وعيّن الأصناف", style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterHorizontally))
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            uiState.shares.forEach { share ->
-                SumCard(share, expanded = share.person.id in uiState.expandedIds, uiState = uiState, cur = cur, onIntent = onIntent)
-            }
-        }
-    }
-}
-
-/** Figma "GrandCard" (web .grand-card). */
-@Composable
-private fun GrandCard(uiState: SummaryUiState, cur: String) {
-    GoldPanel(radius = 18, strong = true) {
-        Column(Modifier.fillMaxWidth().padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("إجمالي الفاتورة", style = MaterialTheme.typography.labelSmall.copy(color = AppColors.Gold, letterSpacing = 1.5.sp))
-            Text(uiState.totals.total.format2(), style = MaterialTheme.typography.headlineLarge.copy(color = AppColors.Gold))
-            Text(cur, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Gold))
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                Breakdown("صافي", uiState.totals.net)
-                if (uiState.totals.service > 0) Breakdown("خدمة", uiState.totals.service)
-                if (uiState.totals.vat > 0) Breakdown("ضريبة", uiState.totals.vat)
-            }
-        }
-    }
-}
-
-@Composable
-private fun Breakdown(label: String, value: Double) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(label, style = MaterialTheme.typography.labelSmall)
-        Text(value.format2(), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = AppColors.Text))
-    }
-}
-
-/** Figma "SumCard" (web .sum-card): tap to expand the breakdown. */
-@Composable
-private fun SumCard(share: PersonShare, expanded: Boolean, uiState: SummaryUiState, cur: String, onIntent: (SummaryIntent) -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.5.dp, AppColors.Border), shape)) {
-        Row(
-            Modifier.fillMaxWidth().clickable { onIntent(SummaryIntent.ToggleExpanded(share.person.id)) }.padding(horizontal = 15.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Avatar(share.person.emoji, share.person.colorIndex)
-            Column(Modifier.weight(1f)) {
-                Text(share.person.name, style = MaterialTheme.typography.titleMedium)
-                Text("${share.lines.size} أصناف • اضغط للتفاصيل", style = MaterialTheme.typography.labelMedium)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(share.total.format2(), style = MaterialTheme.typography.headlineSmall.copy(color = AppColors.Gold))
-                Text(cur, style = MaterialTheme.typography.labelMedium)
-            }
-            Text(if (expanded) "▴" else "▾", style = MaterialTheme.typography.bodySmall)
-        }
-        if (expanded) {
-            Column(
-                Modifier.fillMaxWidth().drawBehind { drawLine(AppColors.Border, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-                    .padding(start = 15.dp, end = 15.dp, top = 5.dp, bottom = 13.dp),
-            ) {
-                if (share.lines.isEmpty()) Text("لا توجد أصناف", style = MaterialTheme.typography.bodySmall)
-                share.lines.forEach { l -> BreakdownRow(l.name + if (l.splitCount > 1) " ÷${l.splitCount}" else "", l.share.format2()) }
-                if (uiState.serviceRate > 0) BreakdownRow("خدمة ${uiState.serviceRate.toInputText()}%", "+${share.service.format2()}")
-                if (uiState.vatRate > 0) BreakdownRow("ضريبة ${uiState.vatRate.toInputText()}%", "+${share.vat.format2()}")
-                val dash = AppColors.Border
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 4.dp)
-                        .drawBehind { drawLine(dash, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))) }
-                        .padding(top = 9.dp),
-                ) {
-                    Text("المجموع", style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold), modifier = Modifier.weight(1f))
-                    Text("${share.total.format2()} $cur", style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold))
+            EmptyState(AppIcon.Users, "مفيش أشخاص", "ضيف أشخاص ووزّع الأصناف.")
+        } else {
+            Text("حساب كل واحد", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                uiState.shares.forEach { share ->
+                    val expanded = share.person.id in uiState.expandedIds
+                    PersonRow(
+                        avatar = share.person.emoji, colorIndex = share.person.colorIndex, name = share.person.name,
+                        caption = "${share.lines.size} أصناف", trailing = "${share.total.format2()} $cur",
+                        onClick = { onIntent(SummaryIntent.ToggleExpanded(share.person.id)) },
+                    )
+                    if (expanded) {
+                        val personRows = buildList {
+                            share.lines.forEach { l -> add((l.name + if (l.splitCount > 1) " ÷${l.splitCount}" else "") to l.share.format2()) }
+                            if (share.discount > 0) add("الخصم" to "-${share.discount.format2()}")
+                            if (uiState.serviceRate > 0) add("الخدمة ${uiState.serviceRate.toInputText()}%" to share.service.format2())
+                            if (uiState.vatRate > 0) add("الضريبة ${uiState.vatRate.toInputText()}%" to share.vat.format2())
+                            if (share.delivery > 0) add("التوصيل" to share.delivery.format2())
+                            if (share.tip > 0) add("البقشيش" to share.tip.format2())
+                            if (share.deposit > 0) add("العربون" to "-${share.deposit.format2()}")
+                        }
+                        BreakdownCard(personRows, "الإجمالي", share.total.format2())
+                    }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun BreakdownRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp, color = AppColors.Text, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
     }
 }
 

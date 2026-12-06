@@ -1,0 +1,267 @@
+package com.billsplitter.app.core.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+
+/*
+ * Figma "قسّم الحساب — Design System" components (file fPtSCW2N7lfOPZl6qvkKoi, page Design System).
+ * Radii: md 16, lg 20, xl 24, 2xl 28, 3xl 32, pill 999. Spacing 4/8/12/16/20/24/32/40.
+ * Layout direction comes from the theme (RTL), so "start"/"end" order matches the RTL variants of the file.
+ */
+
+/** Figma TotalCard: hero surface, radius 32, padding 24. Label 15 medium, amount 40 bold, caption 13. */
+@Composable
+fun TotalCard(label: String, amount: String, caption: String?, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(AppColors.Hero).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.titleMedium.copy(color = AppColors.OnHero))
+        Text(amount, style = MaterialTheme.typography.headlineLarge.copy(color = AppColors.OnHero))
+        if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero))
+    }
+}
+
+/** Figma PersonRow: surface, 1dp border, radius 24, padding 16. Avatar 44, name + caption, amount (Title/M). */
+@Composable
+fun PersonRow(
+    avatar: String,
+    colorIndex: Int,
+    name: String,
+    caption: String,
+    trailing: String?,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Avatar(avatar, colorIndex, 44)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            Text(caption, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        }
+        if (trailing != null) Text(trailing, style = MaterialTheme.typography.titleLarge)
+        trailingContent?.invoke()
+    }
+}
+
+/**
+ * Figma ItemRow. Unassigned: surface + 1dp border + empty 28dp ring. Assigned: tint/sage + 2dp primary border + filled check.
+ * [selectable] = false is the "Plain" state (no ring).
+ */
+@Composable
+fun ItemRowCard(
+    name: String,
+    caption: String,
+    price: String,
+    modifier: Modifier = Modifier,
+    selectable: Boolean = true,
+    assigned: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    trailingContent: (@Composable RowScope.() -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    val bg = if (assigned) AppColors.Mint else AppColors.Card
+    val border = if (assigned) BorderStroke(2.dp, AppColors.Gold) else BorderStroke(1.dp, AppColors.Border)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(bg).border(border, shape)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        if (selectable) {
+            if (assigned) {
+                Box(Modifier.size(28.dp).clip(CircleShape).background(AppColors.Gold), contentAlignment = Alignment.Center) {
+                    AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.OnPrimary)
+                }
+            } else {
+                Box(Modifier.size(28.dp).clip(CircleShape).border(BorderStroke(2.dp, AppColors.Border), CircleShape))
+            }
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, style = MaterialTheme.typography.titleMedium)
+            if (caption.isNotEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall)
+        }
+        Text(price, style = MaterialTheme.typography.titleLarge)
+        trailingContent?.invoke(this)
+    }
+}
+
+enum class BannerKind { Error, Warning, Info }
+
+/** Figma Banner: Error = tint/blush + negative text, Warning = tint/apricot, Info = tint/sky. Radius 20, padding 16. */
+@Composable
+fun Banner(kind: BannerKind, text: String, modifier: Modifier = Modifier) {
+    val (bg, ink, icon) = when (kind) {
+        BannerKind.Error -> Triple(AppColors.Blush, AppColors.Red, AppIcon.Alert)
+        BannerKind.Warning -> Triple(AppColors.Peach, AppColors.Text, AppIcon.Warning)
+        BannerKind.Info -> Triple(AppColors.Sky, AppColors.Text, AppIcon.Info)
+    }
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(bg).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        AppIconView(icon, size = 22.dp, tint = ink)
+        Text(text, style = MaterialTheme.typography.bodyMedium.copy(color = ink), modifier = Modifier.weight(1f))
+    }
+}
+
+/** Figma Toast: text/primary pill, bg/default text, Label/M centred. */
+@Composable
+fun ToastPill(text: String, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(AppColors.Text).padding(16.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Bg), textAlign = TextAlign.Center)
+    }
+}
+
+/** Figma FeatureRow: surface card with a 44dp tint icon tile, title and caption. */
+@Composable
+fun FeatureRow(icon: AppIcon, title: String, caption: String, modifier: Modifier = Modifier, tint: Color = AppColors.Mint) {
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(44.dp).clip(RoundedCornerShape(16.dp)).background(tint), contentAlignment = Alignment.Center) {
+            AppIconView(icon, size = 22.dp, tint = AppColors.Gold)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(caption, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** Figma PersonPill: avatar 44, name, amount. Selected = tint/sage + 2dp primary border. */
+@Composable
+fun PersonPill(avatar: String, colorIndex: Int, name: String, amount: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(20.dp)
+    Column(
+        modifier.clip(shape).background(if (selected) AppColors.Mint else AppColors.Card)
+            .border(if (selected) BorderStroke(2.dp, AppColors.Gold) else BorderStroke(1.dp, AppColors.Border), shape)
+            .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Avatar(avatar, colorIndex, 44)
+        Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+        Text(amount, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+    }
+}
+
+/** One row of Figma BreakdownCard: muted label, value. */
+@Composable
+fun BreakdownRow(label: String, value: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2), modifier = Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.titleMedium)
+    }
+}
+
+/** Figma BreakdownCard: surface, radius 24, padding 20, rows gap 12, divider, bold total row (Title/M). */
+@Composable
+fun BreakdownCard(rows: List<Pair<String, String>>, totalLabel: String, totalValue: String, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        rows.forEach { (l, v) -> BreakdownRow(l, v) }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Border))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(totalLabel, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+            Text(totalValue, style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+/** Figma EmptyState: 120dp sage circle with a 56dp icon, Title/M, Body/M muted, padding 32. */
+@Composable
+fun EmptyState(icon: AppIcon, title: String, body: String, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(120.dp).clip(CircleShape).background(AppColors.Mint), contentAlignment = Alignment.Center) {
+            AppIconView(icon, size = 56.dp, tint = AppColors.Gold, strokeWidth = 1.5f)
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(body, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2), textAlign = TextAlign.Center)
+    }
+}
+
+/** The 104dp illustration used on Scanning / Error / Offline / Invalid invite screens. */
+@Composable
+fun StateIllustration(icon: AppIcon, tint: Color, ink: Color, modifier: Modifier = Modifier) {
+    Box(modifier.size(104.dp).clip(CircleShape).background(tint), contentAlignment = Alignment.Center) {
+        AppIconView(icon, size = 48.dp, tint = ink, strokeWidth = 1.75f)
+    }
+}
+
+/** Figma labelled Field: caption label above, input below (the input itself is [AppField]). */
+@Composable
+fun LabeledField(label: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, style = MaterialTheme.typography.bodySmall)
+        content()
+    }
+}
+
+enum class AppTab { Home, Groups, History, Settings }
+
+/** Figma TabBar: surface, top hairline, 4 tabs (icon 24 + Caption 13); active = primary. */
+@Composable
+fun AppTabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
+    val tabs = listOf(
+        Triple(AppTab.Home, AppIcon.Home, "الرئيسية"),
+        Triple(AppTab.Groups, AppIcon.Users, "الجروبات"),
+        Triple(AppTab.History, AppIcon.Clock, "السجل"),
+        Triple(AppTab.Settings, AppIcon.Sliders, "الإعدادات"),
+    )
+    Column(modifier.fillMaxWidth().background(AppColors.Card)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Border))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            tabs.forEach { (tab, icon, label) ->
+                val active = tab == selected
+                val c = if (active) AppColors.Gold else AppColors.Text2
+                Column(
+                    Modifier.width(72.dp).clip(RoundedCornerShape(12.dp)).clickable { onSelect(tab) }.padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    AppIconView(icon, size = 24.dp, tint = c)
+                    Text(label, style = MaterialTheme.typography.bodySmall.copy(color = c, fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium))
+                }
+            }
+        }
+    }
+}

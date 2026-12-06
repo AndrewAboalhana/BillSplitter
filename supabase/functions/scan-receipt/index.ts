@@ -1,0 +1,108 @@
+// Receipt scan proxy. The AI key lives ONLY here (secret GEMINI_API_KEY).
+// Verifies the user's JWT, enforces the daily quota (scan_daily_limit() = 3), forwards the image
+// to Gemini and returns the raw model text. The image is never stored or logged.
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildAttempts, runVision } from "../_shared/vision.ts";
+
+// Identical to shared/.../ReceiptPrompt.kt (EXTRACT_PROMPT). Keep in sync.
+const EXTRACT_PROMPT = `You are a receipt OCR assistant. Extract all items from this receipt image.
+Return ONLY valid JSON (no explanation, no markdown, no code blocks):
+{
+  "currency": "EGP",
+  "items": [{"name": "item name", "price": 25.50}],
+  "serviceRate": 12,
+  "vatRate": 14
+}
+Rules:
+- price is a number (no currency symbols)
+- if qty > 1, multiply price × qty to get total per line
+- serviceRate and vatRate as percentage numbers (12 not 0.12), 0 if not found
+- Keep item names short and clear
+- If you cannot read the receipt clearly, return whatever items you can see`;
+
+const MAX_BASE64_CHARS = 6_000_000; // ~4.5 MB of JPEG
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, content-type, apikey",
+};
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const auth = req.headers.get("Authorization") ?? "";
+  const userClient = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: auth } } });
+  const { data: { user }, error: authError } = await userClient.auth.getUser();
+  if (authError || !user) return json(401, { error: "unauthorized" });
+
+  let image: string;
+  let deviceId: string;
+  try {
+    ({ image_base64: image, device_id: deviceId } = await req.json());
+  } catch {
+    return json(400, { error: "bad_request" });
+  }
+  if (typeof image !== "string" || image.length < 100) return json(400, { error: "bad_request" });
+  if (typeof deviceId !== "string" || deviceId.length < 16 || deviceId.length > 100) return json(400, { error: "device_required" });
+  if (image.length > MAX_BASE64_CHARS) return json(413, { error: "image_too_large" });
+
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: quota, error: quotaError } = await admin.rpc("consume_scan_quota", { p_user: user.id });
+  if (quotaError || !quota?.[0]) return json(500, { error: "quota_unavailable" });
+  const q = quota[0];
+  if (!q.allowed) {
+    return json(429, { error: "daily_limit_reached", used: q.used, limit: q.daily_limit, resets_at: q.resets_at });
+  }
+
+  // Cap per device (install id), independent of how many accounts the device uses.
+  const { data: dev, error: devError } = await admin.rpc("consume_scan_quota_device", { p_device: deviceId });
+  if (devError || !dev?.[0]) {
+    await admin.rpc("refund_scan_quota", { p_user: user.id });
+    return json(500, { error: "quota_unavailable" });
+  }
+  if (!dev[0].allowed) {
+    await admin.rpc("refund_scan_quota", { p_user: user.id });
+    return json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
+  }
+
+  // Second cap per network address (salted hash) so many anonymous accounts can't multiply the daily limit.
+  const ip = (req.headers.get("cf-connecting-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown").trim();
+  const ipHash = await sha256Hex(ip + (Deno.env.get("SCAN_IP_SALT") ?? "scan-ip"));
+  const { data: ipAllowed, error: ipError } = await admin.rpc("consume_scan_quota_ip", { p_ip_hash: ipHash });
+  if (ipError) {
+    await admin.rpc("refund_scan_quota", { p_user: user.id });
+    await admin.rpc("refund_scan_quota_device", { p_device: deviceId });
+    return json(500, { error: "quota_unavailable" });
+  }
+  if (!ipAllowed) {
+    await admin.rpc("refund_scan_quota", { p_user: user.id });
+    await admin.rpc("refund_scan_quota_device", { p_device: deviceId });
+    return json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
+  }
+
+  try {
+    const out = await runVision(buildAttempts((k) => Deno.env.get(k), EXTRACT_PROMPT, image));
+    if (!out.ok) {
+      console.error("scan_failed", JSON.stringify({ tried: out.tried, errors: out.errors })); // statuses only, never the image
+      throw new Error("all_providers_failed");
+    }
+    const text = out.result.text;
+    const used = Math.max(q.used, dev[0].used);
+    return json(200, { text, used, limit: q.daily_limit, remaining: q.daily_limit - used, resets_at: q.resets_at });
+  } catch (_e) {
+    // A failed scan must not cost the user a scan.
+    await admin.rpc("refund_scan_quota", { p_user: user.id });
+    await admin.rpc("refund_scan_quota_ip", { p_ip_hash: ipHash });
+    await admin.rpc("refund_scan_quota_device", { p_device: deviceId });
+    return json(502, { error: "scan_failed" });
+  }
+});

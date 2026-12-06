@@ -1,0 +1,53 @@
+package com.billsplitter.app.feature.groups.domain.model
+
+data class GroupSummary(val id: String, val name: String, val currency: String, val memberCount: Int)
+
+data class Member(
+    val id: String,
+    val name: String,
+    /** Added by name only (no account) or a former user whose account/membership ended. */
+    val isGhost: Boolean,
+    val isMe: Boolean,
+    val isOwner: Boolean,
+    /** Positive: the group owes this member. Negative: this member owes the group. */
+    val balanceCents: Long,
+    /** InstaPay address the member chose to share with the group (null for name-only members). */
+    val instapayAddress: String? = null,
+)
+
+data class GroupExpense(
+    val id: String,
+    val title: String,
+    val amountCents: Long,
+    val paidById: String,
+    val paidByName: String,
+    val date: String,
+    val canDelete: Boolean,
+)
+
+data class GroupSettlement(val id: String, val fromName: String, val toName: String, val amountCents: Long, val date: String)
+
+data class GroupDetail(
+    val id: String,
+    val name: String,
+    val currency: String,
+    val members: List<Member>,
+    val expenses: List<GroupExpense>,
+    val settlements: List<GroupSettlement>,
+    val myMemberId: String,
+    val iAmOwner: Boolean,
+    /** ISO date (yyyy-MM-dd) the owner wants everyone settled by. */
+    val dueDate: String? = null,
+)
+
+/** Suggested payment that settles part of the group's debts. */
+data class Transfer(val fromId: String, val toId: String, val amountCents: Long)
+
+data class InvitePreview(
+    val groupId: String,
+    val groupName: String,
+    val memberCount: Int,
+    /** Set when the invite is for a specific name-only member ("you are Mina"). */
+    val ghostName: String?,
+    val alreadyMember: Boolean,
+)
