@@ -2,6 +2,7 @@ package com.billsplitter.app.di
 
 import com.billsplitter.app.core.platform.KeyValueStore
 import com.billsplitter.app.core.platform.PlatformApps
+import com.billsplitter.app.core.platform.PlatformBilling
 import com.billsplitter.app.core.platform.PlatformClipboard
 import com.billsplitter.app.core.platform.PlatformShare
 import org.koin.android.ext.koin.androidContext
@@ -13,4 +14,5 @@ actual val platformModule: Module = module {
     single { PlatformShare(androidContext()) }
     single { PlatformClipboard(androidContext()) }
     single { PlatformApps(androidContext()) }
+    single { PlatformBilling(androidContext()) }
 }

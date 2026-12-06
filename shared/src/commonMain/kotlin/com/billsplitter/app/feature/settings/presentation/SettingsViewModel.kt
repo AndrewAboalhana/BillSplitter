@@ -24,9 +24,13 @@ class SettingsViewModel(
     private val getInstapay: GetMyInstapayAddressUseCase,
     private val saveInstapay: SetInstapayAddressUseCase,
     private val setTheme: com.billsplitter.app.feature.settings.domain.usecase.SetThemeUseCase,
+    observePro: com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase,
+    private val refreshPro: com.billsplitter.app.feature.pro.domain.usecase.RefreshProUseCase,
 ) : BaseViewModel<SettingsIntent, SettingsUiState, SettingsUiEffect>(SettingsUiState()) {
 
     init {
+        viewModelScope.launch { observePro().collect { p -> setState { copy(isPro = p.isPro) } } }
+        viewModelScope.launch { refreshPro() }
         viewModelScope.launch {
             combine(observeUser(), observeQuota(), observeSettings()) { u, q, s -> Triple(u, q, s) }.collect { (u, q, s) ->
                 val signedInNow = u != null && uiState.value.user == null
@@ -56,6 +60,7 @@ class SettingsViewModel(
             is SettingsIntent.InstapayChanged -> setState { copy(instapayText = intent.value.take(80)) }
             SettingsIntent.InstapaySaveClicked -> saveInstapayAddress()
             is SettingsIntent.ThemeSelected -> setTheme(intent.mode)
+            SettingsIntent.ProClicked -> sendEffect(SettingsUiEffect.Navigation.ToPro)
             SettingsIntent.BackClicked -> sendEffect(SettingsUiEffect.Navigation.NavigateBack)
         }
     }

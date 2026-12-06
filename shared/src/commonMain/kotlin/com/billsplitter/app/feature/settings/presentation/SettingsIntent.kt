@@ -14,5 +14,6 @@ sealed interface SettingsIntent {
     data class InstapayChanged(val value: String) : SettingsIntent
     data object InstapaySaveClicked : SettingsIntent
     data class ThemeSelected(val mode: ThemeMode) : SettingsIntent
+    data object ProClicked : SettingsIntent
     data object BackClicked : SettingsIntent
 }

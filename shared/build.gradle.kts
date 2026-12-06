@@ -50,6 +50,7 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.exifinterface)
+            implementation(libs.play.billing)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

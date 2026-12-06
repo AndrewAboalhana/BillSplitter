@@ -127,6 +127,11 @@ fun AppRoot() {
                 Route.Settings -> SettingsScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                )
+                Route.Pro -> com.billsplitter.app.feature.pro.presentation.ProScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToAuth = { navigator.navigate(Route.Auth) },
                 )
                 Route.Auth -> AuthScreen(onDone = navigator::back, onNavigateBack = navigator::back)
                 Route.Groups -> GroupsScreen(

@@ -4,6 +4,7 @@ sealed interface SettingsUiEffect {
     sealed interface Navigation : SettingsUiEffect {
         data object NavigateBack : Navigation
         data object ToAuth : Navigation
+        data object ToPro : Navigation
     }
 
     sealed interface Ui : SettingsUiEffect {

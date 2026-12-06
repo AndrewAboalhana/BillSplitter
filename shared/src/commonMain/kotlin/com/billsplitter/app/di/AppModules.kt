@@ -108,8 +108,8 @@ val authModule = module {
     factory { com.billsplitter.app.feature.auth.domain.usecase.EnsureGuestSessionUseCase(get()) }
     factory { SignInUseCase(get()) }
     factory { SignUpUseCase(get()) }
-    factory { SignOutUseCase(get()) }
-    factory { DeleteAccountUseCase(get()) }
+    factory { SignOutUseCase(get(), get()) }
+    factory { DeleteAccountUseCase(get(), get()) }
     viewModelOf(::AuthViewModel)
 }
 
@@ -160,6 +160,17 @@ val billModule = module {
     factory { CalculateSharesUseCase() }
 }
 
+val proModule = module {
+    single<com.billsplitter.app.feature.pro.domain.repository.ProRepository> { com.billsplitter.app.feature.pro.data.ProRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.RefreshProUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.LoadProProductUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.ManageSubscriptionUrlUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.PurchaseProUseCase(get(), get(), get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.RestorePurchasesUseCase(get(), get()) }
+    viewModelOf(com.billsplitter.app.feature.pro.presentation::ProViewModel)
+}
+
 val settingsModule = module {
     single<SettingsRepository> { SettingsRepositoryImpl(get()) }
     factory { ObserveSettingsUseCase(get()) }
@@ -202,7 +213,7 @@ val presentationModule = module {
     viewModelOf(::SummaryViewModel)
 }
 
-val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule)
+val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, proModule, scanModule, onboardingModule, historyModule, presentationModule)
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
 fun KoinApplication.installAppModules(backend: BackendConfig) {

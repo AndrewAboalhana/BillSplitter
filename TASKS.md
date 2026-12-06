@@ -160,3 +160,10 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [ ] Next: Figma first (locked/blurred saved people, read-only group state), then verify-purchase Edge Function (Google Play Developer API + RTDN), then client Billing.
 - Not verified: Play API/RTDN not built; nothing deployed.
 - [x] Figma (Screens AR, Pro states): P1 saved-people picker `66:1089`, P2 locked/blurred names after expiry `66:1137`, P3 read-only group `66:1179`, P4 free one-group limit dialog `66:1215`. Not implemented in code yet. EN mirror pending.
+
+## Phase 17 — Pro: purchases, Edge Functions, client billing (branch feat/pro)
+- [x] Figma (Screens AR): P5 Pro active/manage `68:1089`, P6 settings free card `68:1119`, P7 purchase success `68:1138`, P8 payment pending/failed `68:1160`.
+- [x] Server: `20261206180000_pro_purchases.sql` (+ test), Edge Functions `verify-purchase`, `play-rtdn` (+ `_shared`, Deno tests, CI job `edge-functions`). Owner checklist: `docs/PRO-SETUP.md`.
+- [x] Client (written, NOT compiled locally — CI only): `core/platform/PlatformBilling` (Android = Play Billing 8.0.0 via callbacks; iOS stub), `feature/pro` (repo, use cases, ProViewModel/ProScreen), Settings Pro card, `Route.Pro`.
+- [ ] Not done: P5–P8 pixel-polish in code (uses existing kit components), the gating UI in groups/people (P1–P4: locked names, read-only banner, limit dialog) and Receipt Studio — next steps; StoreKit (iOS); EN mirrors.
+- [ ] Not verified: Play Billing API signatures (8.0.0) compile; nothing purchased on a device; Play product ids `pro_monthly` must exist.

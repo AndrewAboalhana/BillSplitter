@@ -50,6 +50,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAuth: () -> Unit,
+    onNavigateToPro: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -61,12 +62,28 @@ fun SettingsScreen(
         when (effect) {
             SettingsUiEffect.Navigation.NavigateBack -> onNavigateBack()
             SettingsUiEffect.Navigation.ToAuth -> onNavigateToAuth()
+            SettingsUiEffect.Navigation.ToPro -> onNavigateToPro()
             is SettingsUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is SettingsUiEffect.Ui.OpenUrl -> runCatching { uriHandler.openUri(effect.url) }
         }
     }
 
     SettingsContent(uiState, snackbar, viewModel::onIntent)
+}
+
+@Composable
+private fun ProCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit) {
+    AppCard {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(if (uiState.isPro) "Pro 👑 — مشترك" else "الخطة المجانية", style = MaterialTheme.typography.titleLarge)
+            Text(
+                if (uiState.isPro) "جروبات غير محدودة وأسماء محفوظة وفواتير روشة." else "3 فواتير في اليوم وجروب واحد. مع Pro: جروبات غير محدودة وأسماء محفوظة وفواتير روشة.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            if (uiState.isPro) GhostButton("إدارة الاشتراك", { onIntent(SettingsIntent.ProClicked) }, Modifier.fillMaxWidth())
+            else GoldButton("جرّب Pro", { onIntent(SettingsIntent.ProClicked) }, Modifier.fillMaxWidth())
+        }
+    }
 }
 
 @Composable
@@ -105,6 +122,7 @@ private fun InstapayCard(uiState: SettingsUiState, onIntent: (SettingsIntent) ->
 @Composable
 private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostState, onIntent: (SettingsIntent) -> Unit) {
     StepScaffold(snackbar = snackbar, title = "الحساب", tab = com.billsplitter.app.core.ui.AppTab.Settings) {
+        ProCard(uiState, onIntent)
         ThemeCard(uiState, onIntent)
         when {
             uiState.isLoading -> LoadingBlock("جاري حذف الحساب...")
