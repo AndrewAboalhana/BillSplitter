@@ -44,6 +44,8 @@ class JoinGroupViewModel(
                 sendEffect(JoinGroupUiEffect.Navigation.ToGroup)
             }
             JoinGroupIntent.SignInClicked -> sendEffect(JoinGroupUiEffect.Navigation.ToAuth)
+            JoinGroupIntent.LimitDismissed -> setState { copy(showLimit = false) }
+            JoinGroupIntent.UpgradeClicked -> { setState { copy(showLimit = false) }; sendEffect(JoinGroupUiEffect.Navigation.ToPro) }
             JoinGroupIntent.BackClicked -> {
                 pendingInvite.clear()
                 sendEffect(JoinGroupUiEffect.Navigation.NavigateBack)
@@ -89,7 +91,10 @@ class JoinGroupViewModel(
                     setState { copy(isJoining = false) }
                     sendEffect(JoinGroupUiEffect.Navigation.ToGroup)
                 }
-                .onFailure { e -> setState { copy(isJoining = false, errorMessage = e.toUserMessage()) } }
+                .onFailure { e ->
+                    if ((e as? com.billsplitter.app.core.backend.BackendException)?.code == "group_limit") setState { copy(isJoining = false, showLimit = true) }
+                    else setState { copy(isJoining = false, errorMessage = e.toUserMessage()) }
+                }
         }
     }
 }

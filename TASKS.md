@@ -167,3 +167,10 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] Client (written, NOT compiled locally — CI only): `core/platform/PlatformBilling` (Android = Play Billing 8.0.0 via callbacks; iOS stub), `feature/pro` (repo, use cases, ProViewModel/ProScreen), Settings Pro card, `Route.Pro`.
 - [ ] Not done: P5–P8 pixel-polish in code (uses existing kit components), the gating UI in groups/people (P1–P4: locked names, read-only banner, limit dialog) and Receipt Studio — next steps; StoreKit (iOS); EN mirrors.
 - [ ] Not verified: Play Billing API signatures (8.0.0) compile; nothing purchased on a device; Play product ids `pro_monthly` must exist.
+
+## Phase 18 — Pro limits in the app (P1–P4) · branch `feat/pro`
+- [x] Migration `20261206190000_group_writable_rpc.sql` (`group_writable(p_group)`) + test `rpc_test_pro_writable.sql` + CI step.
+- [x] P1/P2 People: saved names (Pro = tap chips, new names auto-saved; lapsed = blurred locked names + "جدّد Pro وارجّع أسماءك"). Figma P1 `66:1089`, P2 `66:1137`.
+- [x] P3 Group detail read-only: banner + renew button, add expense/invite/ghost/settle blocked. Figma P3 `66:1179`.
+- [x] P4 One-group limit dialog on Groups (create) and Join (code) → Pro screen. Figma P4 `66:1215`.
+- [ ] Not compiled locally: client Kotlin is verified by CI only; blur needs Android 12+ to actually blur (older = plain dots). Not tested on device.

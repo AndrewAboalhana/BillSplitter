@@ -4,6 +4,7 @@ sealed interface GroupDetailUiEffect {
     sealed interface Navigation : GroupDetailUiEffect {
         data object NavigateBack : Navigation
         data object ToAddExpense : Navigation
+        data object ToPro : Navigation
     }
 
     sealed interface Ui : GroupDetailUiEffect {

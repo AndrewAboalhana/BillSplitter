@@ -17,9 +17,11 @@ class GroupsViewModel(
     private val createGroup: CreateGroupUseCase,
     private val openGroup: OpenGroupUseCase,
     private val pendingInvite: com.billsplitter.app.core.deeplink.PendingInvite,
+    observePro: com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase,
 ) : BaseViewModel<GroupsIntent, GroupsUiState, GroupsUiEffect>(GroupsUiState()) {
 
     init {
+        viewModelScope.launch { observePro().collect { p -> setState { copy(isPro = p.isPro) } } }
         viewModelScope.launch {
             observeUser().map { it?.id }.distinctUntilChanged().collect { id ->
                 if (id == null) setState { GroupsUiState() } else { setState { copy(signedIn = true) }; load() }
@@ -32,7 +34,12 @@ class GroupsViewModel(
             GroupsIntent.Refresh -> if (uiState.value.signedIn) viewModelScope.launch { load(silent = uiState.value.loaded) }
             GroupsIntent.RetryClicked -> viewModelScope.launch { load() }
             is GroupsIntent.GroupClicked -> { openGroup(intent.id); sendEffect(GroupsUiEffect.Navigation.ToGroup) }
-            GroupsIntent.NewGroupClicked -> setState { copy(showCreate = true, newName = "", createError = null) }
+            GroupsIntent.NewGroupClicked ->
+                // Free plan = one group. The server enforces it too; this just avoids a pointless form.
+                if (!uiState.value.isPro && uiState.value.groups.isNotEmpty()) setState { copy(showLimit = true) }
+                else setState { copy(showCreate = true, newName = "", createError = null) }
+            GroupsIntent.LimitDismissed -> setState { copy(showLimit = false) }
+            GroupsIntent.UpgradeClicked -> { setState { copy(showLimit = false) }; sendEffect(GroupsUiEffect.Navigation.ToPro) }
             is GroupsIntent.NameChanged -> setState { copy(newName = intent.value, createError = null) }
             GroupsIntent.CreateCancelled -> setState { copy(showCreate = false, createError = null) }
             GroupsIntent.CreateConfirmed -> create()
@@ -64,7 +71,10 @@ class GroupsViewModel(
                     openGroup(id)
                     sendEffect(GroupsUiEffect.Navigation.ToGroup)
                 }
-                .onFailure { e -> setState { copy(isCreating = false, createError = e.toUserMessage()) } }
+                .onFailure { e ->
+                    if ((e as? com.billsplitter.app.core.backend.BackendException)?.code == "group_limit") setState { copy(isCreating = false, showCreate = false, showLimit = true) }
+                    else setState { copy(isCreating = false, createError = e.toUserMessage()) }
+                }
         }
     }
 }

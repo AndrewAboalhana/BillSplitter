@@ -66,6 +66,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun GroupDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAddExpense: () -> Unit,
+    onNavigateToPro: () -> Unit,
     viewModel: GroupDetailViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,6 +81,7 @@ fun GroupDetailScreen(
         when (effect) {
             GroupDetailUiEffect.Navigation.NavigateBack -> onNavigateBack()
             GroupDetailUiEffect.Navigation.ToAddExpense -> onNavigateToAddExpense()
+            GroupDetailUiEffect.Navigation.ToPro -> onNavigateToPro()
             is GroupDetailUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is GroupDetailUiEffect.Ui.ShareText -> share.shareText(effect.text)
             is GroupDetailUiEffect.Ui.CopyText -> {
@@ -91,6 +93,13 @@ fun GroupDetailScreen(
     }
 
     GroupDetailContent(uiState, snackbar, viewModel::onIntent)
+}
+
+/** Figma P3. */
+@Composable
+private fun ReadOnlyBanner(onUpgrade: () -> Unit) {
+    Banner(BannerKind.Warning, "🔒 الجروب ده للقراءة بس. اشتراك Pro خلص، فمقدرش تضيف أو تعدّل أو تسوّي فيه. كل بياناتك محفوظة.")
+    GoldButton("جدّد Pro", onUpgrade, Modifier.fillMaxWidth())
 }
 
 private fun money(cents: Long, currency: String) = "${cents.formatCents()} ${if (currency == "EGP") "ج.م" else currency}"
@@ -184,7 +193,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
             snackbar = snackbar,
             title = d?.name,
             subtitle = d?.let { "${it.members.size} أعضاء · ${it.expenses.size} مصروف" },
-            bottomLabel = if (d != null) "إضافة مصروف" else null, bottomEnabled = !uiState.isBusy,
+            bottomLabel = if (d != null) (if (d.writable) "إضافة مصروف" else "إضافة مصروف 🔒") else null, bottomEnabled = !uiState.isBusy && d?.writable != false,
             onBottomClick = { onIntent(GroupDetailIntent.AddExpenseClicked) },
             topBack = { onIntent(GroupDetailIntent.BackClicked) },
         ) {
@@ -195,6 +204,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     SoftButton("جرّب تاني", { onIntent(GroupDetailIntent.RetryClicked) }, Modifier.fillMaxWidth())
                 }
                 else -> {
+                    if (!d.writable) ReadOnlyBanner { onIntent(GroupDetailIntent.UpgradeClicked) }
                     val bal = me?.balanceCents ?: 0L
                     TotalCard(
                         "رصيدك في الجروب",
@@ -244,7 +254,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                             trailingContent = if (d.iAmOwner && !m.isMe) ({ DelButton { onIntent(GroupDetailIntent.RemoveMemberClicked(m.id)) } }) else null,
                         )
                     }
-                    if (d.iAmOwner) {
+                    if (d.iAmOwner && d.writable) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             SoftButton("دعوة أعضاء", { onIntent(GroupDetailIntent.InviteClicked) }, Modifier.weight(1f))
                             SoftButton("أضف بالاسم", { onIntent(GroupDetailIntent.AddGhostClicked) }, Modifier.weight(1f))
@@ -261,7 +271,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                             )
                         }
                     }
-                    if (d.iAmOwner) SoftButton("إلغاء كل لينكات الدعوة", { onIntent(GroupDetailIntent.RevokeInvitesClicked) }, Modifier.fillMaxWidth())
+                    if (d.iAmOwner && d.writable) SoftButton("إلغاء كل لينكات الدعوة", { onIntent(GroupDetailIntent.RevokeInvitesClicked) }, Modifier.fillMaxWidth())
                     DangerButton("اطلع من الجروب", { onIntent(GroupDetailIntent.LeaveClicked) }, Modifier.fillMaxWidth())
                 }
             }

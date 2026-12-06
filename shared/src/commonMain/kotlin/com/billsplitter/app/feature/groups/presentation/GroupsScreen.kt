@@ -40,6 +40,7 @@ fun GroupsScreen(
     onNavigateToGroup: () -> Unit,
     onNavigateToJoin: () -> Unit,
     onNavigateToAuth: () -> Unit,
+    onNavigateToPro: () -> Unit,
     viewModel: GroupsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -51,6 +52,7 @@ fun GroupsScreen(
             GroupsUiEffect.Navigation.ToGroup -> onNavigateToGroup()
             GroupsUiEffect.Navigation.ToJoin -> onNavigateToJoin()
             GroupsUiEffect.Navigation.ToAuth -> onNavigateToAuth()
+            GroupsUiEffect.Navigation.ToPro -> onNavigateToPro()
             GroupsUiEffect.Navigation.NavigateBack -> onNavigateBack()
         }
     }
@@ -60,6 +62,7 @@ fun GroupsScreen(
 
 @Composable
 private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, onIntent: (GroupsIntent) -> Unit) {
+    if (uiState.showLimit) com.billsplitter.app.feature.pro.presentation.ProLimitDialog({ onIntent(GroupsIntent.UpgradeClicked) }, { onIntent(GroupsIntent.LimitDismissed) })
     StepScaffold(snackbar = snackbar, title = "الجروبات", subtitle = "اللي بتشاركهم المصاريف", tab = com.billsplitter.app.core.ui.AppTab.Groups) {
         when {
             !uiState.signedIn -> EmptyState(

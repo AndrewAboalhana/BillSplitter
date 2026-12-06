@@ -8,5 +8,7 @@ sealed interface JoinGroupIntent {
     data object JoinClicked : JoinGroupIntent
     data object OpenGroupClicked : JoinGroupIntent
     data object SignInClicked : JoinGroupIntent
+    data object LimitDismissed : JoinGroupIntent
+    data object UpgradeClicked : JoinGroupIntent
     data object BackClicked : JoinGroupIntent
 }

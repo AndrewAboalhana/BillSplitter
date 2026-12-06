@@ -1,6 +1,7 @@
 ﻿package com.billsplitter.app.feature.people.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +24,8 @@ import com.billsplitter.app.core.ui.AppTheme
 import com.billsplitter.app.core.ui.Avatar
 import com.billsplitter.app.core.ui.DelButton
 import com.billsplitter.app.core.ui.Hint
+import com.billsplitter.app.core.ui.PersonChip
+import androidx.compose.ui.draw.blur
 import com.billsplitter.app.core.ui.ListCard
 import com.billsplitter.app.core.ui.SecTitle
 import com.billsplitter.app.core.ui.StepScaffold
@@ -42,6 +45,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun PeopleScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAssign: () -> Unit,
+    onNavigateToPro: () -> Unit,
     viewModel: PeopleViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -52,6 +56,7 @@ fun PeopleScreen(
         when (effect) {
             PeopleUiEffect.Navigation.NavigateBack -> onNavigateBack()
             PeopleUiEffect.Navigation.ToAssign -> onNavigateToAssign()
+            PeopleUiEffect.Navigation.ToPro -> onNavigateToPro()
             is PeopleUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
         }
     }
@@ -72,6 +77,7 @@ private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, o
             AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, "اكتب هنا", Modifier.fillMaxWidth())
         }
         GoldButton("إضافة", { onIntent(PeopleIntent.AddClicked) }, Modifier.fillMaxWidth())
+        SavedPeopleSection(uiState, onIntent)
         if (uiState.people.isEmpty()) {
             EmptyState(AppIcon.Users, "مفيش أشخاص لسه", "ضيف اسمك وأسماء صحابك.")
         } else {
@@ -84,6 +90,45 @@ private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, o
                     )
                 }
             }
+        }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** Figma P1 (Pro: tap a saved name to add it) and P2 (lapsed: blurred names + renew). */
+@Composable
+private fun SavedPeopleSection(uiState: PeopleUiState, onIntent: (PeopleIntent) -> Unit) {
+    val usable = uiState.saved.filter { !it.locked && it.name != null }
+    when {
+        uiState.isPro && usable.isNotEmpty() -> {
+            Text("أسماء محفوظة", style = MaterialTheme.typography.titleMedium)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val onBill = uiState.people.map { it.name.lowercase() }.toSet()
+                usable.forEachIndexed { i, s ->
+                    PersonChip(
+                        emoji = "👤", name = s.name.orEmpty(), colorIndex = i,
+                        selected = s.name.orEmpty().lowercase() in onBill,
+                        onClick = { onIntent(PeopleIntent.SavedClicked(s.id)) },
+                    )
+                }
+            }
+        }
+        !uiState.isPro && uiState.lockedCount > 0 -> {
+            Text("أسماء محفوظة 🔒", style = MaterialTheme.typography.titleMedium)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                repeat(minOf(uiState.lockedCount, 8)) { i ->
+                    Text(
+                        "••••••", modifier = Modifier.blur(6.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            Hint("عندك ${uiState.lockedCount} اسم محفوظ. جدّد Pro وهترجعلك كلهم.")
+            GoldButton("جدّد Pro وارجّع أسماءك", { onIntent(PeopleIntent.UnlockClicked) }, Modifier.fillMaxWidth())
         }
     }
 }

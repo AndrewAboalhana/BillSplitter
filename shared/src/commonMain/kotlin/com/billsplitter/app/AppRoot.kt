@@ -115,6 +115,7 @@ fun AppRoot() {
                 Route.People -> PeopleScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToAssign = { navigator.navigate(Route.Assign) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.Assign -> AssignScreen(
                     onNavigateBack = navigator::back,
@@ -139,10 +140,12 @@ fun AppRoot() {
                     onNavigateToGroup = { navigator.navigate(Route.GroupDetail) },
                     onNavigateToJoin = { navigator.navigate(Route.JoinGroup) },
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.GroupDetail -> GroupDetailScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) })
                 Route.JoinGroup -> JoinGroupScreen(
@@ -150,6 +153,7 @@ fun AppRoot() {
                     // Replace the join screen with the group: back from the group lands on the groups list / home.
                     onNavigateToGroup = { navigator.back(); navigator.navigate(Route.GroupDetail) },
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
             }
         }

@@ -13,4 +13,6 @@ data class GroupsUiState(
     val newName: String = "",
     val isCreating: Boolean = false,
     val createError: String? = null,
+    val isPro: Boolean = false,
+    val showLimit: Boolean = false,
 ) : BaseUiState

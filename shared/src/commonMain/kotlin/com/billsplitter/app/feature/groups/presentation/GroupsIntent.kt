@@ -11,5 +11,7 @@ sealed interface GroupsIntent {
     data object CreateCancelled : GroupsIntent
     data object JoinClicked : GroupsIntent
     data object SignInClicked : GroupsIntent
+    data object LimitDismissed : GroupsIntent
+    data object UpgradeClicked : GroupsIntent
     data object BackClicked : GroupsIntent
 }

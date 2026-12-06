@@ -169,6 +169,10 @@ val proModule = module {
     factory { com.billsplitter.app.feature.pro.domain.usecase.ManageSubscriptionUrlUseCase(get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.PurchaseProUseCase(get(), get(), get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.RestorePurchasesUseCase(get(), get()) }
+    single<com.billsplitter.app.feature.pro.domain.repository.SavedPeopleRepository> { com.billsplitter.app.feature.pro.data.SavedPeopleRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.ListSavedPeopleUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.SaveSavedPersonUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.DeleteSavedPersonUseCase(get()) }
     viewModelOf(::ProViewModel)
 }
 

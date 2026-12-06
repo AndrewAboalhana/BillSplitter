@@ -38,6 +38,8 @@ data class GroupDetail(
     val iAmOwner: Boolean,
     /** ISO date (yyyy-MM-dd) the owner wants everyone settled by. */
     val dueDate: String? = null,
+    /** false = Pro lapsed and this is not the one free group: view only. */
+    val writable: Boolean = true,
 )
 
 /** Suggested payment that settles part of the group's debts. */

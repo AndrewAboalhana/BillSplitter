@@ -51,13 +51,14 @@ class GroupDetailViewModel(
         when (intent) {
             GroupDetailIntent.Refresh -> viewModelScope.launch { load(silent = uiState.value.detail != null) }
             GroupDetailIntent.RetryClicked -> viewModelScope.launch { load() }
-            GroupDetailIntent.AddExpenseClicked -> sendEffect(GroupDetailUiEffect.Navigation.ToAddExpense)
-            GroupDetailIntent.InviteClicked -> invite(null)
-            is GroupDetailIntent.InviteForMemberClicked -> invite(intent.memberId)
+            GroupDetailIntent.UpgradeClicked -> sendEffect(GroupDetailUiEffect.Navigation.ToPro)
+            GroupDetailIntent.AddExpenseClicked -> if (!blockedReadOnly()) sendEffect(GroupDetailUiEffect.Navigation.ToAddExpense)
+            GroupDetailIntent.InviteClicked -> if (!blockedReadOnly()) invite(null)
+            is GroupDetailIntent.InviteForMemberClicked -> if (!blockedReadOnly()) invite(intent.memberId)
             GroupDetailIntent.ShareInviteClicked -> shareInvite()
             GroupDetailIntent.CloseInviteClicked -> setState { copy(inviteCode = null, inviteForName = null) }
             GroupDetailIntent.RevokeInvitesClicked -> act("اتلغت كل لينكات الدعوة") { id -> revokeInvites(id) }
-            GroupDetailIntent.AddGhostClicked -> setState { copy(showAddGhost = true, ghostName = "", actionError = null) }
+            GroupDetailIntent.AddGhostClicked -> if (!blockedReadOnly()) setState { copy(showAddGhost = true, ghostName = "", actionError = null) }
             is GroupDetailIntent.GhostNameChanged -> setState { copy(ghostName = intent.value, actionError = null) }
             GroupDetailIntent.GhostCancelled -> setState { copy(showAddGhost = false, actionError = null) }
             GroupDetailIntent.GhostConfirmed -> {
@@ -65,7 +66,8 @@ class GroupDetailViewModel(
                 act(null, onSuccess = { setState { copy(showAddGhost = false, ghostName = "") } }) { id -> addGhost(id, name).map { } }
             }
             is GroupDetailIntent.SettleClicked ->
-                if (uiState.value.detail?.iAmOwner == true) setState { copy(confirmSettle = intent.transfer) }
+                if (blockedReadOnly()) Unit
+                else if (uiState.value.detail?.iAmOwner == true) setState { copy(confirmSettle = intent.transfer) }
                 else sendEffect(GroupDetailUiEffect.Ui.ShowMessage("صاحب الجروب بس هو اللي بيسجّل التسوية"))
             GroupDetailIntent.SettleConfirmed -> {
                 val t = uiState.value.confirmSettle ?: return
@@ -108,6 +110,13 @@ class GroupDetailViewModel(
                 else sendEffect(GroupDetailUiEffect.Navigation.NavigateBack)
             }
         }
+    }
+
+    /** Pro lapsed: the server rejects writes anyway (group_read_only); this tells the user why before they try. */
+    private fun blockedReadOnly(): Boolean {
+        if (uiState.value.detail?.writable != false) return false
+        sendEffect(GroupDetailUiEffect.Ui.ShowMessage("الجروب ده للقراءة بس — جدّد Pro علشان تعدّل فيه"))
+        return true
     }
 
     private suspend fun load(silent: Boolean = false) {
