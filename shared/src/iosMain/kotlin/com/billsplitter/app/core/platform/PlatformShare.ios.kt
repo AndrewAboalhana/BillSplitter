@@ -9,6 +9,7 @@ import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
 
 // Blind-written Kotlin/Native (no Mac here): verify on a real build, see TASKS.md.
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 actual class PlatformShare {
     actual fun shareText(text: String) = present(listOf(text))
 
