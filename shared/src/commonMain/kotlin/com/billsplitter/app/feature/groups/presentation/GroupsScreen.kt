@@ -96,6 +96,7 @@ private fun CreateCard(uiState: GroupsUiState, onIntent: (GroupsIntent) -> Unit)
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("اسم الجروب", style = MaterialTheme.typography.titleMedium)
             AppField(uiState.newName, { onIntent(GroupsIntent.NameChanged(it)) }, "مثلاً: رحلة الساحل", Modifier.fillMaxWidth())
+            Text("معاك كود دعوة؟ اضغط «ادخل بكود» بدل إنشاء جروب.", style = MaterialTheme.typography.bodySmall)
             if (uiState.createError != null) InlineError(uiState.createError)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 GhostButton("إلغاء", { onIntent(GroupsIntent.CreateCancelled) }, Modifier.weight(1f))

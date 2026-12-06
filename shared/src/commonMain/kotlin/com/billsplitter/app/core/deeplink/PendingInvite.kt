@@ -18,5 +18,15 @@ class PendingInvite {
         return true
     }
 
+    /** True (and the join screen opens) when [raw] is shaped like an invite code, e.g. pasted into a text field by mistake. */
+    fun offerIfCode(raw: String): Boolean {
+        val t = raw.trim()
+        if (t.isEmpty() || !t.all { it.isLetterOrDigit() || it == '-' } || t.any { it.code > 127 }) return false
+        val code = InviteLinks.normalize(t)
+        if (code.length != InviteLinks.CODE_LENGTH) return false
+        _code.value = code
+        return true
+    }
+
     fun clear() { _code.value = null }
 }

@@ -16,6 +16,7 @@ class GroupsViewModel(
     private val listGroups: ListGroupsUseCase,
     private val createGroup: CreateGroupUseCase,
     private val openGroup: OpenGroupUseCase,
+    private val pendingInvite: com.billsplitter.app.core.deeplink.PendingInvite,
 ) : BaseViewModel<GroupsIntent, GroupsUiState, GroupsUiEffect>(GroupsUiState()) {
 
     init {
@@ -50,6 +51,11 @@ class GroupsViewModel(
 
     private fun create() {
         if (uiState.value.isCreating) return
+        // An invite code pasted as a group name must join that group, not create one named after the code.
+        if (pendingInvite.offerIfCode(uiState.value.newName)) {
+            setState { copy(showCreate = false, newName = "", createError = null) }
+            return
+        }
         viewModelScope.launch {
             setState { copy(isCreating = true, createError = null) }
             createGroup(uiState.value.newName)

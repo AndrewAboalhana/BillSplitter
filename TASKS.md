@@ -139,5 +139,7 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] Group screen: single gold bottom button, settle as a row, invite/add-by-name owner-only.
 - [x] Figma: G12 bill adjustments `54:1089`, G13 group overview (owner) `54:1171` on Screens AR (EN mirror pending)
 - [x] Reminder button in group (share sheet → WhatsApp); auth banner copy changed; button padding/labels fixed
+- [x] Invite code pasted into "new group" name now opens join instead of creating a group named after the code (PendingInvite.offerIfCode)
+- [ ] One-group-per-user limit (pro plan later) — not started
 - [ ] Language option (AR/EN): needs all strings moved to resources — not started.
 - Not verified here (no local Gradle/device): compile, UI layout, Switch colors, RTL arrow direction. CI + a real device must confirm.
