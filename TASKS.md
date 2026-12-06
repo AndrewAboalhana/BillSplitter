@@ -198,3 +198,4 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] Watermark text = app name "قسّم الحساب · Split" (`APP_WATERMARK`). Assumed that is what was asked; change the constant if not.
 - [x] Figma R13 `73:1102` (Screens AR): studio v3 with fonts, old paper, stamp message, custom theme editor, save-memory buttons. Not verified on device.
 - [x] Round 3: receipt header word = "Split"; memory-save errors now say clearly when the server lacks the RPC (needs `supabase db push`); "ذكرياتي" button in Settings; "🎨 عدّل ألوان الثيم ده" copies any ready theme into the editor (new custom theme, built-ins untouched). Free = default theme + default style only; everything else Pro to share (preview is free).
+- [x] History: expanded entry has "🧾 شارك / خصّص الفاتورة" → studio with that bill (`ReceiptSource`); free shares default theme, Pro customizes. Figma: button on History not drawn yet. Not verified on device.

@@ -33,6 +33,8 @@ class ReceiptStudioViewModel(
     private val deleteCustom: DeleteCustomThemeUseCase,
 ) : BaseViewModel<ReceiptStudioIntent, ReceiptStudioUiState, ReceiptStudioUiEffect>(ReceiptStudioUiState()) {
 
+    private var lastOverride: ReceiptData? = null
+
     init {
         refreshThemes()
         viewModelScope.launch {
@@ -43,7 +45,12 @@ class ReceiptStudioViewModel(
                     total = calculateShares.totals(bill).total.format2(),
                     currency = bill.currency.ifBlank { "ج.م" },
                 )
-            }.collect { data -> setState { copy(data = data, caption = if (caption.isBlank()) source.caption.value else caption) } }
+            }.collect { data ->
+                // A new source (history entry, group) brings its own caption; plain bill edits keep what the user typed.
+                val sourceChanged = source.override.value !== lastOverride
+                lastOverride = source.override.value
+                setState { copy(data = data, caption = if (sourceChanged) source.caption.value else caption) }
+            }
         }
         viewModelScope.launch { observePro().collect { p -> setState { copy(isPro = p.isPro) } } }
     }

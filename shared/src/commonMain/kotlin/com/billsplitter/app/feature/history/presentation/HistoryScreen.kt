@@ -32,12 +32,15 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** "السجل" tab: bills finished with "تم", newest first, stored on this device only. */
 @Composable
-fun HistoryScreen(viewModel: HistoryViewModel = koinViewModel()) {
+fun HistoryScreen(onNavigateToReceiptStudio: () -> Unit, viewModel: HistoryViewModel = koinViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     CollectEffects(viewModel.effect) { effect ->
-        when (effect) { is HistoryUiEffect.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) } }
+        when (effect) {
+            is HistoryUiEffect.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
+            HistoryUiEffect.ToReceiptStudio -> onNavigateToReceiptStudio()
+        }
     }
     HistoryContent(uiState, snackbar, viewModel::onIntent)
 }
@@ -58,6 +61,7 @@ private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState,
                     )
                     if (uiState.expandedId == e.id) {
                         BreakdownCard(e.people.map { it.name to it.total.format2() }, "الإجمالي", e.total.format2())
+                        SoftButton("🧾 شارك / خصّص الفاتورة", { onIntent(HistoryIntent.ShareClicked(e.id)) }, Modifier.fillMaxWidth())
                     }
                 }
             }

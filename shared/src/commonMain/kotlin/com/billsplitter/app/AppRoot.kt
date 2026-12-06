@@ -94,7 +94,7 @@ fun AppRoot() {
                     onStart = { navigator.resetTo(Route.Home) },
                     onSignIn = { navigator.resetTo(Route.Home); navigator.navigate(Route.Auth) },
                 )
-                Route.History -> HistoryScreen()
+                Route.History -> HistoryScreen(onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) })
                 Route.Home -> HomeScreen(
                     onNavigateToScan = { navigator.navigate(Route.Scan) },
                     onNavigateToSettings = { navigator.navigate(Route.Settings) },
