@@ -199,3 +199,8 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] Figma R13 `73:1102` (Screens AR): studio v3 with fonts, old paper, stamp message, custom theme editor, save-memory buttons. Not verified on device.
 - [x] Round 3: receipt header word = "Split"; memory-save errors now say clearly when the server lacks the RPC (needs `supabase db push`); "ذكرياتي" button in Settings; "🎨 عدّل ألوان الثيم ده" copies any ready theme into the editor (new custom theme, built-ins untouched). Free = default theme + default style only; everything else Pro to share (preview is free).
 - [x] History: expanded entry has "🧾 شارك / خصّص الفاتورة" → studio with that bill (`ReceiptSource`); free shares default theme, Pro customizes. Figma: button on History not drawn yet. Not verified on device.
+
+## Phase 22 — group expense split by items · `feat/pro`
+- [x] Group "مصروف جديد" → "🧾 قسّم بالأصناف": scan or type items, then the normal assign screen runs with the group's members as the people (member id = person id). Each member pays only for their items + their share of service/VAT/delivery/tip (same `CalculateSharesUseCase`); members with no items get no row; the expense total = sum of member amounts. Saved through the existing `add_expense` RPC with explicit splits (no server change). Tests: `ItemSplitTest`.
+- [x] Free forever: caption, custom stamp message, plain/lined paper, text/no stamp (`ReceiptStyle.usesPro`). Pro: themes, fonts, backgrounds, grid/vintage paper, round/box stamps, motion, custom themes, hiding watermark. Locked options show 🔒.
+- [ ] Figma: "قسّم بالأصناف" button on the expense form and the "اتقسم بالأصناف" banner not drawn yet. Not verified on device.

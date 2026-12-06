@@ -74,10 +74,13 @@ fun AppRoot() {
         LaunchedEffect(Unit) {
             authUser().map { it?.id }.distinctUntilChanged().drop(1).collect {
                 resetBill(); groupScan.active.value = false; groupScan.scannedAmount.value = null
+                groupScan.splitByItems.value = false; groupScan.itemSplit.value = null
             }
         }
         val billRepo = koinInject<BillRepository>()
         val calculateShares = koinInject<CalculateSharesUseCase>()
+        val membersToPeople = koinInject<com.billsplitter.app.feature.groups.domain.usecase.MembersToBillPeopleUseCase>()
+        val buildItemSplit = koinInject<com.billsplitter.app.feature.groups.domain.usecase.BuildItemSplitUseCase>()
         val pendingCode by pendingInvite.code.collectAsStateWithLifecycle()
         LaunchedEffect(pendingCode) {
             if (pendingCode != null && navigator.current != Route.JoinGroup && navigator.current != Route.Auth) navigator.navigate(Route.JoinGroup)
@@ -103,7 +106,11 @@ fun AppRoot() {
                 Route.Scan -> ScanScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToPeople = {
-                        if (groupScan.active.value) {
+                        if (groupScan.active.value && groupScan.splitByItems.value) {
+                            // Group expense by items: the group's members become the people, then the normal assignment screen runs.
+                            billRepo.update { it.copy(people = membersToPeople(groupScan.members.value), assignments = emptyMap()) }
+                            navigator.navigate(Route.Assign)
+                        } else if (groupScan.active.value) {
                             // Group expense: take the scanned total (service + VAT) back to the form instead of splitting per item.
                             groupScan.scannedAmount.value = calculateShares.totals(billRepo.bill.value).total.toInputText()
                             navigator.back()
@@ -119,7 +126,13 @@ fun AppRoot() {
                 )
                 Route.Assign -> AssignScreen(
                     onNavigateBack = navigator::back,
-                    onNavigateToSummary = { navigator.navigate(Route.Summary) },
+                    onNavigateToSummary = {
+                        if (groupScan.active.value && groupScan.splitByItems.value) {
+                            // Back to the expense form (Assign and Scan are popped); it reads the per-member amounts.
+                            groupScan.itemSplit.value = buildItemSplit(billRepo.bill.value)
+                            navigator.back(); navigator.back()
+                        } else navigator.navigate(Route.Summary)
+                    },
                 )
                 Route.Summary -> SummaryScreen(
                     onNavigateBack = navigator::back,

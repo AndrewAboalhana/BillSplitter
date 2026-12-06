@@ -56,10 +56,24 @@ data class ReceiptStyle(
     /** Custom stamp message; blank = the theme's own. */
     val stampText: String = "",
 ) {
-    /** True when anything differs from the free defaults. */
-    val isCustom: Boolean get() = this != Default
+    /**
+     * Free forever: caption, custom stamp message, plain/lined paper, text/no stamp, default font and background.
+     * Pro: other fonts, backgrounds, grid/vintage paper, round/box stamps, motion, hiding the watermark.
+     */
+    val usesPro: Boolean
+        get() = font != ReceiptFont.Default || background != ReceiptBackground.None ||
+            paper == ReceiptPaper.Grid || paper == ReceiptPaper.Vintage ||
+            stamp == ReceiptStamp.Round || stamp == ReceiptStamp.Box ||
+            motion != ReceiptMotion.None || !watermark
 
-    companion object { val Default = ReceiptStyle() }
+    companion object {
+        val Default = ReceiptStyle()
+        fun isProFont(f: ReceiptFont) = f != ReceiptFont.Default
+        fun isProBackground(b: ReceiptBackground) = b != ReceiptBackground.None
+        fun isProPaper(p: ReceiptPaper) = p == ReceiptPaper.Grid || p == ReceiptPaper.Vintage
+        fun isProStamp(s: ReceiptStamp) = s == ReceiptStamp.Round || s == ReceiptStamp.Box
+        fun isProMotion(m: ReceiptMotion) = m != ReceiptMotion.None
+    }
 }
 
 /** Watermark = the app name. */

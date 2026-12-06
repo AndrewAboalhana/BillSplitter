@@ -15,11 +15,17 @@ class AddExpenseUseCase(
         amountText: String,
         paidById: String,
         participantIds: List<String>,
+        /** Per-member cents from the item split; must add up to the amount. Null = split equally. */
+        customSplits: Map<String, Long>? = null,
     ): Result<Unit> {
         val cents = amountText.toCentsOrZero()
         if (title.trim().length !in 1..80) return Result.failure(BackendException("invalid_title"))
         if (cents <= 0) return Result.failure(BackendException("invalid_amount"))
         if (participantIds.isEmpty() || paidById.isBlank()) return Result.failure(BackendException("invalid_splits"))
+        if (customSplits != null) {
+            if (customSplits.isEmpty() || customSplits.values.sum() != cents || customSplits.values.any { it <= 0 }) return Result.failure(BackendException("splits_mismatch"))
+            return repository.createExpense(groupId, title.trim(), cents, paidById, customSplits)
+        }
         return repository.createExpense(groupId, title.trim(), cents, paidById, splitEqually(cents, participantIds))
     }
 }

@@ -54,6 +54,7 @@ import com.billsplitter.app.feature.receipt.domain.model.ReceiptFont
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptMotion
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptPaper
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptStamp
+import com.billsplitter.app.feature.receipt.domain.model.ReceiptStyle
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -126,10 +127,10 @@ private fun ColorPick(title: String, current: Long, swatches: List<Long>, onPick
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun <T> StyleRow(title: String, options: List<T>, selected: T, label: (T) -> String, onPick: (T) -> Unit) {
+private fun <T> StyleRow(title: String, options: List<T>, selected: T, label: (T) -> String, locked: (T) -> Boolean = { false }, onPick: (T) -> Unit) {
     Text(title, style = MaterialTheme.typography.titleMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEachIndexed { i, o -> PersonChip(emoji = "", name = label(o), colorIndex = i, selected = o == selected, onClick = { onPick(o) }) }
+        options.forEachIndexed { i, o -> PersonChip(emoji = "", name = label(o) + if (locked(o)) " 🔒" else "", colorIndex = i, selected = o == selected, onClick = { onPick(o) }) }
     }
 }
 
@@ -166,11 +167,11 @@ private fun ReceiptStudioContent(uiState: ReceiptStudioUiState, snackbar: Snackb
         SoftButton("🎨 عدّل ألوان الثيم ده" + if (uiState.isPro) "" else " (Pro)", { onIntent(ReceiptStudioIntent.EditThemeClicked) }, Modifier.fillMaxWidth())
         if (uiState.theme.custom) com.billsplitter.app.core.ui.DangerButton("امسح الثيم ده", { onIntent(ReceiptStudioIntent.DeleteThemeClicked) }, Modifier.fillMaxWidth())
         uiState.editor?.let { ThemeEditorCard(it, onIntent) }
-        StyleRow("الخط", ReceiptFont.entries, uiState.style.font, { it.nameAr }) { onIntent(ReceiptStudioIntent.FontSelected(it)) }
-        StyleRow("الخلفية", ReceiptBackground.entries, uiState.style.background, { it.nameAr }) { onIntent(ReceiptStudioIntent.BackgroundSelected(it)) }
-        StyleRow("الورقة", ReceiptPaper.entries, uiState.style.paper, { it.nameAr }) { onIntent(ReceiptStudioIntent.PaperSelected(it)) }
-        StyleRow("الختم", ReceiptStamp.entries, uiState.style.stamp, { it.nameAr }) { onIntent(ReceiptStudioIntent.StampSelected(it)) }
-        StyleRow("الحركة", ReceiptMotion.entries, uiState.style.motion, { it.nameAr }) { onIntent(ReceiptStudioIntent.MotionSelected(it)) }
+        StyleRow("الخط", ReceiptFont.entries, uiState.style.font, { it.nameAr }, { !uiState.isPro && ReceiptStyle.isProFont(it) }) { onIntent(ReceiptStudioIntent.FontSelected(it)) }
+        StyleRow("الخلفية", ReceiptBackground.entries, uiState.style.background, { it.nameAr }, { !uiState.isPro && ReceiptStyle.isProBackground(it) }) { onIntent(ReceiptStudioIntent.BackgroundSelected(it)) }
+        StyleRow("الورقة", ReceiptPaper.entries, uiState.style.paper, { it.nameAr }, { !uiState.isPro && ReceiptStyle.isProPaper(it) }) { onIntent(ReceiptStudioIntent.PaperSelected(it)) }
+        StyleRow("الختم", ReceiptStamp.entries, uiState.style.stamp, { it.nameAr }, { !uiState.isPro && ReceiptStyle.isProStamp(it) }) { onIntent(ReceiptStudioIntent.StampSelected(it)) }
+        StyleRow("الحركة", ReceiptMotion.entries, uiState.style.motion, { it.nameAr }, { !uiState.isPro && ReceiptStyle.isProMotion(it) }) { onIntent(ReceiptStudioIntent.MotionSelected(it)) }
         if (uiState.style.motion != ReceiptMotion.None) SoftButton("▶ شغّل الحركة تاني", { onIntent(ReceiptStudioIntent.ReplayClicked) }, Modifier.fillMaxWidth())
         if (uiState.isPro) {
             StyleRow("علامة التطبيق", listOf(true, false), uiState.style.watermark, { if (it) "ظاهرة" else "مخفية" }) { onIntent(ReceiptStudioIntent.WatermarkToggled(it)) }
@@ -184,6 +185,6 @@ private fun ReceiptStudioContent(uiState: ReceiptStudioUiState, snackbar: Snackb
         SoftButton(if (uiState.isPro) "🖼 احفظ في ذكرياتي" else "🖼 احفظ في ذكرياتي (Pro)", { onIntent(ReceiptStudioIntent.SaveMemoryClicked) }, Modifier.fillMaxWidth())
         SoftButton("ذكرياتي", { onIntent(ReceiptStudioIntent.MemoriesClicked) }, Modifier.fillMaxWidth())
         if (uiState.needsPro) Banner(BannerKind.Info, "جرّب الثيم براحتك. المشاركة بالثيمات المميزة من Pro.")
-        if (!uiState.isPro) Banner(BannerKind.Info, "النسخة المجانية بتشارك بالثيم الأساسي وعليه علامة التطبيق.")
+        if (!uiState.isPro) Banner(BannerKind.Info, "مجاناً: الثيم الأساسي + جملة على الفاتورة + رسالة ختم من عندك + ورقة سادة أو سطور. الباقي في Pro 🔒")
     }
 }

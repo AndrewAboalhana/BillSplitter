@@ -83,13 +83,14 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
             }
             else -> {
                 SoftButton("صوّر الفاتورة وحدّد المبلغ تلقائي", { onIntent(AddExpenseIntent.ScanClicked) }, Modifier.fillMaxWidth())
+                SoftButton("🧾 قسّم بالأصناف (كل صنف على ناس معينة)", { onIntent(AddExpenseIntent.ItemSplitClicked) }, Modifier.fillMaxWidth())
                 LabeledField("الوصف") { AppField(uiState.title, { onIntent(AddExpenseIntent.TitleChanged(it)) }, "عشا الأربع", Modifier.fillMaxWidth()) }
                 LabeledField("المبلغ") {
                     AppField(uiState.amountText, { onIntent(AddExpenseIntent.AmountChanged(it)) }, "0.00", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Decimal)
                 }
                 val cents = uiState.amountText.toCentsOrZero()
                 val chosen = uiState.members.map { it.id }.filter { it in uiState.participantIds }
-                val shares = if (cents > 0 && chosen.isNotEmpty()) SplitEquallyUseCase()(cents, chosen) else emptyMap()
+                val shares = uiState.itemSplits ?: if (cents > 0 && chosen.isNotEmpty()) SplitEquallyUseCase()(cents, chosen) else emptyMap()
 
                 SectionLabel("مين دفع؟")
                 MemberPills(uiState.members, selected = { it.id == uiState.paidById }, amount = { if (it.id == uiState.paidById) cents.formatCents() else "0.00" }) {
@@ -104,7 +105,9 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                     style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Gold),
                     modifier = Modifier.clickableNoRipple { onIntent(AddExpenseIntent.SelectAllClicked) },
                 )
-                if (cents <= 0 || chosen.isEmpty()) {
+                if (uiState.itemSplits != null) {
+                    Banner(BannerKind.Info, "اتقسم بالأصناف: كل واحد عليه نصيبه من الأصناف اللي اتحسبت عليه (مع الخدمة والضريبة). دوس \"تحديد الكل\" علشان ترجع للقسمة بالتساوي.")
+                } else if (cents <= 0 || chosen.isEmpty()) {
                     Banner(BannerKind.Info, "اكتب المبلغ واختار الأشخاص، وهنقسّمه بالتساوي.")
                 } else {
                     val low = shares.values.min()

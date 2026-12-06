@@ -139,6 +139,8 @@ val groupsModule = module {
     factory { SplitEquallyUseCase() }
     factory { SuggestSettlementsUseCase() }
     factory { AddExpenseUseCase(get(), get()) }
+    factory { com.billsplitter.app.feature.groups.domain.usecase.MembersToBillPeopleUseCase() }
+    factory { com.billsplitter.app.feature.groups.domain.usecase.BuildItemSplitUseCase(get()) }
     viewModelOf(::GroupsViewModel)
     viewModelOf(::GroupDetailViewModel)
     viewModelOf(::AddExpenseViewModel)

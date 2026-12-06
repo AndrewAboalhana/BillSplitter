@@ -10,6 +10,8 @@ sealed interface AddExpenseIntent {
     data class ParticipantToggled(val memberId: String) : AddExpenseIntent
     data object SelectAllClicked : AddExpenseIntent
     data object ScanClicked : AddExpenseIntent
+    /** Scan (or type) the items and give each item to specific members. */
+    data object ItemSplitClicked : AddExpenseIntent
     data object SaveClicked : AddExpenseIntent
     data object BackClicked : AddExpenseIntent
 }

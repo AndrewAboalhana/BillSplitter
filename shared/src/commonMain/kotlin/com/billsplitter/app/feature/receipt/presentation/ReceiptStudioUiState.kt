@@ -30,5 +30,5 @@ data class ReceiptStudioUiState(
     val editor: ThemeEditor? = null,
 ) : BaseUiState {
     /** Sharing a Pro theme or any custom style needs Pro; the default theme with default style is free. */
-    val needsPro: Boolean get() = (theme.pro || style.isCustom) && !isPro
+    val needsPro: Boolean get() = (theme.pro || style.usesPro) && !isPro
 }
