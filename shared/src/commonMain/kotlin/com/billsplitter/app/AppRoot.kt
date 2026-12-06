@@ -124,6 +124,7 @@ fun AppRoot() {
                 Route.Summary -> SummaryScreen(
                     onNavigateBack = navigator::back,
                     onNewBill = { navigator.resetTo(Route.Home) },
+                    onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
                 )
                 Route.Settings -> SettingsScreen(
                     onNavigateBack = navigator::back,
@@ -148,6 +149,10 @@ fun AppRoot() {
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) })
+                Route.ReceiptStudio -> com.billsplitter.app.feature.receipt.presentation.ReceiptStudioScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                )
                 Route.JoinGroup -> JoinGroupScreen(
                     onNavigateBack = navigator::back,
                     // Replace the join screen with the group: back from the group lands on the groups list / home.

@@ -21,6 +21,7 @@ import com.billsplitter.app.feature.bill.domain.usecase.UpdateItemUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.UpdateRatesUseCase
 import com.billsplitter.app.feature.home.presentation.HomeViewModel
 import com.billsplitter.app.feature.people.presentation.PeopleViewModel
+import com.billsplitter.app.feature.receipt.presentation.ReceiptStudioViewModel
 import com.billsplitter.app.feature.scan.data.repository.ReceiptScanRepositoryImpl
 import com.billsplitter.app.core.backend.BackendConfig
 import com.billsplitter.app.core.backend.SessionStore
@@ -216,6 +217,8 @@ val presentationModule = module {
     viewModelOf(::PeopleViewModel)
     viewModelOf(::AssignViewModel)
     viewModelOf(::SummaryViewModel)
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.BuildReceiptTextUseCase() }
+    viewModelOf(::ReceiptStudioViewModel)
 }
 
 val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, proModule, scanModule, onboardingModule, historyModule, presentationModule)

@@ -54,6 +54,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SummaryScreen(
     onNavigateBack: () -> Unit,
     onNewBill: () -> Unit,
+    onNavigateToReceiptStudio: () -> Unit,
     viewModel: SummaryViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -63,6 +64,7 @@ fun SummaryScreen(
         when (effect) {
             SummaryUiEffect.Navigation.NavigateBack -> onNavigateBack()
             SummaryUiEffect.Navigation.ToNewBill -> onNewBill()
+            SummaryUiEffect.Navigation.ToReceiptStudio -> onNavigateToReceiptStudio()
         }
     }
 
@@ -94,6 +96,7 @@ private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState,
             if (uiState.totals.deposit > 0) add("العربون" to "-${uiState.totals.deposit.format2()}")
         }
         BreakdownCard(rows, "الإجمالي", uiState.totals.total.format2())
+        if (uiState.shares.isNotEmpty()) com.billsplitter.app.core.ui.SoftButton("🧾 شارك الفاتورة", { onIntent(SummaryIntent.ShareReceiptClicked) }, Modifier.fillMaxWidth())
         if (uiState.unassignedCount > 0) {
             Banner(BannerKind.Warning, "في ${uiState.unassignedCount} أصناف مش متوزّعة. ارجع وراجع التوزيع.")
         }

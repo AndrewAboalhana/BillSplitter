@@ -47,6 +47,7 @@ class SummaryViewModel(
                 setState { copy(expandedIds = emptySet()) }
                 sendEffect(SummaryUiEffect.Navigation.ToNewBill)
             }
+            SummaryIntent.ShareReceiptClicked -> sendEffect(SummaryUiEffect.Navigation.ToReceiptStudio)
             SummaryIntent.BackClicked -> sendEffect(SummaryUiEffect.Navigation.NavigateBack)
         }
     }

@@ -175,3 +175,8 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] P4 One-group limit dialog on Groups (create) and Join (code) → Pro screen. Figma P4 `66:1215`.
 - [ ] Not compiled locally: client Kotlin is verified by CI only; blur needs Android 12+ to actually blur (older = plain dots). Not tested on device.
 - [x] Pro scan limit: `scan_pro_daily_limit()`=30 (free 3) in `20261206200000_pro_scan_limit.sql`; Pro skips device/IP caps; `scan-receipt` returns/uses `pro`. Test `rpc_test_pro_scan.sql`. Needs `supabase db push` + redeploy `scan-receipt`.
+
+## Phase 19 — Receipt Studio slice 1 · `feat/pro`
+- [x] `feature/receipt`: data-driven themes (default, christmas, ramadan, eid, birthday, midnight), `ReceiptCard` renderer (stamp, tear lines, emojis, caption, watermark), `ReceiptStudioScreen` (Figma R5 `61:1089`: preview + theme grid + caption), entry "🧾 شارك الفاتورة" on Summary. Everyone previews all themes; sharing a Pro theme → Pro screen; free shares default theme with watermark.
+- [x] Share is TEXT for now (BuildReceiptTextUseCase).
+- [ ] Next slices: PNG capture + share (expect/actual bitmap), R6 styles/fonts/paper/stamp, R9 pay-moment animation, R11 memories (needs DB table), R8 group share. Not compiled locally; layout unverified on device. Free-vs-Pro rule per customization (R6) still to decide.
