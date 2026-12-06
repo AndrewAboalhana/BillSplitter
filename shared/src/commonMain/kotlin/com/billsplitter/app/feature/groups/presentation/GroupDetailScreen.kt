@@ -206,6 +206,9 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         caption = if (uiState.transfers.isEmpty()) "كله متسوّي" else "${uiState.transfers.size} تحويلات مطلوبة",
                         trailing = null, onClick = { onIntent(GroupDetailIntent.SettleOpened) },
                     )
+                    if (uiState.transfers.isNotEmpty()) {
+                        SoftButton("ذكّر الكل بالدفع", { onIntent(GroupDetailIntent.RemindAllClicked) }, Modifier.fillMaxWidth())
+                    }
                     DueDateRow(d, onIntent)
                     val overdue = d.dueDate?.let { (daysUntil(it, nowMs()) ?: 0) < 0 } == true
                     if (overdue && uiState.transfers.isNotEmpty()) Banner(BannerKind.Warning, "عدّى موعد التسوية. افتح تسوية الحسابات وادفع اللي عليك.")

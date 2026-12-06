@@ -92,6 +92,7 @@ class GroupDetailViewModel(
             GroupDetailIntent.SettleOpened -> setState { copy(view = GroupView.Settle) }
             GroupDetailIntent.SettleClosed -> setState { copy(view = GroupView.Overview) }
             is GroupDetailIntent.ReminderClicked -> remind(intent.transfer)
+            GroupDetailIntent.RemindAllClicked -> remindAll()
             GroupDetailIntent.DueDateClicked -> if (uiState.value.detail?.iAmOwner == true) setState { copy(showDueDialog = true, dueCalendar = detail?.dueDate == null) }
             GroupDetailIntent.DueCalendarClicked -> setState { copy(dueCalendar = true) }
             is GroupDetailIntent.DueCalendarPicked -> pickDue(intent.iso)
@@ -173,6 +174,21 @@ class GroupDetailViewModel(
         val from = d.members.firstOrNull { it.id == t.fromId }?.name.orEmpty()
         val cur = if (d.currency == "EGP") "ج.م" else d.currency
         sendEffect(GroupDetailUiEffect.Ui.ShareText("تذكير بسيط: عليك ${t.amountCents.formatCents()} $cur في جروب \"${d.name}\" يا $from 🙏"))
+    }
+
+    /** One message listing everything still owed; goes through the share sheet (WhatsApp etc). In-app push comes later (BACKLOG). */
+    private fun remindAll() {
+        val s = uiState.value
+        val d = s.detail ?: return
+        if (s.transfers.isEmpty()) return
+        val cur = if (d.currency == "EGP") "ج.م" else d.currency
+        val lines = s.transfers.joinToString("\n") { t ->
+            val from = d.members.firstOrNull { it.id == t.fromId }?.name.orEmpty()
+            val to = d.members.firstOrNull { it.id == t.toId }?.name.orEmpty()
+            "• $from ← $to: ${t.amountCents.formatCents()} $cur"
+        }
+        val due = d.dueDate?.let { "\nموعد التسوية: $it" }.orEmpty()
+        sendEffect(GroupDetailUiEffect.Ui.ShareText("تذكير بسيط من جروب \"${d.name}\" 🙏\n$lines$due"))
     }
 
     private fun shareInvite() {

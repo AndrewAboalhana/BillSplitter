@@ -154,7 +154,7 @@ private fun AdjustmentDialog(title: String, kind: AdjustmentKind, bill: Bill, cu
             if (canChooseMode) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) { ModePill("نسبة %", percent) { percent = true } }
-                    Box(Modifier.weight(1f)) { ModePill("مبلغ ($cur)", !percent) { percent = false } }
+                    Box(Modifier.weight(1f)) { ModePill("مبلغ", !percent) { percent = false } }
                 }
             }
             AppField(text, { text = it }, if (percent) "النسبة %" else "المبلغ", Modifier.fillMaxWidth(), KeyboardType.Decimal, textAlign = TextAlign.Center)

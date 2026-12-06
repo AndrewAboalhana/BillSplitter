@@ -34,5 +34,6 @@ sealed interface GroupDetailIntent {
     /** Day chosen in the calendar, ISO yyyy-MM-dd. */
     data class DueCalendarPicked(val iso: String) : GroupDetailIntent
     data class InstapayClicked(val transfer: Transfer) : GroupDetailIntent
+    data object RemindAllClicked : GroupDetailIntent
     data object BackClicked : GroupDetailIntent
 }

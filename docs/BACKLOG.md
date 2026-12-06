@@ -28,3 +28,5 @@ Use case: a workplace group orders food every day; only some people pay each day
 
 ## 3. Post-launch product plans
 New UI + rebrand (see DESIGN-HANDOFF), additional features per owner's roadmap.
+
+- In-app payment-reminder notifications (push) for group debts. Today "ذكّر الكل بالدفع" opens the share sheet (WhatsApp etc).

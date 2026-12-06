@@ -72,8 +72,8 @@ private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, o
             )
             else -> {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GoldButton("➕ جروب جديد", { onIntent(GroupsIntent.NewGroupClicked) }, Modifier.weight(1f))
-                    GhostButton("🔗 ادخل بكود", { onIntent(GroupsIntent.JoinClicked) }, Modifier.weight(1f))
+                    GoldButton("جروب جديد", { onIntent(GroupsIntent.NewGroupClicked) }, Modifier.weight(1f))
+                    GhostButton("ادخل بكود", { onIntent(GroupsIntent.JoinClicked) }, Modifier.weight(1f))
                 }
                 if (uiState.showCreate) CreateCard(uiState, onIntent)
                 if (uiState.errorMessage != null) InlineError(uiState.errorMessage)

@@ -85,7 +85,7 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickableNoRipple { onIntent(AuthIntent.ModeToggled) },
         )
-        Banner(BannerKind.Info, "باسوردك بيتخزن مشفّر عند Supabase ومنشوفوش.")
+        Banner(BannerKind.Info, "الحساب بيخلّي فواتيرك وجروباتك تتزامن على كل أجهزتك.")
     }
 }
 

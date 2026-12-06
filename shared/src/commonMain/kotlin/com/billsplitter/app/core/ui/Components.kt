@@ -50,7 +50,7 @@ fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
             .clip(RoundedCornerShape(999.dp))
             .background(AppColors.Gold)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnPrimary), textAlign = TextAlign.Center)
@@ -66,7 +66,7 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
             .background(AppColors.Card)
             .border(BorderStroke(1.dp, AppColors.Border), RoundedCornerShape(999.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 16.dp),
+            .padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Text), textAlign = TextAlign.Center)
@@ -77,7 +77,7 @@ fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 @Composable
 fun AccentButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier.clip(RoundedCornerShape(999.dp)).background(AppColors.Accent).clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 16.dp),
+        modifier.clip(RoundedCornerShape(999.dp)).background(AppColors.Accent).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnAccent), textAlign = TextAlign.Center) }
 }
@@ -86,7 +86,7 @@ fun AccentButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
 @Composable
 fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier.clip(RoundedCornerShape(999.dp)).background(AppColors.Mint).clickable(onClick = onClick).padding(horizontal = 24.dp, vertical = 16.dp),
+        modifier.clip(RoundedCornerShape(999.dp)).background(AppColors.Mint).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold), textAlign = TextAlign.Center) }
 }
