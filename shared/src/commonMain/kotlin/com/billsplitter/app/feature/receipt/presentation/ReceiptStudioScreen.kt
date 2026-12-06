@@ -29,7 +29,6 @@ import com.billsplitter.app.core.ui.LabeledField
 import com.billsplitter.app.core.ui.PersonChip
 import com.billsplitter.app.core.ui.StepScaffold
 import com.billsplitter.app.core.ui.SoftButton
-import androidx.compose.ui.graphics.layer.toImageBitmap
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptBackground
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptFont
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptMotion
