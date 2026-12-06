@@ -1,22 +1,15 @@
-# Design source (release 2)
+# Figma — single source for palette, design system and real screens
 
-The current design is the **Claude Design canvas** "قسّم الحساب — الهوية الجديدة" (identity, cards, 4 core screens; light + dark). Tokens: `design/tokens.json`, logo: `store-assets/app-icon.svg`.
-
-The Figma file below is the **v1** design (Cairo font, dark, starry backdrop) and is outdated.
-
-# Figma (matches the web PWA `bill-splitter.html`)
-
-File: https://www.figma.com/design/JQnRqZ0OZeIkl3IleRY3MU (Starter plan = max 3 pages)
+File: `fPtSCW2N7lfOPZl6qvkKoi` (Starter plan: 3 pages, **1 mode per variable collection**, so light/dark pairs are separate collections).
+Code is the source of truth: `core/ui/AppColors.kt` ↔ `design/tokens.json` ↔ Figma variables. Change tokens.json first, then code, then Figma.
 
 ## Page "Design System"
-- **Variables** `BillSplitter/Tokens`: colors (bg…bg4, card, border, border2, gold, gold2, text, text2, text3, green, red, blue, purple, avatar/0-7), `color/tint/*` (alpha tints: red-100, green-60, gold-180 …), radius/*, space/*.
-- **Text styles** (Cairo, same sizes as web CSS): Logo 24/900, Amount 36/900, AmountSm 22/900, TitleLg 17/800, Title 16/700, Section 14/700, Body 14/600, Input 14, BodySm 13, Small 12, SmallBold 12/700, Caption 11, Micro 10, Tiny 9.
-- **Atoms**: Logo/Mark, Button (Primary|Secondary), IconButton, DelButton, BtnAdd, Field (Filled|Placeholder), Avatar (Color 0-7, tinted), StepDot (Idle|Active|Done), StepLine, Hint.
-- **Molecules**: Stepper (Step 0-3), AppHeader (Badge ok|none), ItemCard, PersonCard, PChip (Color × Selected), RateBox, ProgressRow, AssignCard (Assigned), TotalsPreview, GrandCard, SumCard (Expanded), UploadZone, ScanLoader, ErrorCard, BottomNav (Back), ProvTab, InstrBox, KeySection, ConsentDialog, HeroCard.
+- **Variables**: `Primitives`, `Color Light`, `Color Dark` (semantic: bg/*, text/*, border/*, brand/*, status/*, tint/*), `Extras Light` / `Extras Dark` (status/info, accent/purple, text/subtle, border/strong, logo-ink, on-hero-text), `Avatar` (0-7), `Receipt Themes` (receipt/<theme>/paper|ink|accent for default, christmas, ramadan, eid, birthday, midnight), `Spacing`, `Radius`.
+- **Text styles**: Readex Pro (AR) + `EN/*` set. App font is **Readex Pro** (not Cairo); receipt-only fonts: Amiri, Aref Ruqaa, Lalezar (bundled OFL).
+- **Components**: Button, Chip, Field, TotalCard, ItemRow, Banner, Toast, Dialog, BottomSheet, EmptyState, PersonRow, TabBar, FeatureRow, PersonPill, BreakdownCard.
+- **Frames**: `Foundations` (core palette, type, spacing, radius), `Responsive rules`, `App palette — from code` (extras, avatars, receipt themes, receipt fonts, Free vs Pro).
 
-## Page "Screens" (instances only, RTL, 390×844, starry backdrop like the web)
-Splash · Home · Scan Upload · Scanning · Error · Items · Consent · People · Assign · Summary · Settings (bottom sheet).
-
-## Web → code mapping
-Header + 4 circle stepper (📷👥🍽️💰, done=green, active=gold glow) + bottom nav (Back 95dp secondary + gold primary). CSS values: `.card` radius 13–16, `.btn` radius 13, `.inp` radius 11 border 1.5, gold gradient 135° `#d4a853→#f0c76a`.
-TODO (see TASKS.md): align `StepScaffold`/`AppHeader` in `core/ui/Components.kt` with this header + stepper + bottom nav.
+## Page "Screens AR" (390×844, RTL, built from the system, grouped in Sections)
+1 Core flow (light) · 2 Groups & settle up (incl. G12 adjustments, G13 overview, G14 split by items, G15 several payers) · 3 Dark theme · 4 Responsive checks · 5 Receipt Studio (Pro) · 6 Pro, plans & limits.
+Receipt frames keep their own theme colours (paper, themed backgrounds, theme tiles); all app chrome is bound to `Color Light` variables.
+Page "Screens EN" mirrors the core flow only (not updated for groups/Pro yet).

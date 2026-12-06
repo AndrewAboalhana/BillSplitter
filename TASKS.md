@@ -209,3 +209,9 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] One group expense can be paid by several members with different amounts: new `expense_payers` table + `create_expense_multi` RPC (payers must add up; main payer = largest kept in `expenses.paid_by`), balances now read `expense_payers`, single-payer RPC records its payer row via trigger, `remove_member` keeps payers. Migration `20261206220000_multi_payer.sql` (**needs `supabase db push`**), test `rpc_test_multi_payer.sql` (CI step added).
 - [x] Expense form: "👥 أكتر من واحد دفع" → amount per member + live "ناقص/زيادة" banner; list shows "A + B" as payers. Client use case validates sum; no Kotlin unit test (repo fake too big) — covered by the SQL test.
 - [ ] Figma: multi-payer form state + item-split button not drawn yet. Not verified on device.
+
+## Phase 24 — Figma cleanup (palette + design system + real design)
+- [x] New variable collections: `Extras Light/Dark`, `Avatar`, `Receipt Themes`; frame `App palette — from code` `83:45` (extras, avatars, receipt themes, fonts, Free vs Pro). `design/tokens.json` synced to `AppColors.kt` (dark values were stale) + receipt themes/fonts; `design/FIGMA.md` rewritten (old v1 text removed); CLAUDE.md font fixed (Readex Pro).
+- [x] Screens AR regrouped into 6 Sections (ids `83:1543`…`83:1548`). The old dark-gold frames (R1–R13, P1–P8, G12, G13) were re-skinned to the new identity: app chrome bound to `Color Light` variables, receipt paper/theme tiles/themed backgrounds kept.
+- [x] New frames: G14 split by items `83:1430`, G15 several payers `83:1488`.
+- Not done: EN page not updated for groups/Pro; re-skinned frames are role-based (some small chips may need a manual tweak); Dark variants of Pro/Receipt frames not drawn.
