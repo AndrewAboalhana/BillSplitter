@@ -146,7 +146,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
             bottomLabel = if (d?.iAmOwner == true) "سجّلت إني دفعت" else null, bottomEnabled = myTransfer != null && !uiState.isBusy,
             onBottomClick = { myTransfer?.let { onIntent(GroupDetailIntent.SettleClicked(it)) } },
             secondaryLabel = if (owedName != null) "ذكّر $owedName" else "رجوع",
-            onBack = { if (owedToMe != null) onIntent(GroupDetailIntent.ReminderClicked(owedToMe)) else onIntent(GroupDetailIntent.SettleClosed) },
+            onBack = if (owedToMe != null) ({ onIntent(GroupDetailIntent.ReminderClicked(owedToMe)) }) else null,
             topBack = { onIntent(GroupDetailIntent.SettleClosed) },
         ) {
             val total = uiState.transfers.sumOf { it.amountCents }
@@ -186,8 +186,6 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
             subtitle = d?.let { "${it.members.size} أعضاء · ${it.expenses.size} مصروف" },
             bottomLabel = if (d != null) "إضافة مصروف" else null, bottomEnabled = !uiState.isBusy,
             onBottomClick = { onIntent(GroupDetailIntent.AddExpenseClicked) },
-            secondaryLabel = "تسوية الحسابات",
-            onBack = if (d != null) ({ onIntent(GroupDetailIntent.SettleOpened) }) else ({ onIntent(GroupDetailIntent.BackClicked) }),
             topBack = { onIntent(GroupDetailIntent.BackClicked) },
         ) {
             when {
@@ -202,6 +200,11 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         "رصيدك في الجروب",
                         when { bal > 0 -> "لك ${money(bal, d.currency)}"; bal < 0 -> "عليك ${money(-bal, d.currency)}"; else -> "متسوّي" },
                         "من ${d.expenses.size} مصاريف",
+                    )
+                    PersonRow(
+                        avatar = "⚖️", colorIndex = 0, name = "تسوية الحسابات",
+                        caption = if (uiState.transfers.isEmpty()) "كله متسوّي" else "${uiState.transfers.size} تحويلات مطلوبة",
+                        trailing = null, onClick = { onIntent(GroupDetailIntent.SettleOpened) },
                     )
                     DueDateRow(d, onIntent)
                     val overdue = d.dueDate?.let { (daysUntil(it, nowMs()) ?: 0) < 0 } == true
@@ -238,8 +241,12 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                             trailingContent = if (d.iAmOwner && !m.isMe) ({ DelButton { onIntent(GroupDetailIntent.RemoveMemberClicked(m.id)) } }) else null,
                         )
                     }
-                    SoftButton("دعوة أعضاء", { onIntent(GroupDetailIntent.InviteClicked) }, Modifier.fillMaxWidth())
-                    SoftButton("أضف بالاسم", { onIntent(GroupDetailIntent.AddGhostClicked) }, Modifier.fillMaxWidth())
+                    if (d.iAmOwner) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SoftButton("دعوة أعضاء", { onIntent(GroupDetailIntent.InviteClicked) }, Modifier.weight(1f))
+                            SoftButton("أضف بالاسم", { onIntent(GroupDetailIntent.AddGhostClicked) }, Modifier.weight(1f))
+                        }
+                    }
                     if (uiState.showAddGhost) GhostCard(uiState, onIntent)
 
                     if (d.settlements.isNotEmpty()) {

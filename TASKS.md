@@ -136,5 +136,7 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] Bill adjustments after the scan: tax/service toggles + discount, delivery, tip, deposit (2-column cards, toggle + "تخصيص" dialog). `CalculateSharesUseCase` unchanged when all are off; new `AdjustmentsTest`. Summary shows the new lines.
 - [x] Visible top back arrow (`StepScaffold.topBack`) on group detail / invite / settle, add-expense, join.
 - [x] Theme setting in Settings (system/light/dark), persisted in `KeyValueStore`, applied in `AppTheme`.
+- [x] Group screen: single gold bottom button, settle as a row, invite/add-by-name owner-only.
+- [ ] Figma frames for adjustments + new group layout (rule: every design goes to Figma)
 - [ ] Language option (AR/EN): needs all strings moved to resources — not started.
 - Not verified here (no local Gradle/device): compile, UI layout, Switch colors, RTL arrow direction. CI + a real device must confirm.

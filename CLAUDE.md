@@ -30,6 +30,7 @@ No Mac? iOS builds run in GitHub Actions (`docs/RELEASE-IOS.md`).
 - Identity: `APP_ID` in `gradle.properties` + `BUNDLE_ID` in `iosApp/Config.xcconfig` (`scripts/set-app-id.sh`). Kotlin package `com.billsplitter.app` never changes.
 
 ## Rules
+- **Every new/changed screen or design goes into the Figma file (`fPtSCW2N7lfOPZl6qvkKoi`) in the same task** — a task isn't done until the frame exists (AR; EN mirror when relevant) and TASKS.md lists its node id.
 - Do not rewrite the prompt (reference copy `ReceiptPrompt.kt`, live copy `supabase/functions/scan-receipt/index.ts` - change both together) or the formulas in `CalculateSharesUseCase` without tests (they mirror the shipped PWA).
 - Keep the AI-consent dialog before the first scan (Apple 5.1.2(i)). Never log or persist receipt images. Never put a service-role key or AI key in the app, repo or CI logs (only the public Supabase URL + anon key ship in the client).
 - Common code must be KMP-pure (no `java.*`/`android.*`/`String.format`).
