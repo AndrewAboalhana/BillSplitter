@@ -1,27 +1,104 @@
 package com.billsplitter.app.feature.settings.presentation
 
+import androidx.lifecycle.viewModelScope
+import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel
+import com.billsplitter.app.feature.auth.domain.usecase.DeleteAccountUseCase
+import com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase
+import com.billsplitter.app.feature.auth.domain.usecase.SignOutUseCase
+import com.billsplitter.app.feature.scan.domain.usecase.ObserveScanQuotaUseCase
 import com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase
-import com.billsplitter.app.feature.settings.domain.usecase.SaveSettingsUseCase
+import com.billsplitter.app.feature.settings.domain.usecase.RevokeAiConsentUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.GetMyInstapayAddressUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.SetInstapayAddressUseCase
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 class SettingsViewModel(
+    observeUser: ObserveAuthUserUseCase,
+    observeQuota: ObserveScanQuotaUseCase,
     observeSettings: ObserveSettingsUseCase,
-    private val saveSettings: SaveSettingsUseCase,
-) : BaseViewModel<SettingsIntent, SettingsUiState, SettingsUiEffect>(SettingsUiState(form = observeSettings().value)) {
+    private val signOut: SignOutUseCase,
+    private val deleteAccount: DeleteAccountUseCase,
+    private val revokeConsent: RevokeAiConsentUseCase,
+    private val getInstapay: GetMyInstapayAddressUseCase,
+    private val saveInstapay: SetInstapayAddressUseCase,
+    private val setTheme: com.billsplitter.app.feature.settings.domain.usecase.SetThemeUseCase,
+    observePro: com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase,
+    private val refreshPro: com.billsplitter.app.feature.pro.domain.usecase.RefreshProUseCase,
+) : BaseViewModel<SettingsIntent, SettingsUiState, SettingsUiEffect>(SettingsUiState()) {
+
+    init {
+        viewModelScope.launch { observePro().collect { p -> setState { copy(isPro = p.isPro) } } }
+        viewModelScope.launch { refreshPro() }
+        viewModelScope.launch {
+            combine(observeUser(), observeQuota(), observeSettings()) { u, q, s -> Triple(u, q, s) }.collect { (u, q, s) ->
+                val signedInNow = u != null && uiState.value.user == null
+                setState { copy(user = u, quota = q, aiConsentGiven = s.aiConsentGiven, theme = s.theme) }
+                if (signedInNow) loadInstapay()
+            }
+        }
+    }
 
     override fun onIntent(intent: SettingsIntent) {
         when (intent) {
-            is SettingsIntent.ProviderChanged -> setState { copy(form = form.copy(provider = intent.provider)) }
-            is SettingsIntent.GeminiKeyChanged -> setState { copy(form = form.copy(geminiKey = intent.value)) }
-            is SettingsIntent.OpenAiKeyChanged -> setState { copy(form = form.copy(openAiKey = intent.value)) }
-            is SettingsIntent.GeminiModelChanged -> setState { copy(form = form.copy(geminiModel = intent.value)) }
-            is SettingsIntent.OpenAiModelChanged -> setState { copy(form = form.copy(openAiModel = intent.value)) }
-            SettingsIntent.SaveClicked -> {
-                saveSettings(uiState.value.form)
-                sendEffect(SettingsUiEffect.Ui.ShowMessage("✅ تم الحفظ"))
+            SettingsIntent.SignInClicked -> sendEffect(SettingsUiEffect.Navigation.ToAuth)
+            SettingsIntent.SignOutClicked -> setState { copy(showSignOutConfirm = true) }
+            SettingsIntent.SignOutConfirmed -> {
+                setState { copy(showSignOutConfirm = false) }
+                signOut()
                 sendEffect(SettingsUiEffect.Navigation.NavigateBack)
             }
+            SettingsIntent.DeleteAccountClicked -> setState { copy(showDeleteConfirm = true, errorMessage = null) }
+            SettingsIntent.DeleteAccountConfirmed -> delete()
+            SettingsIntent.DialogDismissed -> setState { copy(showSignOutConfirm = false, showDeleteConfirm = false) }
+            SettingsIntent.RevokeConsentClicked -> {
+                revokeConsent()
+                sendEffect(SettingsUiEffect.Ui.ShowMessage("اتلغت الموافقة — هنسألك تاني قبل أول مسح"))
+            }
+            SettingsIntent.PrivacyPolicyClicked -> sendEffect(SettingsUiEffect.Ui.OpenUrl(PRIVACY_URL))
+            is SettingsIntent.InstapayChanged -> setState { copy(instapayText = intent.value.take(80)) }
+            SettingsIntent.InstapaySaveClicked -> saveInstapayAddress()
+            is SettingsIntent.ThemeSelected -> setTheme(intent.mode)
+            SettingsIntent.MemoriesClicked -> sendEffect(SettingsUiEffect.Navigation.ToMemories)
+            SettingsIntent.ProClicked -> sendEffect(SettingsUiEffect.Navigation.ToPro)
             SettingsIntent.BackClicked -> sendEffect(SettingsUiEffect.Navigation.NavigateBack)
         }
+    }
+
+    private fun loadInstapay() {
+        viewModelScope.launch {
+            getInstapay().onSuccess { a -> setState { copy(instapayText = a, instapaySaved = a) } }
+        }
+    }
+
+    private fun saveInstapayAddress() {
+        val value = uiState.value.instapayText.trim()
+        if (uiState.value.isSavingInstapay) return
+        viewModelScope.launch {
+            setState { copy(isSavingInstapay = true, errorMessage = null) }
+            saveInstapay(value)
+                .onSuccess {
+                    setState { copy(isSavingInstapay = false, instapayText = value, instapaySaved = value) }
+                    sendEffect(SettingsUiEffect.Ui.ShowMessage(if (value.isEmpty()) "اتشال عنوان InstaPay" else "اتحفظ عنوان InstaPay"))
+                }
+                .onFailure { e -> setState { copy(isSavingInstapay = false, errorMessage = e.toUserMessage()) } }
+        }
+    }
+
+    private fun delete() {
+        viewModelScope.launch {
+            setState { copy(showDeleteConfirm = false, isLoading = true, errorMessage = null) }
+            deleteAccount()
+                .onSuccess {
+                    setState { copy(isLoading = false) }
+                    sendEffect(SettingsUiEffect.Navigation.NavigateBack)
+                }
+                .onFailure { e -> setState { copy(isLoading = false, errorMessage = e.toUserMessage()) } }
+        }
+    }
+
+    private companion object {
+        const val PRIVACY_URL = "https://andrewaboalhana.github.io/BillSplitter/privacy-policy.html"
     }
 }

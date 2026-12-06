@@ -1,0 +1,82 @@
+package com.billsplitter.app.feature.groups.presentation
+
+import androidx.lifecycle.viewModelScope
+import com.billsplitter.app.core.backend.toUserMessage
+import com.billsplitter.app.core.base.BaseViewModel
+import com.billsplitter.app.feature.bill.domain.usecase.ResetBillUseCase
+import com.billsplitter.app.feature.groups.domain.GroupScanSession
+import com.billsplitter.app.feature.groups.domain.usecase.AddExpenseUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.GetGroupDetailUseCase
+import com.billsplitter.app.feature.groups.domain.usecase.ObserveActiveGroupIdUseCase
+import kotlinx.coroutines.launch
+
+class AddExpenseViewModel(
+    private val observeActiveGroup: ObserveActiveGroupIdUseCase,
+    private val getGroup: GetGroupDetailUseCase,
+    private val addExpense: AddExpenseUseCase,
+    private val scanSession: GroupScanSession,
+    private val resetBill: ResetBillUseCase,
+) : BaseViewModel<AddExpenseIntent, AddExpenseUiState, AddExpenseUiEffect>(AddExpenseUiState()) {
+
+    override fun onIntent(intent: AddExpenseIntent) {
+        when (intent) {
+            AddExpenseIntent.Started -> if (scanSession.active.value) resumeAfterScan() else load()
+            AddExpenseIntent.RetryClicked -> load()
+            AddExpenseIntent.ScanClicked -> {
+                resetBill()
+                scanSession.scannedAmount.value = null
+                scanSession.active.value = true
+                sendEffect(AddExpenseUiEffect.Navigation.ToScan)
+            }
+            is AddExpenseIntent.TitleChanged -> setState { copy(title = intent.value, formError = null) }
+            is AddExpenseIntent.AmountChanged -> setState { copy(amountText = intent.value, formError = null) }
+            is AddExpenseIntent.PayerSelected -> setState { copy(paidById = intent.memberId, formError = null) }
+            is AddExpenseIntent.ParticipantToggled -> setState {
+                copy(participantIds = if (intent.memberId in participantIds) participantIds - intent.memberId else participantIds + intent.memberId, formError = null)
+            }
+            AddExpenseIntent.SelectAllClicked -> setState { copy(participantIds = members.map { it.id }.toSet(), formError = null) }
+            AddExpenseIntent.SaveClicked -> save()
+            AddExpenseIntent.BackClicked -> sendEffect(AddExpenseUiEffect.Navigation.NavigateBack)
+        }
+    }
+
+    /** Back from the scanner: keep the form as is, fill the amount (and a default title) if a scan finished. */
+    private fun resumeAfterScan() {
+        scanSession.active.value = false
+        val amount = scanSession.scannedAmount.value ?: return
+        scanSession.scannedAmount.value = null
+        setState { copy(amountText = amount, title = title.ifBlank { "فاتورة" }, formError = null) }
+    }
+
+    private fun load() {
+        val id = observeActiveGroup().value ?: return sendEffect(AddExpenseUiEffect.Navigation.NavigateBack)
+        viewModelScope.launch {
+            setState { AddExpenseUiState(isLoading = true) }
+            getGroup(id)
+                .onSuccess { d ->
+                    setState {
+                        copy(
+                            isLoading = false, groupName = d.name, members = d.members,
+                            paidById = d.myMemberId, participantIds = d.members.map { it.id }.toSet(),
+                        )
+                    }
+                }
+                .onFailure { e -> setState { copy(isLoading = false, errorMessage = e.toUserMessage()) } }
+        }
+    }
+
+    private fun save() {
+        val s = uiState.value
+        val id = observeActiveGroup().value ?: return
+        if (s.isSaving) return
+        viewModelScope.launch {
+            setState { copy(isSaving = true, formError = null) }
+            addExpense(id, s.title, s.amountText, s.paidById, s.members.map { it.id }.filter { it in s.participantIds })
+                .onSuccess {
+                    setState { copy(isSaving = false) }
+                    sendEffect(AddExpenseUiEffect.Navigation.NavigateBack)
+                }
+                .onFailure { e -> setState { copy(isSaving = false, formError = e.toUserMessage()) } }
+        }
+    }
+}

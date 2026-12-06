@@ -7,4 +7,5 @@ data class AssignUiState(
     override val isLoading: Boolean = false,
     override val errorMessage: String? = null,
     val bill: Bill = Bill(),
+    val activePersonId: String? = null,
 ) : BaseUiState

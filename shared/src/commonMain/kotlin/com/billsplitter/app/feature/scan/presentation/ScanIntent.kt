@@ -1,5 +1,7 @@
 package com.billsplitter.app.feature.scan.presentation
 
+import com.billsplitter.app.feature.bill.domain.model.AdjustmentKind
+
 sealed interface ScanIntent {
     data object CameraClicked : ScanIntent
     data object GalleryClicked : ScanIntent
@@ -8,8 +10,11 @@ sealed interface ScanIntent {
     data object RetryClicked : ScanIntent
     data class AddItem(val name: String, val priceText: String) : ScanIntent
     data class ItemRemoved(val id: String) : ScanIntent
-    data class ServiceRateChanged(val text: String) : ScanIntent
-    data class VatRateChanged(val text: String) : ScanIntent
+    data class AdjustmentToggled(val kind: AdjustmentKind, val on: Boolean) : ScanIntent
+    data class AdjustmentEditClicked(val kind: AdjustmentKind) : ScanIntent
+    data object AdjustmentEditDismissed : ScanIntent
+    /** Saves the edited value; the adjustment is switched on when the value is above zero. */
+    data class AdjustmentSaved(val kind: AdjustmentKind, val valueText: String, val percent: Boolean) : ScanIntent
     data object ConsentAccepted : ScanIntent
     data object ConsentDismissed : ScanIntent
     data object NextClicked : ScanIntent

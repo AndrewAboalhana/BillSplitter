@@ -4,4 +4,5 @@ sealed interface HomeIntent {
     data object NewBillClicked : HomeIntent
     data object ManualEntryClicked : HomeIntent
     data object SettingsClicked : HomeIntent
+    data object GroupsClicked : HomeIntent
 }

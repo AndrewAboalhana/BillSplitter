@@ -1,6 +1,7 @@
 ﻿package com.billsplitter.app.feature.people.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -23,11 +24,20 @@ import com.billsplitter.app.core.ui.AppTheme
 import com.billsplitter.app.core.ui.Avatar
 import com.billsplitter.app.core.ui.DelButton
 import com.billsplitter.app.core.ui.Hint
+import com.billsplitter.app.core.ui.PersonChip
+import androidx.compose.ui.draw.blur
 import com.billsplitter.app.core.ui.ListCard
 import com.billsplitter.app.core.ui.SecTitle
 import com.billsplitter.app.core.ui.StepScaffold
 import com.billsplitter.app.feature.bill.domain.model.Person
 import kotlinx.coroutines.launch
+import com.billsplitter.app.core.ui.AppIcon
+import com.billsplitter.app.core.ui.EmptyState
+import com.billsplitter.app.core.ui.GoldButton
+import com.billsplitter.app.core.ui.LabeledField
+import com.billsplitter.app.core.ui.PersonRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -35,6 +45,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun PeopleScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAssign: () -> Unit,
+    onNavigateToPro: () -> Unit,
     viewModel: PeopleViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -45,6 +56,7 @@ fun PeopleScreen(
         when (effect) {
             PeopleUiEffect.Navigation.NavigateBack -> onNavigateBack()
             PeopleUiEffect.Navigation.ToAssign -> onNavigateToAssign()
+            PeopleUiEffect.Navigation.ToPro -> onNavigateToPro()
             is PeopleUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
         }
     }
@@ -56,31 +68,68 @@ fun PeopleScreen(
 private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, onIntent: (PeopleIntent) -> Unit) {
     StepScaffold(
         snackbar = snackbar,
-        step = 1,
+        title = "الأشخاص",
         onBack = { onIntent(PeopleIntent.BackClicked) },
-        bottomLabel = "التالي →",
+        bottomLabel = "التالي",
         onBottomClick = { onIntent(PeopleIntent.NextClicked) },
     ) {
-        SecTitle("👥 من في الجماعة؟")
+        LabeledField("اسم الشخص") {
+            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, "اكتب هنا", Modifier.fillMaxWidth())
+        }
+        GoldButton("إضافة", { onIntent(PeopleIntent.AddClicked) }, Modifier.fillMaxWidth())
+        SavedPeopleSection(uiState, onIntent)
         if (uiState.people.isEmpty()) {
-            AppCard {
-                Text("👋", fontSize = 42.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Text("ابدأ بإضافة أشخاص", style = MaterialTheme.typography.labelLarge, modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp))
-                Text("اكتب الاسم في الأسفل", style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterHorizontally))
+            EmptyState(AppIcon.Users, "مفيش أشخاص لسه", "ضيف اسمك وأسماء صحابك.")
+        } else {
+            Text("صحابك في الفاتورة", style = MaterialTheme.typography.titleMedium)
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                uiState.people.forEach { p ->
+                    PersonRow(
+                        avatar = p.emoji, colorIndex = p.colorIndex, name = p.name, caption = "", trailing = null,
+                        trailingContent = { DelButton { onIntent(PeopleIntent.RemoveClicked(p.id)) } },
+                    )
+                }
             }
         }
-        uiState.people.forEach { p ->
-            ListCard {
-                Avatar(p.emoji, p.colorIndex)
-                Text(p.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 14.sp), modifier = Modifier.weight(1f))
-                DelButton { onIntent(PeopleIntent.RemoveClicked(p.id)) }
+    }
+}
+
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** Figma P1 (Pro: tap a saved name to add it) and P2 (lapsed: blurred names + renew). */
+@Composable
+private fun SavedPeopleSection(uiState: PeopleUiState, onIntent: (PeopleIntent) -> Unit) {
+    val usable = uiState.saved.filter { !it.locked && it.name != null }
+    when {
+        uiState.isPro && usable.isNotEmpty() -> {
+            Text("أسماء محفوظة", style = MaterialTheme.typography.titleMedium)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                val onBill = uiState.people.map { it.name.lowercase() }.toSet()
+                usable.forEachIndexed { i, s ->
+                    PersonChip(
+                        emoji = "👤", name = s.name.orEmpty(), colorIndex = i,
+                        selected = s.name.orEmpty().lowercase() in onBill,
+                        onClick = { onIntent(PeopleIntent.SavedClicked(s.id)) },
+                    )
+                }
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, "اسم الشخص...", Modifier.weight(1f))
-            AddButton { onIntent(PeopleIntent.AddClicked) }
+        !uiState.isPro && uiState.lockedCount > 0 -> {
+            Text("أسماء محفوظة 🔒", style = MaterialTheme.typography.titleMedium)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                repeat(minOf(uiState.lockedCount, 8)) { i ->
+                    Text(
+                        "••••••", modifier = Modifier.blur(6.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+            Hint("عندك ${uiState.lockedCount} اسم محفوظ. جدّد Pro وهترجعلك كلهم.")
+            GoldButton("جدّد Pro وارجّع أسماءك", { onIntent(PeopleIntent.UnlockClicked) }, Modifier.fillMaxWidth())
         }
-        Hint("💡 أضف اسمك وأسماء أصحابك\nبعد كده هتختار كل واحد اللي اخده")
     }
 }
 

@@ -27,3 +27,77 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew :shared:linkDebugFrameworkIosSimulatorArm64
+  backend-sql:
+    # Applies the Supabase migration to a scratch Postgres and runs the RPC behaviour tests.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/stub.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261205000000_init.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261205120000_due_date_instapay.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_due_instapay.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261205130000_owner_only_settlements.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_owner_settle.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261205140000_scan_ip_cap.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_ip_cap.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206150000_scan_device_cap.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_device_cap.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206160000_one_group_limit.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_one_group.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206170000_pro_entitlements.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_pro.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206180000_pro_purchases.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_purchases.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206190000_group_writable_rpc.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_pro_writable.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206200000_pro_scan_limit.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_pro_scan.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206210000_receipt_memories.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_memories.sql
+  edge-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - run: deno check supabase/functions/verify-purchase/index.ts supabase/functions/play-rtdn/index.ts supabase/functions/scan-receipt/index.ts
+      - run: deno test supabase/functions/_shared/
+  ios-unsigned-ipa:
+    # Unsigned .ipa on every PR/push: download the artifact and sign/sideload it (AltStore, Sideloadly) or inspect it.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: brew install xcodegen && cd iosApp && xcodegen generate
+      - name: Supabase config (public URL host + anon key only)
+        env:
+          SUPABASE_HOST: ${{ secrets.SUPABASE_HOST }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: printf 'SUPABASE_HOST=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_HOST" "$SUPABASE_ANON_KEY" > iosApp/Secrets.xcconfig
+      - name: Build (no signing)
+        run: |
+          cd iosApp
+          xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration Release -sdk iphoneos \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/iosApp.app Payload/
+          zip -qr BillSplitter-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BillSplitter-unsigned-ipa
+          path: iosApp/BillSplitter-unsigned.ipa
+          if-no-files-found: error

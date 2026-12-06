@@ -1,0 +1,15 @@
+package com.billsplitter.app.feature.groups.presentation
+
+sealed interface AddExpenseIntent {
+    /** Screen entered: (re)load the members of the active group and reset the form. */
+    data object Started : AddExpenseIntent
+    data object RetryClicked : AddExpenseIntent
+    data class TitleChanged(val value: String) : AddExpenseIntent
+    data class AmountChanged(val value: String) : AddExpenseIntent
+    data class PayerSelected(val memberId: String) : AddExpenseIntent
+    data class ParticipantToggled(val memberId: String) : AddExpenseIntent
+    data object SelectAllClicked : AddExpenseIntent
+    data object ScanClicked : AddExpenseIntent
+    data object SaveClicked : AddExpenseIntent
+    data object BackClicked : AddExpenseIntent
+}

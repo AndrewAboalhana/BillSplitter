@@ -1,0 +1,85 @@
+package com.billsplitter.app.feature.pro.presentation
+
+import androidx.lifecycle.viewModelScope
+import com.billsplitter.app.core.base.BaseViewModel
+import com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase
+import com.billsplitter.app.feature.pro.domain.model.PurchaseResult
+import com.billsplitter.app.feature.pro.domain.usecase.LoadProProductUseCase
+import com.billsplitter.app.feature.pro.domain.usecase.ManageSubscriptionUrlUseCase
+import com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase
+import com.billsplitter.app.feature.pro.domain.usecase.PurchaseProUseCase
+import com.billsplitter.app.feature.pro.domain.usecase.RefreshProUseCase
+import com.billsplitter.app.feature.pro.domain.usecase.RestorePurchasesUseCase
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+class ProViewModel(
+    observeUser: ObserveAuthUserUseCase,
+    observePro: ObserveProStateUseCase,
+    private val refreshPro: RefreshProUseCase,
+    private val loadProduct: LoadProProductUseCase,
+    private val purchase: PurchaseProUseCase,
+    private val restore: RestorePurchasesUseCase,
+    private val manageUrl: ManageSubscriptionUrlUseCase,
+) : BaseViewModel<ProIntent, ProUiState, ProUiEffect>(ProUiState()) {
+
+    init {
+        viewModelScope.launch {
+            combine(observeUser(), observePro()) { u, p -> (u != null) to p }.collect { (signedIn, pro) ->
+                setState { copy(signedIn = signedIn, pro = pro, pending = if (pro.isPro) false else pending) }
+            }
+        }
+        viewModelScope.launch {
+            refreshPro()
+            val product = loadProduct()
+            setState { copy(product = product, productLoaded = true) }
+        }
+    }
+
+    override fun onIntent(intent: ProIntent) {
+        when (intent) {
+            ProIntent.SubscribeClicked -> subscribe()
+            ProIntent.RestoreClicked -> restorePurchases()
+            ProIntent.ManageClicked -> sendEffect(ProUiEffect.Ui.OpenUrl(manageUrl()))
+            ProIntent.SignInClicked -> sendEffect(ProUiEffect.Navigation.ToAuth)
+            ProIntent.BackClicked -> sendEffect(ProUiEffect.Navigation.NavigateBack)
+        }
+    }
+
+    private fun subscribe() {
+        if (uiState.value.purchasing) return
+        viewModelScope.launch {
+            setState { copy(purchasing = true, errorMessage = null) }
+            when (val r = purchase()) {
+                PurchaseResult.Success -> {
+                    setState { copy(purchasing = false, pending = false) }
+                    sendEffect(ProUiEffect.Ui.ShowMessage("أهلاً في Pro! 🎉"))
+                }
+                PurchaseResult.Pending -> setState { copy(purchasing = false, pending = true) }
+                PurchaseResult.Cancelled -> setState { copy(purchasing = false) }
+                is PurchaseResult.Failed -> setState { copy(purchasing = false, errorMessage = message(r.code)) }
+            }
+        }
+    }
+
+    private fun restorePurchases() {
+        if (uiState.value.purchasing) return
+        viewModelScope.launch {
+            setState { copy(purchasing = true, errorMessage = null) }
+            val r = restore()
+            setState { copy(purchasing = false) }
+            sendEffect(
+                ProUiEffect.Ui.ShowMessage(if (r == PurchaseResult.Success) "تمام، Pro شغّال ✅" else "ملقيناش اشتراك على حسابك في المتجر"),
+            )
+        }
+    }
+
+    private fun message(code: String) = when (code) {
+        "sign_in_required" -> "سجّل دخول بحساب الأول"
+        "already_owned" -> "عندك اشتراك بالفعل — جرّب «استعادة المشتريات»"
+        "product_unavailable" -> "الاشتراك مش متاح دلوقتي، جرّب بعد شوية"
+        "unsupported" -> "الشراء على iPhone لسه مش متاح"
+        "verify_failed" -> "الدفع تم لكن لسه مأكدناش — جرّب «اتأكد من الدفع»"
+        else -> "الدفع مانجحش، مفيش فلوس اتخصمت. جرّب تاني"
+    }
+}

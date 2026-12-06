@@ -17,3 +17,4 @@ iosApp/Payload/
 .DS_Store
 .kotlin/
 fastlane/report.xml
+iosApp/Secrets.xcconfig

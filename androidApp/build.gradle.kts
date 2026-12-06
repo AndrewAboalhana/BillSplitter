@@ -7,6 +7,11 @@ val appId = providers.gradleProperty("APP_ID").getOrElse("com.billsplitter.app")
 val verCode = providers.gradleProperty("VERSION_CODE").map(String::toInt).getOrElse(1)
 val verName = providers.gradleProperty("VERSION_NAME").getOrElse("1.0.0")
 
+// Supabase project (public values). Set in ~/.gradle/gradle.properties or as env vars (CI secrets). See supabase/README.md.
+fun backendValue(name: String) = providers.gradleProperty(name).orElse(providers.environmentVariable(name)).getOrElse("")
+val supabaseUrl = backendValue("SUPABASE_URL")
+val supabaseAnonKey = backendValue("SUPABASE_ANON_KEY")
+
 android {
     namespace = "com.billsplitter.app.android"
     compileSdk = 37
@@ -17,7 +22,11 @@ android {
         targetSdk = 37
         versionCode = verCode
         versionName = verName
+        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
     }
+
+    buildFeatures { buildConfig = true }
 
     signingConfigs {
         create("release") {

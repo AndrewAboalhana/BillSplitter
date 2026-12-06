@@ -1,41 +1,56 @@
 package com.billsplitter.app.feature.scan.data.repository
 
-import com.billsplitter.app.feature.scan.data.source.ReceiptScanDataSource
+import com.billsplitter.app.core.backend.BackendException
+import com.billsplitter.app.core.backend.SupabaseClient
+import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.feature.scan.domain.model.ScanException
+import com.billsplitter.app.feature.scan.domain.model.ScanQuota
 import com.billsplitter.app.feature.scan.domain.model.ScanResult
 import com.billsplitter.app.feature.scan.domain.model.ScannedItem
 import com.billsplitter.app.feature.scan.domain.repository.ReceiptScanRepository
-import com.billsplitter.app.feature.settings.domain.model.AiProvider
-import com.billsplitter.app.feature.settings.domain.repository.SettingsRepository
+import com.billsplitter.app.feature.scan.domain.repository.ScanQuotaRepository
 import kotlin.io.encoding.Base64
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
+/**
+ * Scans through the backend (Edge Function `scan-receipt`): the AI key and the daily limit live on the server.
+ * The image is sent once, never stored or logged on the device or the server.
+ */
 class ReceiptScanRepositoryImpl(
-    private val settingsRepository: SettingsRepository,
-    private val gemini: ReceiptScanDataSource,
-    private val openAi: ReceiptScanDataSource,
+    private val client: SupabaseClient,
+    private val quotaRepository: ScanQuotaRepository,
+    private val deviceId: com.billsplitter.app.core.platform.DeviceId,
 ) : ReceiptScanRepository {
 
     override suspend fun scan(jpeg: ByteArray): Result<ScanResult> = try {
-        val settings = settingsRepository.settings.value
-        if (!settings.hasKey) throw ScanException("ضيف الـ API key من الإعدادات الأول")
-        val source = if (settings.provider == AiProvider.Gemini) gemini else openAi
-        val raw = source.extract(Base64.encode(jpeg), settings.activeKey, settings.activeModel)
-        Result.success(parseScanJson(raw))
+        val response = client.callFunction("scan-receipt", buildJsonObject { put("image_base64", Base64.encode(jpeg)); put("device_id", deviceId.value) })
+        val used = response["used"]?.jsonPrimitive?.intOrNull
+        val limit = response["limit"]?.jsonPrimitive?.intOrNull
+        if (used != null && limit != null) quotaRepository.update(ScanQuota(used, limit))
+        Result.success(parseScanJson(response["text"]?.jsonPrimitive?.contentOrNull.orEmpty()))
     } catch (e: CancellationException) {
         throw e
     } catch (e: ScanException) {
         Result.failure(e)
+    } catch (e: BackendException) {
+        if (e.code == "daily_limit_reached") {
+            val limit = e.body?.get("limit")?.jsonPrimitive?.intOrNull ?: 5
+            quotaRepository.update(ScanQuota(used = limit, limit = limit))
+        }
+        Result.failure(ScanException(e.toUserMessage()))
     } catch (e: Exception) {
-        Result.failure(ScanException(e.message ?: "unknown error"))
+        Result.failure(ScanException(e.toUserMessage()))
     }
 }
 

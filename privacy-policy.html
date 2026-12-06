@@ -13,22 +13,49 @@
 </head>
 <body>
   <h1>Privacy Policy — Split</h1>
-  <p><em>Last updated: 2026-12-04. Contact: <a href="mailto:Kotlinaizer@gmail.com">Kotlinaizer@gmail.com</a></em></p>
-  <p><strong>Summary: we don't run servers and we don't collect your data.</strong></p>
+  <p><em>Last updated: 2026-12-05. Contact: <a href="mailto:Kotlinaizer@gmail.com">Kotlinaizer@gmail.com</a></em></p>
+  <p><strong>Summary: you can split a single bill without an account. Scanning receipts and using groups needs an account, and the data below is then stored on our servers. We do not run ads or analytics and we do not sell data.</strong></p>
 
-  <h2>What the app does with your data</h2>
+  <h2>Receipt scanning</h2>
   <ul>
-    <li><strong>Receipt photos:</strong> when you choose to scan a receipt, the photo is compressed on your device and sent <strong>directly</strong> to the AI provider you selected in Settings (Google Gemini or OpenAI), using <strong>your own API key</strong>, only after you give consent. We do not receive, store or see the photo. The provider processes it under its own terms and privacy policy (<a href="https://policies.google.com/privacy">Google</a> · <a href="https://openai.com/policies/privacy-policy">OpenAI</a>).</li>
-    <li><strong>API keys and settings:</strong> stored locally on your device. They are only sent to the provider you selected, to authenticate your request.</li>
-    <li><strong>Bill data</strong> (items, names you type, totals): kept in memory on your device while you use the app; not uploaded anywhere by us.</li>
-    <li><strong>Camera / photos:</strong> used only to capture or pick the receipt image you ask for.</li>
+    <li>When you choose to scan a receipt, the photo is compressed on your device and sent over HTTPS to our server, which forwards it to Google Gemini to read the items, only after you give consent. The server returns the result and <strong>does not store or log the photo</strong>. Google processes it under its own terms (<a href="https://policies.google.com/privacy">Google privacy policy</a>).</li>
+    <li>We keep a per-account counter of how many scans you made each day (limit: 5 per day) to prevent abuse.</li>
+    <li>Manual entry sends no photo anywhere.</li>
+  </ul>
+
+  <h2>Account</h2>
+  <ul>
+    <li>Email address, display name and a password (stored only as a salted hash by our authentication provider, Supabase). Used to sign you in and to show your name to people in your groups.</li>
+  </ul>
+
+  <h2>Groups</h2>
+  <ul>
+    <li>Group names, member names (including people added by name only), expenses (title, amount, who paid, how it was split), settlements and invite codes. This data is visible to the members of that group, and only to them.</li>
+    <li>Invite codes are stored only as a hash and expire. Anyone who has a valid code can join the group, so share it only with people you trust; the group owner can revoke invites.</li>
+    <li>If you leave a group or delete your account, your past expenses stay in the group under your display name (without your account) so everyone's balances remain correct.</li>
+  </ul>
+
+  <h2>Single bills</h2>
+  <p>The items, names and totals of a single (non-group) bill stay in memory on your device and are not uploaded.</p>
+
+  <h2>Camera / photos</h2>
+  <p>Used only to capture or pick the receipt image you ask for.</p>
+
+  <h2>Service providers</h2>
+  <ul>
+    <li>Supabase (database, authentication and server functions hosting).</li>
+    <li>Google (Gemini) for reading receipt photos.</li>
   </ul>
 
   <h2>What we do not do</h2>
-  <p>No accounts, no analytics, no advertising, no tracking, no selling or sharing of data by us.</p>
+  <p>No advertising, no analytics or tracking SDKs, no selling or sharing of your data for marketing.</p>
 
   <h2>Your choices</h2>
-  <p>You can use manual entry without sending any photo. You can delete your API key in Settings or uninstall the app to remove all local data.</p>
+  <ul>
+    <li>Delete your account any time in the app (Account → Delete account). This removes your sign-in and personal profile; see "Groups" for what remains in groups.</li>
+    <li>Withdraw AI consent in the app; the next scan will ask again.</li>
+    <li>To ask about your data, contact us at the email above.</li>
+  </ul>
 
   <h2>Children</h2>
   <p>The app is not directed to children under 13.</p>

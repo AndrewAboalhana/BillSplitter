@@ -1,6 +1,7 @@
 package com.billsplitter.app.feature.scan.data.source
 
-// Identical to the PWA prompt. Do not reword without re-testing on real receipts.
+// Identical to the PWA prompt and now ALSO mirrored server-side in supabase/functions/scan-receipt/index.ts (the one that runs).
+// Not used by the client any more; kept as the reference copy. Do not reword without re-testing on real receipts; change both together.
 internal const val EXTRACT_PROMPT = """You are a receipt OCR assistant. Extract all items from this receipt image.
 Return ONLY valid JSON (no explanation, no markdown, no code blocks):
 {
