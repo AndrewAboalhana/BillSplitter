@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
 import kotlinx.serialization.json.jsonPrimitive
 
 class ScanQuotaRepositoryImpl(private val client: SupabaseClient, private val deviceId: com.billsplitter.app.core.platform.DeviceId) : ScanQuotaRepository {
