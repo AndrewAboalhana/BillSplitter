@@ -12,6 +12,7 @@ sealed interface ReceiptStudioIntent {
     data object ReplayClicked : ReceiptStudioIntent
     data class StampTextChanged(val text: String) : ReceiptStudioIntent
     data object NewThemeClicked : ReceiptStudioIntent
+    data object EditThemeClicked : ReceiptStudioIntent
     data object EditorCancelled : ReceiptStudioIntent
     data class EditorName(val v: String) : ReceiptStudioIntent
     data class EditorPaper(val v: Long) : ReceiptStudioIntent

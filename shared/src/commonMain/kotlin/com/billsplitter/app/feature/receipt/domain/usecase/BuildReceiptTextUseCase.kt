@@ -7,7 +7,7 @@ import com.billsplitter.app.feature.receipt.domain.model.ReceiptTheme
 class BuildReceiptTextUseCase {
     operator fun invoke(data: ReceiptData, theme: ReceiptTheme, caption: String, watermark: Boolean, stampText: String = ""): String = buildString {
         if (theme.emojis.isNotEmpty()) appendLine(theme.emojis.joinToString(" "))
-        appendLine("🧾 قسّم الحساب")
+        appendLine("🧾 Split")
         data.lines.forEach { appendLine("${it.name}: ${it.amount} ${data.currency}") }
         appendLine("— — —")
         appendLine("الإجمالي: ${data.total} ${data.currency}")

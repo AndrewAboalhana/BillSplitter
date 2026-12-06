@@ -60,6 +60,7 @@ class SettingsViewModel(
             is SettingsIntent.InstapayChanged -> setState { copy(instapayText = intent.value.take(80)) }
             SettingsIntent.InstapaySaveClicked -> saveInstapayAddress()
             is SettingsIntent.ThemeSelected -> setTheme(intent.mode)
+            SettingsIntent.MemoriesClicked -> sendEffect(SettingsUiEffect.Navigation.ToMemories)
             SettingsIntent.ProClicked -> sendEffect(SettingsUiEffect.Navigation.ToPro)
             SettingsIntent.BackClicked -> sendEffect(SettingsUiEffect.Navigation.NavigateBack)
         }

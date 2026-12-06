@@ -144,7 +144,7 @@ fun ReceiptCard(
                     }
                 }
             }
-            Text("🧾 قسّم الحساب", style = MaterialTheme.typography.titleMedium.copy(color = ink, fontWeight = FontWeight.Bold).f())
+            Text("🧾 Split", style = MaterialTheme.typography.titleMedium.copy(color = ink, fontWeight = FontWeight.Bold).f())
             Dash(ink)
             data.lines.forEach { l ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

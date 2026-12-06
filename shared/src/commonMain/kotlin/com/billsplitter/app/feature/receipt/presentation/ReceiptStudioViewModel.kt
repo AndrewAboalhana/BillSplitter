@@ -63,6 +63,12 @@ class ReceiptStudioViewModel(
             is ReceiptStudioIntent.StampTextChanged -> setState { copy(style = style.copy(stampText = intent.text.take(30))) }
             ReceiptStudioIntent.NewThemeClicked ->
                 if (!uiState.value.isPro) sendEffect(ReceiptStudioUiEffect.Navigation.ToPro) else setState { copy(editor = ThemeEditor()) }
+            ReceiptStudioIntent.EditThemeClicked -> {
+                // Start from the selected theme's look; saving creates a new custom theme (built-in themes stay untouched).
+                val t = uiState.value.theme
+                if (!uiState.value.isPro) sendEffect(ReceiptStudioUiEffect.Navigation.ToPro)
+                else setState { copy(editor = ThemeEditor(name = (t.nameAr + " (معدّل)").take(20), paper = t.paper, ink = t.ink, accent = t.accent, emojis = t.emojis.joinToString(" "), stamp = t.stamp)) }
+            }
             ReceiptStudioIntent.EditorCancelled -> setState { copy(editor = null) }
             is ReceiptStudioIntent.EditorName -> editor { copy(name = intent.v.take(20)) }
             is ReceiptStudioIntent.EditorPaper -> editor { copy(paper = intent.v) }

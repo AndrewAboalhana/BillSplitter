@@ -163,6 +163,7 @@ private fun ReceiptStudioContent(uiState: ReceiptStudioUiState, snackbar: Snackb
             }
         }
         SoftButton("➕ اعمل ثيم بألوانك" + if (uiState.isPro) "" else " (Pro)", { onIntent(ReceiptStudioIntent.NewThemeClicked) }, Modifier.fillMaxWidth())
+        SoftButton("🎨 عدّل ألوان الثيم ده" + if (uiState.isPro) "" else " (Pro)", { onIntent(ReceiptStudioIntent.EditThemeClicked) }, Modifier.fillMaxWidth())
         if (uiState.theme.custom) com.billsplitter.app.core.ui.DangerButton("امسح الثيم ده", { onIntent(ReceiptStudioIntent.DeleteThemeClicked) }, Modifier.fillMaxWidth())
         uiState.editor?.let { ThemeEditorCard(it, onIntent) }
         StyleRow("الخط", ReceiptFont.entries, uiState.style.font, { it.nameAr }) { onIntent(ReceiptStudioIntent.FontSelected(it)) }

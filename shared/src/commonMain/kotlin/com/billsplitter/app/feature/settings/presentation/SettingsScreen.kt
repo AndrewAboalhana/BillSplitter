@@ -51,6 +51,7 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAuth: () -> Unit,
     onNavigateToPro: () -> Unit,
+    onNavigateToMemories: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -63,6 +64,7 @@ fun SettingsScreen(
             SettingsUiEffect.Navigation.NavigateBack -> onNavigateBack()
             SettingsUiEffect.Navigation.ToAuth -> onNavigateToAuth()
             SettingsUiEffect.Navigation.ToPro -> onNavigateToPro()
+            SettingsUiEffect.Navigation.ToMemories -> onNavigateToMemories()
             is SettingsUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is SettingsUiEffect.Ui.OpenUrl -> runCatching { uriHandler.openUri(effect.url) }
         }
@@ -80,6 +82,7 @@ private fun ProCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit
                 if (uiState.isPro) "جروبات غير محدودة وأسماء محفوظة وفواتير روشة." else "3 فواتير في اليوم وجروب واحد. مع Pro: جروبات غير محدودة وأسماء محفوظة وفواتير روشة.",
                 style = MaterialTheme.typography.bodySmall,
             )
+            GhostButton("🖼 ذكرياتي", { onIntent(SettingsIntent.MemoriesClicked) }, Modifier.fillMaxWidth())
             if (uiState.isPro) GhostButton("إدارة الاشتراك", { onIntent(SettingsIntent.ProClicked) }, Modifier.fillMaxWidth())
             else GoldButton("جرّب Pro", { onIntent(SettingsIntent.ProClicked) }, Modifier.fillMaxWidth())
         }
