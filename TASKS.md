@@ -144,3 +144,7 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [ ] One-group-per-user limit (pro plan later) — waiting for answer (member vs owner, server-side)
 - [ ] Language option (AR/EN): needs all strings moved to resources — not started.
 - Not verified here (no local Gradle/device): compile, UI layout, Switch colors, RTL arrow direction. CI + a real device must confirm.
+
+## Phase 14 — shareable receipt (design only, Figma)
+- [x] Figma (Screens AR): themed share-receipt R1 Default `59:1514`/`59:1571`, R2 Christmas `59:1642`/`59:1699`, R3 Ramadan `59:1770`/`59:1827` (closed → open, Smart Animate bouncy), R4 Customize sheet `59:1898` (themes, stickers, caption, "who pays next" roulette). Prototype: "افتح الفاتورة" → open, "خصّص" → sheet, "تطبيق" → Christmas.
+- [ ] Not implemented in code. Animation specs: stamp scale-in, floating emoji drift, tear-edge reveal. EN mirror pending.
