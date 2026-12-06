@@ -20,6 +20,8 @@ fun Throwable.toUserMessage(): String {
         "invalid_invite" -> "كود الدعوة غلط أو منتهي"
         "too_many_attempts" -> "محاولات كتير غلط — استنى 10 دقايق وجرّب تاني"
         "member_limit" -> "الجروب وصل للحد الأقصى من الأعضاء"
+        "group_read_only" -> "الجروب ده للقراءة بس — جدّد Pro علشان تعدّل فيه"
+        "pro_required" -> "الميزة دي في Pro"
         "group_limit" -> "الخطة المجانية جروب واحد بس (تعمله أو تدخله). اخرج من جروبك الحالي الأول."
         "invalid_name" -> "الاسم مش مقبول — من 1 لـ 60 حرف"
         "invalid_title" -> "اكتب عنوان للمصروف"

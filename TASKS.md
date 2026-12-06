@@ -154,3 +154,8 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 ## Phase 15 — one group per user (free plan)
 - [x] Migration `20261206160000_one_group_limit.sql`: `max_groups_per_user()` (=1, single place), `create_group` raises `group_limit`, `join_group` returns `{ok:false,error:group_limit}`; counts created OR joined; leaving frees the slot. Test `rpc_test_one_group.sql` + CI steps. Client message in `UserMessages.kt`.
 - [ ] Not verified: needs `supabase db push`; existing users with >1 group keep them (limit applies to new create/join only). Pro will raise the limit (feat/pro). No new screen (error text only).
+
+## Phase 16 — Pro, step 1 (server) — branch feat/pro
+- [x] `20261206170000_pro_entitlements.sql`: `entitlements` (service-role only), `is_pro()`, `my_entitlement()`, `max_groups_for()`, read-only groups after lapse (triggers raise `group_read_only`; oldest group stays writable), `saved_people` (+`list_saved_people` hides names when not Pro, rows kept), `save_person`/`delete_saved_person` (`pro_required`), fixed `leave_group` for last member with expenses. Test `rpc_test_pro.sql`, run locally on Postgres 16 + CI.
+- [ ] Next: Figma first (locked/blurred saved people, read-only group state), then verify-purchase Edge Function (Google Play Developer API + RTDN), then client Billing.
+- Not verified: Play API/RTDN not built; nothing deployed.

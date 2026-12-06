@@ -3,11 +3,11 @@ create or replace function pg_temp.as_user(u uuid) returns void language plpgsql
 begin perform set_config('request.jwt.claim.sub', u::text, false); end $$;
 
 insert into auth.users (id, email, raw_user_meta_data) values
- ('00000000-0000-0000-0000-0000000000b1','h@x.com','{"display_name":"Hana"}'),
- ('00000000-0000-0000-0000-0000000000b2','i@x.com','{"display_name":"Ismail"}');
+ ('00000000-0000-0000-0000-00000000aa01','h@x.com','{"display_name":"Hana"}'),
+ ('00000000-0000-0000-0000-00000000aa02','i@x.com','{"display_name":"Ismail"}');
 
 do $$
-declare h uuid := '00000000-0000-0000-0000-0000000000b1'; i uuid := '00000000-0000-0000-0000-0000000000b2';
+declare h uuid := '00000000-0000-0000-0000-00000000aa01'; i uuid := '00000000-0000-0000-0000-00000000aa02';
   g1 uuid; g2 uuid; code text; r jsonb;
 begin
   perform pg_temp.as_user(h);
