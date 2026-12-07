@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.scan.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.core.ui.toDoubleOrZero
@@ -72,7 +73,7 @@ class ScanViewModel(
                 val value = intent.valueText.toDoubleOrZero().coerceAtLeast(0.0)
                 updateAdjustment(intent.kind, on = value > 0.0, value = value, percent = intent.percent)
                 setState { copy(editing = null) }
-                if (value <= 0.0) sendEffect(ScanUiEffect.Ui.ShowMessage("القيمة 0 — ${adjustmentTitle(intent.kind)} مقفولة. اكتب قيمة أكبر من صفر علشان تتفعّل"))
+                if (value <= 0.0) sendEffect(ScanUiEffect.Ui.ShowMessage(tr("القيمة 0 — ${adjustmentTitle(intent.kind)} مقفولة. اكتب قيمة أكبر من صفر علشان تتفعّل", "Value is 0 — ${adjustmentTitle(intent.kind)} stays off. Enter a value above zero to turn it on")))
             }
             ScanIntent.ConsentAccepted -> {
                 acceptAiConsent()
@@ -113,7 +114,7 @@ class ScanViewModel(
             setState { copy(isLoading = false) }
             val fresh = observeQuota().value
             if (fresh?.exhausted == true) setState {
-                copy(errorMessage = "خلّصت الـ ${fresh.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي")
+                copy(errorMessage = tr("خلّصت الـ ${fresh.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي", "You've used today's ${fresh.limit} scans — they reset at midnight (Cairo time). You can enter items manually"))
             } else requestPicker(source)
         }
     }
@@ -135,17 +136,17 @@ class ScanViewModel(
     private fun toggleAdjustment(kind: com.billsplitter.app.feature.bill.domain.model.AdjustmentKind, on: Boolean) {
         if (on && uiState.value.bill.valueOf(kind) <= 0.0) {
             setState { copy(editing = kind) }
-            sendEffect(ScanUiEffect.Ui.ShowMessage("اكتب قيمة ${adjustmentTitle(kind)} الأول — هتتفعّل أول ما تحفظ"))
+            sendEffect(ScanUiEffect.Ui.ShowMessage(tr("اكتب قيمة ${adjustmentTitle(kind)} الأول — هتتفعّل أول ما تحفظ", "Enter a value for ${adjustmentTitle(kind)} first — it turns on once you save")))
         } else updateAdjustment(kind, on = on)
     }
 
     private fun adjustmentTitle(kind: com.billsplitter.app.feature.bill.domain.model.AdjustmentKind) = when (kind) {
-        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Tax -> "الضريبة"
-        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Service -> "الخدمة"
-        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Discount -> "الخصم"
-        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Delivery -> "التوصيل"
-        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Tip -> "البقشيش"
-        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Deposit -> "العربون"
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Tax -> tr("الضريبة", "VAT")
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Service -> tr("الخدمة", "Service")
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Discount -> tr("الخصم", "Discount")
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Delivery -> tr("التوصيل", "Delivery")
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Tip -> tr("البقشيش", "Tip")
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Deposit -> tr("العربون", "Deposit")
     }
 
     private fun scan(bytes: ByteArray) {
@@ -160,9 +161,9 @@ class ScanViewModel(
                         ScanUiEffect.Ui.ShowMessage(
                             if (result.items.isNotEmpty()) {
                                 val found = result.toDetected().foundNames
-                                "✅ استخرج ${result.items.size} أصناف" + if (found.isEmpty()) "!" else " + اكتشف: ${found.joinToString(" و")} — تقدر تعدّلهم"
+                                tr("✅ استخرج ${result.items.size} أصناف", "✅ Found ${result.items.size} items") + if (found.isEmpty()) "!" else tr(" + اكتشف: ${found.joinToString(" و")} — تقدر تعدّلهم", " + detected: ${found.joinToString(" and ")} — you can edit them")
                             }
-                            else "⚠️ ما لقيتش أصناف — أضف يدوياً"
+                            else tr("⚠️ ما لقيتش أصناف — أضف يدوياً", "⚠️ No items found — add them manually")
                         )
                     )
                     if (result.items.isEmpty()) enableManualEntry()
@@ -176,8 +177,8 @@ class ScanViewModel(
     private fun add(name: String, priceText: String) {
         val price = priceText.toDoubleOrZero()
         when {
-            name.isBlank() -> sendEffect(ScanUiEffect.Ui.ShowMessage("اكتب اسم الصنف"))
-            priceText.isBlank() || price < 0 -> sendEffect(ScanUiEffect.Ui.ShowMessage("أدخل سعر صحيح"))
+            name.isBlank() -> sendEffect(ScanUiEffect.Ui.ShowMessage(tr("اكتب اسم الصنف", "Enter the item name")))
+            priceText.isBlank() || price < 0 -> sendEffect(ScanUiEffect.Ui.ShowMessage(tr("أدخل سعر صحيح", "Enter a valid price")))
             else -> addItem(name, price)
         }
     }
@@ -185,6 +186,6 @@ class ScanViewModel(
     private fun next() {
         val valid = uiState.value.items.any { it.price > 0 }
         if (valid) sendEffect(ScanUiEffect.Navigation.ToPeople)
-        else sendEffect(ScanUiEffect.Ui.ShowMessage("أضف صنف واحد على الأقل وسعره"))
+        else sendEffect(ScanUiEffect.Ui.ShowMessage(tr("أضف صنف واحد على الأقل وسعره", "Add at least one item with its price")))
     }
 }

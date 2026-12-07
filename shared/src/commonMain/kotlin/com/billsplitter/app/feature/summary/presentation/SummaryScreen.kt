@@ -1,5 +1,6 @@
 ﻿package com.billsplitter.app.feature.summary.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -73,53 +74,53 @@ fun SummaryScreen(
 private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState, onIntent: (SummaryIntent) -> Unit) {
     val cur = currencyLabel(uiState.currency)
     val caption = buildString {
-        if (uiState.serviceRate > 0) append("شامل الخدمة ${uiState.serviceRate.toInputText()}%")
-        if (uiState.vatRate > 0) append(if (isEmpty()) "شامل " else " و").append("الضريبة ${uiState.vatRate.toInputText()}%")
+        if (uiState.serviceRate > 0) append(tr("شامل الخدمة ${uiState.serviceRate.toInputText()}%", "Incl. service ${uiState.serviceRate.toInputText()}%"))
+        if (uiState.vatRate > 0) append(if (isEmpty()) tr("شامل ", "Incl. ") else tr(" و", " and ")).append(tr("الضريبة ${uiState.vatRate.toInputText()}%", "VAT ${uiState.vatRate.toInputText()}%"))
     }.ifEmpty { null }
     StepScaffold(
         snackbar = snackbar,
-        title = "الملخص",
+        title = tr("الملخص", "Summary"),
         onBack = { onIntent(SummaryIntent.BackClicked) },
-        bottomLabel = "تم",
+        bottomLabel = tr("تم", "Done"),
         onBottomClick = { onIntent(SummaryIntent.NewBillClicked) },
     ) {
-        TotalCard("إجمالي الحساب", "${uiState.totals.total.format2()} $cur", caption)
+        TotalCard(tr("إجمالي الحساب", "Bill total"), "${uiState.totals.total.format2()} $cur", caption)
         val rows = buildList {
-            add("المجموع الفرعي" to uiState.totals.net.format2())
-            if (uiState.totals.discount > 0) add("الخصم" to "-${uiState.totals.discount.format2()}")
-            if (uiState.serviceRate > 0) add("الخدمة ${uiState.serviceRate.toInputText()}%" to uiState.totals.service.format2())
-            if (uiState.vatRate > 0) add("الضريبة ${uiState.vatRate.toInputText()}%" to uiState.totals.vat.format2())
-            if (uiState.totals.delivery > 0) add("التوصيل" to uiState.totals.delivery.format2())
-            if (uiState.totals.tip > 0) add("البقشيش" to uiState.totals.tip.format2())
-            if (uiState.totals.deposit > 0) add("العربون" to "-${uiState.totals.deposit.format2()}")
+            add(tr("المجموع الفرعي", "Subtotal") to uiState.totals.net.format2())
+            if (uiState.totals.discount > 0) add(tr("الخصم", "Discount") to "-${uiState.totals.discount.format2()}")
+            if (uiState.serviceRate > 0) add(tr("الخدمة ${uiState.serviceRate.toInputText()}%", "Service ${uiState.serviceRate.toInputText()}%") to uiState.totals.service.format2())
+            if (uiState.vatRate > 0) add(tr("الضريبة ${uiState.vatRate.toInputText()}%", "VAT ${uiState.vatRate.toInputText()}%") to uiState.totals.vat.format2())
+            if (uiState.totals.delivery > 0) add(tr("التوصيل", "Delivery") to uiState.totals.delivery.format2())
+            if (uiState.totals.tip > 0) add(tr("البقشيش", "Tip") to uiState.totals.tip.format2())
+            if (uiState.totals.deposit > 0) add(tr("العربون", "Deposit") to "-${uiState.totals.deposit.format2()}")
         }
-        BreakdownCard(rows, "الإجمالي", uiState.totals.total.format2())
+        BreakdownCard(rows, tr("الإجمالي", "Total"), uiState.totals.total.format2())
         if (uiState.unassignedCount > 0) {
-            Banner(BannerKind.Warning, "في ${uiState.unassignedCount} أصناف مش متوزّعة. ارجع وراجع التوزيع.")
+            Banner(BannerKind.Warning, tr("في ${uiState.unassignedCount} أصناف مش متوزّعة. ارجع وراجع التوزيع.", "${uiState.unassignedCount} items aren't assigned. Go back and check the split."))
         }
         if (uiState.shares.isEmpty()) {
-            EmptyState(AppIcon.Users, "مفيش أشخاص", "ضيف أشخاص ووزّع الأصناف.")
+            EmptyState(AppIcon.Users, tr("مفيش أشخاص", "No people"), tr("ضيف أشخاص ووزّع الأصناف.", "Add people and assign the items."))
         } else {
-            Text("حساب كل واحد", style = MaterialTheme.typography.titleMedium)
+            Text(tr("حساب كل واحد", "Each person's share"), style = MaterialTheme.typography.titleMedium)
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 uiState.shares.forEach { share ->
                     val expanded = share.person.id in uiState.expandedIds
                     PersonRow(
                         avatar = share.person.emoji, colorIndex = share.person.colorIndex, name = share.person.name,
-                        caption = "${share.lines.size} أصناف", trailing = "${share.total.format2()} $cur",
+                        caption = tr("${share.lines.size} أصناف", "${share.lines.size} items"), trailing = "${share.total.format2()} $cur",
                         onClick = { onIntent(SummaryIntent.ToggleExpanded(share.person.id)) },
                     )
                     if (expanded) {
                         val personRows = buildList {
                             share.lines.forEach { l -> add((l.name + if (l.splitCount > 1) " ÷${l.splitCount}" else "") to l.share.format2()) }
-                            if (share.discount > 0) add("الخصم" to "-${share.discount.format2()}")
-                            if (uiState.serviceRate > 0) add("الخدمة ${uiState.serviceRate.toInputText()}%" to share.service.format2())
-                            if (uiState.vatRate > 0) add("الضريبة ${uiState.vatRate.toInputText()}%" to share.vat.format2())
-                            if (share.delivery > 0) add("التوصيل" to share.delivery.format2())
-                            if (share.tip > 0) add("البقشيش" to share.tip.format2())
-                            if (share.deposit > 0) add("العربون" to "-${share.deposit.format2()}")
+                            if (share.discount > 0) add(tr("الخصم", "Discount") to "-${share.discount.format2()}")
+                            if (uiState.serviceRate > 0) add(tr("الخدمة ${uiState.serviceRate.toInputText()}%", "Service ${uiState.serviceRate.toInputText()}%") to share.service.format2())
+                            if (uiState.vatRate > 0) add(tr("الضريبة ${uiState.vatRate.toInputText()}%", "VAT ${uiState.vatRate.toInputText()}%") to share.vat.format2())
+                            if (share.delivery > 0) add(tr("التوصيل", "Delivery") to share.delivery.format2())
+                            if (share.tip > 0) add(tr("البقشيش", "Tip") to share.tip.format2())
+                            if (share.deposit > 0) add(tr("العربون", "Deposit") to "-${share.deposit.format2()}")
                         }
-                        BreakdownCard(personRows, "الإجمالي", share.total.format2())
+                        BreakdownCard(personRows, tr("الإجمالي", "Total"), share.total.format2())
                     }
                 }
             }
@@ -127,17 +128,17 @@ private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState,
     }
 }
 
-private val ahmed = Person("p0", "أحمد", "😊", 0)
+private val ahmed = Person("p0", tr("أحمد", "Ahmed"), "😊", 0)
 private val previewState = SummaryUiState(
     shares = listOf(
-        PersonShare(ahmed, listOf(ShareLine("برجر كلاسيك", 92.5, 2), ShareLine("بيتزا مارجريتا", 160.0, 1)), 252.5, 30.3, 35.3, 318.1),
-        PersonShare(Person("p1", "سارة", "😎", 1), listOf(ShareLine("برجر كلاسيك", 92.5, 2)), 92.5, 11.1, 14.5, 118.1),
-        PersonShare(Person("p2", "كريم", "🤩", 2), listOf(ShareLine("عصير برتقال", 45.0, 1)), 45.0, 5.4, 7.0, 57.4),
+        PersonShare(ahmed, listOf(ShareLine(tr("برجر كلاسيك", "Classic burger"), 92.5, 2), ShareLine(tr("بيتزا مارجريتا", "Margherita pizza"), 160.0, 1)), 252.5, 30.3, 35.3, 318.1),
+        PersonShare(Person("p1", tr("سارة", "Sara"), "😎", 1), listOf(ShareLine(tr("برجر كلاسيك", "Classic burger"), 92.5, 2)), 92.5, 11.1, 14.5, 118.1),
+        PersonShare(Person("p2", tr("كريم", "Karim"), "🤩", 2), listOf(ShareLine(tr("عصير برتقال", "Orange juice"), 45.0, 1)), 45.0, 5.4, 7.0, 57.4),
     ),
     totals = BillTotals(385.0, 46.8, 60.4, 491.6),
     serviceRate = 12.0,
     vatRate = 14.0,
-    currency = "ج.م",
+    currency = tr("ج.م", "EGP"),
     expandedIds = setOf("p0"),
 )
 

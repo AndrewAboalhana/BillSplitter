@@ -1,5 +1,6 @@
 ﻿package com.billsplitter.app.feature.people.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -63,19 +64,19 @@ fun PeopleScreen(
 private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, onIntent: (PeopleIntent) -> Unit) {
     StepScaffold(
         snackbar = snackbar,
-        title = "الأشخاص",
+        title = tr("الأشخاص", "People"),
         onBack = { onIntent(PeopleIntent.BackClicked) },
-        bottomLabel = "التالي",
+        bottomLabel = tr("التالي", "Next"),
         onBottomClick = { onIntent(PeopleIntent.NextClicked) },
     ) {
-        LabeledField("اسم الشخص") {
-            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, "اكتب هنا", Modifier.fillMaxWidth())
+        LabeledField(tr("اسم الشخص", "Person's name")) {
+            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, tr("اكتب هنا", "Type here"), Modifier.fillMaxWidth())
         }
-        GoldButton("إضافة", { onIntent(PeopleIntent.AddClicked) }, Modifier.fillMaxWidth())
+        GoldButton(tr("إضافة", "Add"), { onIntent(PeopleIntent.AddClicked) }, Modifier.fillMaxWidth())
         if (uiState.people.isEmpty()) {
-            EmptyState(AppIcon.Users, "مفيش أشخاص لسه", "ضيف اسمك وأسماء صحابك.")
+            EmptyState(AppIcon.Users, tr("مفيش أشخاص لسه", "No people yet"), tr("ضيف اسمك وأسماء صحابك.", "Add your name and your friends' names."))
         } else {
-            Text("صحابك في الفاتورة", style = MaterialTheme.typography.titleMedium)
+            Text(tr("صحابك في الفاتورة", "Your friends on the bill"), style = MaterialTheme.typography.titleMedium)
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 uiState.people.forEach { p ->
                     PersonRow(
@@ -93,7 +94,7 @@ private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, o
 private fun PeoplePreview() {
     AppTheme {
         PeopleContent(
-            PeopleUiState(people = listOf(Person("p1", "أحمد", "😊", 0), Person("p2", "سارة", "😎", 1), Person("p3", "كريم", "🤩", 2))),
+            PeopleUiState(people = listOf(Person("p1", tr("أحمد", "Ahmed"), "😊", 0), Person("p2", tr("سارة", "Sara"), "😎", 1), Person("p3", tr("كريم", "Karim"), "🤩", 2))),
             remember { SnackbarHostState() },
         ) {}
     }

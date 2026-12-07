@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.onboarding.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,16 +59,16 @@ private fun OnboardingContent(onIntent: (OnboardingIntent) -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 AppLogo(96.dp)
-                Text("قسّم الحساب من غير وجع دماغ", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                Text("صوّر الفاتورة، وزّع الأصناف، وكل واحد يعرف حسابه.", style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.Text2, fontSize = 17.sp, lineHeight = 28.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                Text("إزاي بتشتغل؟", style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                FeatureRow(AppIcon.Camera, "صوّر الفاتورة", "بنقرأ الأصناف والأسعار لوحدنا")
-                FeatureRow(AppIcon.Users, "ضيف صحابك", "وكل واحد يختار اللي أكله")
-                FeatureRow(AppIcon.Receipt, "شوف حساب كل واحد", "شامل الخدمة والضريبة")
+                Text(tr("قسّم الحساب من غير وجع دماغ", "Split the bill, no headaches"), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                Text(tr("صوّر الفاتورة، وزّع الأصناف، وكل واحد يعرف حسابه.", "Snap the receipt, assign the items, and everyone knows their share."), style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.Text2, fontSize = 17.sp, lineHeight = 28.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                Text(tr("إزاي بتشتغل؟", "How does it work?"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+                FeatureRow(AppIcon.Camera, tr("صوّر الفاتورة", "Snap the receipt"), tr("بنقرأ الأصناف والأسعار لوحدنا", "We read the items and prices for you"))
+                FeatureRow(AppIcon.Users, tr("ضيف صحابك", "Add your friends"), tr("وكل واحد يختار اللي أكله", "and everyone picks what they ate"))
+                FeatureRow(AppIcon.Receipt, tr("شوف حساب كل واحد", "See each person's share"), tr("شامل الخدمة والضريبة", "Including service and VAT"))
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 16.dp, top = 8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                GoldButton("ابدأ", { onIntent(OnboardingIntent.StartClicked) }, Modifier.fillMaxWidth())
-                GhostButton("عندي حساب", { onIntent(OnboardingIntent.SignInClicked) }, Modifier.fillMaxWidth())
+                GoldButton(tr("ابدأ", "Start"), { onIntent(OnboardingIntent.StartClicked) }, Modifier.fillMaxWidth())
+                GhostButton(tr("عندي حساب", "I have an account"), { onIntent(OnboardingIntent.SignInClicked) }, Modifier.fillMaxWidth())
             }
         }
     }

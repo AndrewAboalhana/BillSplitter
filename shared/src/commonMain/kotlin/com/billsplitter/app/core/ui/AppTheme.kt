@@ -74,8 +74,8 @@ fun AppTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit
             error = AppColors.Red, outline = AppColors.Border2,
         )
     }
-    // The app is Arabic-first: force RTL regardless of device locale.
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+    // Direction follows the in-app language (not the device locale): Arabic = RTL, English = LTR.
+    CompositionLocalProvider(LocalLayoutDirection provides if (com.billsplitter.app.core.i18n.I18n.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         MaterialTheme(colorScheme = colors, typography = typography) {
             Box(Modifier.fillMaxSize().background(AppColors.Bg)) { content() }
         }

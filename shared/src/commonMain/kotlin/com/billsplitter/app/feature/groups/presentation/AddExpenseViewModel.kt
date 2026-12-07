@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.groups.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel
@@ -60,13 +61,13 @@ class AddExpenseViewModel(
         if (split != null) {
             scanSession.itemSplit.value = null
             if (split.splits.isEmpty()) {
-                setState { copy(formError = "مفيش صنف اتوزّع على حد — وزّع الأصناف على الأشخاص") }
+                setState { copy(formError = tr("مفيش صنف اتوزّع على حد — وزّع الأصناف على الأشخاص", "No item is assigned to anyone — assign the items to people")) }
                 return
             }
             val c = split.totalCents
             setState {
                 copy(
-                    amountText = "${c / 100}.${(c % 100).toString().padStart(2, '0')}", title = title.ifBlank { "فاتورة" },
+                    amountText = "${c / 100}.${(c % 100).toString().padStart(2, '0')}", title = title.ifBlank { tr("فاتورة", "Receipt") },
                     itemSplits = split.splits, participantIds = split.splits.keys, formError = null,
                 )
             }
@@ -74,7 +75,7 @@ class AddExpenseViewModel(
         }
         val amount = scanSession.scannedAmount.value ?: return
         scanSession.scannedAmount.value = null
-        setState { copy(amountText = amount, title = title.ifBlank { "فاتورة" }, formError = null) }
+        setState { copy(amountText = amount, title = title.ifBlank { tr("فاتورة", "Receipt") }, formError = null) }
     }
 
     private fun load() {

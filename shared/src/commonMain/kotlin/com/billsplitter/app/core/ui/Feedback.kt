@@ -1,5 +1,6 @@
 package com.billsplitter.app.core.ui
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -46,7 +47,7 @@ fun InlineSuccess(text: String, modifier: Modifier = Modifier) {
 
 /** Centered spinner block for list screens. */
 @Composable
-fun LoadingBlock(label: String = "جاري التحميل...", modifier: Modifier = Modifier) {
+fun LoadingBlock(label: String = tr("جاري التحميل...", "Loading..."), modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().padding(vertical = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,7 +100,7 @@ fun ConfirmDialog(
             Text(title, style = MaterialTheme.typography.titleLarge)
             Text(message, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SoftButton("إلغاء", onDismiss, Modifier.weight(1f))
+                SoftButton(tr("إلغاء", "Cancel"), onDismiss, Modifier.weight(1f))
                 if (danger) DangerButton(confirmLabel, onConfirm, Modifier.weight(1f)) else GoldButton(confirmLabel, onConfirm, Modifier.weight(1f))
             }
         }
@@ -119,7 +120,7 @@ fun ChoiceDialog(title: String, options: List<Pair<String, () -> Unit>>, onDismi
                 if (dangerLast && i == options.lastIndex) DangerButton(label, action, Modifier.fillMaxWidth())
                 else SoftButton(label, action, Modifier.fillMaxWidth())
             }
-            GhostButton("إلغاء", onDismiss, Modifier.fillMaxWidth())
+            GhostButton(tr("إلغاء", "Cancel"), onDismiss, Modifier.fillMaxWidth())
         }
     }
 }

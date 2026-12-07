@@ -1,5 +1,6 @@
 package com.billsplitter.app.core.backend
 
+import com.billsplitter.app.core.i18n.tr
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.request
@@ -60,7 +61,7 @@ class SupabaseClient(
     suspend fun signInAnonymously(): AuthSession {
         val (status, text) = send(HttpMethod.Post, "${base()}/auth/v1/signup", buildJsonObject { }, token = null)
         if (status !in 200..299) throw errorFrom(status, text)
-        return toSession(parseObject(text), fallbackName = "ضيف")
+        return toSession(parseObject(text), fallbackName = tr("ضيف", "Guest"))
     }
 
     fun signOutLocal() = sessions.clear()

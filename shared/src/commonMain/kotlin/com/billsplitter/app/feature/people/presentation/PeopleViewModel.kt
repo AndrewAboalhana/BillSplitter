@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.people.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.feature.bill.domain.usecase.AddPersonUseCase
@@ -23,7 +24,7 @@ class PeopleViewModel(
             PeopleIntent.AddClicked -> add()
             is PeopleIntent.RemoveClicked -> removePerson(intent.id)
             PeopleIntent.NextClicked ->
-                if (uiState.value.people.isEmpty()) sendEffect(PeopleUiEffect.Ui.ShowMessage("أضف شخص واحد على الأقل"))
+                if (uiState.value.people.isEmpty()) sendEffect(PeopleUiEffect.Ui.ShowMessage(tr("أضف شخص واحد على الأقل", "Add at least one person")))
                 else sendEffect(PeopleUiEffect.Navigation.ToAssign)
             PeopleIntent.BackClicked -> sendEffect(PeopleUiEffect.Navigation.NavigateBack)
         }
@@ -33,6 +34,6 @@ class PeopleViewModel(
         val name = uiState.value.nameInput
         if (name.isBlank()) return
         if (addPerson(name)) setState { copy(nameInput = "") }
-        else sendEffect(PeopleUiEffect.Ui.ShowMessage("الاسم ده موجود بالفعل"))
+        else sendEffect(PeopleUiEffect.Ui.ShowMessage(tr("الاسم ده موجود بالفعل", "This name already exists")))
     }
 }

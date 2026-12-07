@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.groups.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -93,7 +94,7 @@ fun GroupDetailScreen(
     GroupDetailContent(uiState, snackbar, viewModel::onIntent)
 }
 
-private fun money(cents: Long, currency: String) = "${cents.formatCents()} ${if (currency == "EGP") "ج.م" else currency}"
+private fun money(cents: Long, currency: String) = "${cents.formatCents()} ${if (currency == "EGP") tr("ج.م", "EGP") else currency}"
 
 @Composable
 private fun SectionLabel(text: String) {
@@ -105,8 +106,8 @@ private fun SectionLabel(text: String) {
 private fun DueDateRow(d: GroupDetail, onIntent: (GroupDetailIntent) -> Unit) {
     val now = nowMs()
     PersonRow(
-        avatar = "📅", colorIndex = 0, name = "موعد التسوية",
-        caption = d.dueDate?.let { dueCaption(it, now) } ?: if (d.iAmOwner) "اضغط عشان تحدد موعد" else "صاحب الجروب لسه ماحددش موعد",
+        avatar = "📅", colorIndex = 0, name = tr("موعد التسوية", "Settlement date"),
+        caption = d.dueDate?.let { dueCaption(it, now) } ?: if (d.iAmOwner) tr("اضغط عشان تحدد موعد", "Tap to set a date") else tr("صاحب الجروب لسه ماحددش موعد", "The group owner hasn't set a date yet"),
         trailing = null,
         onClick = if (d.iAmOwner) ({ onIntent(GroupDetailIntent.DueDateClicked) }) else null,
     )
@@ -126,119 +127,119 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
 
     when {
         invite -> StepScaffold(
-            snackbar = snackbar, title = "دعوة أعضاء",
-            subtitle = if (uiState.inviteForName != null) "الكود ده مخصوص لـ ${uiState.inviteForName}" else "شارك اللينك أو الكود مع صحابك",
-            bottomLabel = "شارك اللينك", onBottomClick = { onIntent(GroupDetailIntent.ShareInviteClicked) },
-            secondaryLabel = "تمام", onBack = { onIntent(GroupDetailIntent.CloseInviteClicked) },
+            snackbar = snackbar, title = tr("دعوة أعضاء", "Invite members"),
+            subtitle = if (uiState.inviteForName != null) tr("الكود ده مخصوص لـ ${uiState.inviteForName}", "This code is reserved for ${uiState.inviteForName}") else tr("شارك اللينك أو الكود مع صحابك", "Share the link or the code with your friends"),
+            bottomLabel = tr("شارك اللينك", "Share link"), onBottomClick = { onIntent(GroupDetailIntent.ShareInviteClicked) },
+            secondaryLabel = tr("تمام", "OK"), onBack = { onIntent(GroupDetailIntent.CloseInviteClicked) },
             topBack = { onIntent(GroupDetailIntent.CloseInviteClicked) },
         ) {
-            LabeledField("كود الجروب") { AppField(InviteLinks.display(uiState.inviteCode.orEmpty()), {}, "", Modifier.fillMaxWidth(), readOnly = true) }
-            FeatureRow(AppIcon.Users, "شارك اللينك", "بيفتح التطبيق مباشرة", tint = AppColors.Sky)
-            FeatureRow(AppIcon.Check, "اتزامن تلقائي", "كل واحد يشوف حسابه فورًا")
+            LabeledField(tr("كود الجروب", "Group code")) { AppField(InviteLinks.display(uiState.inviteCode.orEmpty()), {}, "", Modifier.fillMaxWidth(), readOnly = true) }
+            FeatureRow(AppIcon.Users, tr("شارك اللينك", "Share link"), tr("بيفتح التطبيق مباشرة", "Opens the app directly"), tint = AppColors.Sky)
+            FeatureRow(AppIcon.Check, tr("اتزامن تلقائي", "Syncs automatically"), tr("كل واحد يشوف حسابه فورًا", "Everyone sees their balance instantly"))
             Text(
-                if (uiState.inviteForName != null) "الكود بيشتغل مرة واحدة، وبيربط صاحبه بالاسم ده وبكل مصاريفه."
-                else "صالح 7 أيام ولحد 20 شخص. ابعته للناس اللي تثق فيهم.",
+                if (uiState.inviteForName != null) tr("الكود بيشتغل مرة واحدة، وبيربط صاحبه بالاسم ده وبكل مصاريفه.", "The code works once and links its owner to this name and all their expenses.")
+                else tr("صالح 7 أيام ولحد 20 شخص. ابعته للناس اللي تثق فيهم.", "Valid for 7 days and up to 20 people. Send it only to people you trust."),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
         settle -> StepScaffold(
-            snackbar = snackbar, title = "تسوية الحسابات", subtitle = "مين يدفع لمين",
-            bottomLabel = if (d?.iAmOwner == true) "سجّلت إني دفعت" else null, bottomEnabled = myTransfer != null && !uiState.isBusy,
+            snackbar = snackbar, title = tr("تسوية الحسابات", "Settle up"), subtitle = tr("مين يدفع لمين", "Who pays whom"),
+            bottomLabel = if (d?.iAmOwner == true) tr("سجّلت إني دفعت", "I paid") else null, bottomEnabled = myTransfer != null && !uiState.isBusy,
             onBottomClick = { myTransfer?.let { onIntent(GroupDetailIntent.SettleClicked(it)) } },
-            secondaryLabel = if (owedName != null) "ذكّر $owedName" else "رجوع",
+            secondaryLabel = if (owedName != null) tr("ذكّر $owedName", "Remind $owedName") else tr("رجوع", "Back"),
             onBack = if (owedToMe != null) ({ onIntent(GroupDetailIntent.ReminderClicked(owedToMe)) }) else null,
             topBack = { onIntent(GroupDetailIntent.SettleClosed) },
         ) {
             val total = uiState.transfers.sumOf { it.amountCents }
-            TotalCard("إجمالي المتبقي", money(total, d!!.currency), "بين ${d.members.size} أعضاء")
+            TotalCard(tr("إجمالي المتبقي", "Total remaining"), money(total, d!!.currency), tr("بين ${d.members.size} أعضاء", "Among ${d.members.size} members"))
             if (uiState.actionError != null) Banner(BannerKind.Error, uiState.actionError)
             DueDateRow(d, onIntent)
             val overdue = d.dueDate?.let { (daysUntil(it, nowMs()) ?: 0) < 0 } == true
-            if (overdue && uiState.transfers.isNotEmpty()) Banner(BannerKind.Warning, "عدّى موعد التسوية. ادفعوا اللي عليكم وسجّلوه هنا.")
-            SectionLabel("المطلوب")
+            if (overdue && uiState.transfers.isNotEmpty()) Banner(BannerKind.Warning, tr("عدّى موعد التسوية. ادفعوا اللي عليكم وسجّلوه هنا.", "The settlement date has passed. Pay what you owe and record it here."))
+            SectionLabel(tr("المطلوب", "Owed"))
             if (uiState.transfers.isEmpty()) {
-                Banner(BannerKind.Info, "كله متسوّي، محدش عليه حاجة لحد.")
+                Banner(BannerKind.Info, tr("كله متسوّي، محدش عليه حاجة لحد.", "All settled, nobody owes anything."))
             } else {
                 uiState.transfers.forEach { t ->
                     val from = d.members.firstOrNull { it.id == t.fromId }
                     val to = d.members.firstOrNull { it.id == t.toId }
                     val title = when {
-                        from?.isMe == true -> "تدفع لـ ${to?.name.orEmpty()}"
-                        to?.isMe == true -> "${from?.name.orEmpty()} تدفع لك"
-                        else -> "${from?.name.orEmpty()} تدفع لـ ${to?.name.orEmpty()}"
+                        from?.isMe == true -> tr("تدفع لـ ${to?.name.orEmpty()}", "You pay ${to?.name.orEmpty()}")
+                        to?.isMe == true -> tr("${from?.name.orEmpty()} تدفع لك", "${from?.name.orEmpty()} pays you")
+                        else -> tr("${from?.name.orEmpty()} تدفع لـ ${to?.name.orEmpty()}", "${from?.name.orEmpty()} pays ${to?.name.orEmpty()}")
                     }
                     PersonRow(
                         avatar = from?.name?.take(1).orEmpty().ifBlank { "👤" }, colorIndex = colorOf(t.fromId), name = title,
                         trailing = t.amountCents.formatCents(),
-                        caption = if (d.iAmOwner) "اضغط لتسجيل التسوية" else "تحويل أو كاش",
+                        caption = if (d.iAmOwner) tr("اضغط لتسجيل التسوية", "Tap to record the payment") else tr("تحويل أو كاش", "Transfer or cash"),
                         onClick = if (d.iAmOwner) ({ onIntent(GroupDetailIntent.SettleClicked(t)) }) else null,
                     )
                     if (from?.isMe == true && to?.instapayAddress != null) {
-                        SoftButton("ادفع بـ InstaPay", { onIntent(GroupDetailIntent.InstapayClicked(t)) }, Modifier.fillMaxWidth())
+                        SoftButton(tr("ادفع بـ InstaPay", "Pay with InstaPay"), { onIntent(GroupDetailIntent.InstapayClicked(t)) }, Modifier.fillMaxWidth())
                     }
                 }
-                Banner(BannerKind.Info, if (d.iAmOwner) "الدفع بيحصل برا التطبيق، سجّله هنا بعد ما تتأكد إنه اتدفع." else "الدفع بيحصل برا التطبيق. صاحب الجروب هو اللي بيسجّل إن التسوية تمت.")
+                Banner(BannerKind.Info, if (d.iAmOwner) tr("الدفع بيحصل برا التطبيق، سجّله هنا بعد ما تتأكد إنه اتدفع.", "Payment happens outside the app. Record it here once you've confirmed it was paid.") else tr("الدفع بيحصل برا التطبيق. صاحب الجروب هو اللي بيسجّل إن التسوية تمت.", "Payment happens outside the app. The group owner records that the settlement is done."))
             }
         }
         else -> StepScaffold(
             snackbar = snackbar,
             title = d?.name,
-            subtitle = d?.let { "${it.members.size} أعضاء · ${it.expenses.size} مصروف" },
-            bottomLabel = if (d != null) "إضافة مصروف" else null, bottomEnabled = !uiState.isBusy,
+            subtitle = d?.let { tr("${it.members.size} أعضاء · ${it.expenses.size} مصروف", "${it.members.size} members · ${it.expenses.size} expenses") },
+            bottomLabel = if (d != null) tr("إضافة مصروف", "Add expense") else null, bottomEnabled = !uiState.isBusy,
             onBottomClick = { onIntent(GroupDetailIntent.AddExpenseClicked) },
             topBack = { onIntent(GroupDetailIntent.BackClicked) },
         ) {
             when {
                 d == null && uiState.isLoading -> LoadingBlock()
                 d == null -> {
-                    EmptyState(AppIcon.WifiOff, "مش قادر أفتح الجروب", uiState.errorMessage ?: "حصل خطأ")
-                    SoftButton("جرّب تاني", { onIntent(GroupDetailIntent.RetryClicked) }, Modifier.fillMaxWidth())
+                    EmptyState(AppIcon.WifiOff, tr("مش قادر أفتح الجروب", "Can't open the group"), uiState.errorMessage ?: tr("حصل خطأ", "Something went wrong"))
+                    SoftButton(tr("جرّب تاني", "Try again"), { onIntent(GroupDetailIntent.RetryClicked) }, Modifier.fillMaxWidth())
                 }
                 else -> {
                     val bal = me?.balanceCents ?: 0L
                     TotalCard(
-                        "رصيدك في الجروب",
-                        when { bal > 0 -> "لك ${money(bal, d.currency)}"; bal < 0 -> "عليك ${money(-bal, d.currency)}"; else -> "متسوّي" },
-                        "من ${d.expenses.size} مصاريف",
+                        tr("رصيدك في الجروب", "Your balance in the group"),
+                        when { bal > 0 -> tr("لك ${money(bal, d.currency)}", "You're owed ${money(bal, d.currency)}"); bal < 0 -> tr("عليك ${money(-bal, d.currency)}", "You owe ${money(-bal, d.currency)}"); else -> tr("متسوّي", "Settled") },
+                        tr("من ${d.expenses.size} مصاريف", "From ${d.expenses.size} expenses"),
                     )
                     PersonRow(
-                        avatar = "⚖️", colorIndex = 0, name = "تسوية الحسابات",
-                        caption = if (uiState.transfers.isEmpty()) "كله متسوّي" else "${uiState.transfers.size} تحويلات مطلوبة",
+                        avatar = "⚖️", colorIndex = 0, name = tr("تسوية الحسابات", "Settle up"),
+                        caption = if (uiState.transfers.isEmpty()) tr("كله متسوّي", "All settled") else tr("${uiState.transfers.size} تحويلات مطلوبة", "${uiState.transfers.size} transfers needed"),
                         trailing = null, onClick = { onIntent(GroupDetailIntent.SettleOpened) },
                     )
                     if (uiState.transfers.isNotEmpty()) {
-                        SoftButton("ذكّر الكل بالدفع", { onIntent(GroupDetailIntent.RemindAllClicked) }, Modifier.fillMaxWidth())
+                        SoftButton(tr("ذكّر الكل بالدفع", "Remind everyone to pay"), { onIntent(GroupDetailIntent.RemindAllClicked) }, Modifier.fillMaxWidth())
                     }
                     DueDateRow(d, onIntent)
                     val overdue = d.dueDate?.let { (daysUntil(it, nowMs()) ?: 0) < 0 } == true
-                    if (overdue && uiState.transfers.isNotEmpty()) Banner(BannerKind.Warning, "عدّى موعد التسوية. افتح تسوية الحسابات وادفع اللي عليك.")
+                    if (overdue && uiState.transfers.isNotEmpty()) Banner(BannerKind.Warning, tr("عدّى موعد التسوية. افتح تسوية الحسابات وادفع اللي عليك.", "The settlement date has passed. Open Settle up and pay what you owe."))
                     if (uiState.actionError != null) Banner(BannerKind.Error, uiState.actionError)
                     if (uiState.errorMessage != null) Banner(BannerKind.Error, uiState.errorMessage)
-                    SectionLabel("آخر المصاريف")
+                    SectionLabel(tr("آخر المصاريف", "Recent expenses"))
                     if (d.expenses.isEmpty()) {
-                        Banner(BannerKind.Info, "لسه مفيش مصاريف. اضغط \"إضافة مصروف\" وحدد مين دفع ومين شارك.")
+                        Banner(BannerKind.Info, tr("لسه مفيش مصاريف. اضغط \"إضافة مصروف\" وحدد مين دفع ومين شارك.", "No expenses yet. Tap \"Add expense\" and choose who paid and who shared."))
                     } else {
                         d.expenses.forEach { e ->
                             PersonRow(
                                 avatar = e.paidByName.take(1).ifBlank { "👤" }, colorIndex = colorOf(e.paidById), name = e.title,
-                                caption = "دفعها ${e.paidByName}", trailing = e.amountCents.formatCents(),
+                                caption = tr("دفعها ${e.paidByName}", "Paid by ${e.paidByName}"), trailing = e.amountCents.formatCents(),
                                 trailingContent = if (e.canDelete) ({ DelButton { onIntent(GroupDetailIntent.DeleteExpenseClicked(e.id)) } }) else null,
                             )
                         }
                     }
 
-                    SectionLabel("الأعضاء")
+                    SectionLabel(tr("الأعضاء", "Members"))
                     d.members.forEach { m ->
                         val balance = when {
-                            m.balanceCents > 0 -> "له ${money(m.balanceCents, d.currency)}"
-                            m.balanceCents < 0 -> "عليه ${money(-m.balanceCents, d.currency)}"
-                            else -> "متسوّي"
+                            m.balanceCents > 0 -> tr("له ${money(m.balanceCents, d.currency)}", "Is owed ${money(m.balanceCents, d.currency)}")
+                            m.balanceCents < 0 -> tr("عليه ${money(-m.balanceCents, d.currency)}", "Owes ${money(-m.balanceCents, d.currency)}")
+                            else -> tr("متسوّي", "Settled")
                         }
                         val ghostInvite = d.iAmOwner && m.isGhost
                         PersonRow(
                             avatar = m.name.take(1).ifBlank { "👤" }, colorIndex = colorOf(m.id),
-                            name = m.name + if (m.isMe) " (أنت)" else "",
-                            caption = if (ghostInvite) "$balance · اضغط للدعوة" else if (m.isOwner) "$balance · صاحب الجروب" else balance,
+                            name = m.name + if (m.isMe) tr(" (أنت)", " (you)") else "",
+                            caption = if (ghostInvite) tr("$balance · اضغط للدعوة", "$balance · tap to invite") else if (m.isOwner) tr("$balance · صاحب الجروب", "$balance · group owner") else balance,
                             trailing = null,
                             onClick = if (ghostInvite) ({ onIntent(GroupDetailIntent.InviteForMemberClicked(m.id)) }) else null,
                             trailingContent = if (d.iAmOwner && !m.isMe) ({ DelButton { onIntent(GroupDetailIntent.RemoveMemberClicked(m.id)) } }) else null,
@@ -246,14 +247,14 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     }
                     if (d.iAmOwner) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            SoftButton("دعوة أعضاء", { onIntent(GroupDetailIntent.InviteClicked) }, Modifier.weight(1f))
-                            SoftButton("أضف بالاسم", { onIntent(GroupDetailIntent.AddGhostClicked) }, Modifier.weight(1f))
+                            SoftButton(tr("دعوة أعضاء", "Invite members"), { onIntent(GroupDetailIntent.InviteClicked) }, Modifier.weight(1f))
+                            SoftButton(tr("أضف بالاسم", "Add by name"), { onIntent(GroupDetailIntent.AddGhostClicked) }, Modifier.weight(1f))
                         }
                     }
                     if (uiState.showAddGhost) GhostCard(uiState, onIntent)
 
                     if (d.settlements.isNotEmpty()) {
-                        SectionLabel("التسويات اللي حصلت")
+                        SectionLabel(tr("التسويات اللي حصلت", "Settlements made"))
                         d.settlements.forEach { s ->
                             PersonRow(
                                 avatar = s.fromName.take(1).ifBlank { "👤" }, colorIndex = colorOf(s.fromName),
@@ -261,8 +262,8 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                             )
                         }
                     }
-                    if (d.iAmOwner) SoftButton("إلغاء كل لينكات الدعوة", { onIntent(GroupDetailIntent.RevokeInvitesClicked) }, Modifier.fillMaxWidth())
-                    DangerButton("اطلع من الجروب", { onIntent(GroupDetailIntent.LeaveClicked) }, Modifier.fillMaxWidth())
+                    if (d.iAmOwner) SoftButton(tr("إلغاء كل لينكات الدعوة", "Revoke all invite links"), { onIntent(GroupDetailIntent.RevokeInvitesClicked) }, Modifier.fillMaxWidth())
+                    DangerButton(tr("اطلع من الجروب", "Leave the group"), { onIntent(GroupDetailIntent.LeaveClicked) }, Modifier.fillMaxWidth())
                 }
             }
         }
@@ -274,25 +275,25 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
             uiState.dueCalendar -> AppDatePickerDialog({ onIntent(GroupDetailIntent.DueCalendarPicked(it)) }, dismiss)
             else -> {
                 val options = buildList {
-                    add("بعد 3 أيام" to { onIntent(GroupDetailIntent.DueDatePicked(3)) })
-                    add("بعد أسبوع" to { onIntent(GroupDetailIntent.DueDatePicked(7)) })
-                    add("اختار يوم من التقويم" to { onIntent(GroupDetailIntent.DueCalendarClicked) })
-                    if (d.dueDate != null) add("شيل الموعد" to { onIntent(GroupDetailIntent.DueDatePicked(null)) })
+                    add(tr("بعد 3 أيام", "In 3 days") to { onIntent(GroupDetailIntent.DueDatePicked(3)) })
+                    add(tr("بعد أسبوع", "In a week") to { onIntent(GroupDetailIntent.DueDatePicked(7)) })
+                    add(tr("اختار يوم من التقويم", "Pick a day from the calendar") to { onIntent(GroupDetailIntent.DueCalendarClicked) })
+                    if (d.dueDate != null) add(tr("شيل الموعد", "Remove the date") to { onIntent(GroupDetailIntent.DueDatePicked(null)) })
                 }
-                ChoiceDialog("موعد التسوية", options, dismiss, dangerLast = d.dueDate != null)
+                ChoiceDialog(tr("موعد التسوية", "Settlement date"), options, dismiss, dangerLast = d.dueDate != null)
             }
         }
     }
     if (uiState.confirmLeave) ConfirmDialog(
-        "تطلع من الجروب؟", "مصاريفك هتفضل ظاهرة لأصحابك باسمك عشان الحسابات تفضل مظبوطة.", "اطلع",
+        tr("تطلع من الجروب؟", "Leave the group?"), tr("مصاريفك هتفضل ظاهرة لأصحابك باسمك عشان الحسابات تفضل مظبوطة.", "Your expenses stay visible to your friends under your name so the balances stay correct."), tr("اطلع", "Leave"),
         { onIntent(GroupDetailIntent.LeaveConfirmed) }, { onIntent(GroupDetailIntent.DialogDismissed) }, danger = true,
     )
     if (uiState.confirmRemoveMemberId != null) ConfirmDialog(
-        "تشيل العضو ده؟", "لو عليه مصاريف هيفضل ظاهر كاسم بس، ولو مفيش هيتمسح.", "شيله",
+        tr("تشيل العضو ده؟", "Remove this member?"), tr("لو عليه مصاريف هيفضل ظاهر كاسم بس، ولو مفيش هيتمسح.", "If they have expenses they stay as a name only; otherwise they're deleted."), tr("شيله", "Remove"),
         { onIntent(GroupDetailIntent.RemoveMemberConfirmed) }, { onIntent(GroupDetailIntent.DialogDismissed) }, danger = true,
     )
     if (uiState.confirmDeleteExpenseId != null) ConfirmDialog(
-        "تمسح المصروف؟", "هيتعدّل حساب كل الأعضاء.", "امسح",
+        tr("تمسح المصروف؟", "Delete the expense?"), tr("هيتعدّل حساب كل الأعضاء.", "Everyone's balance will be recalculated."), tr("امسح", "Delete"),
         { onIntent(GroupDetailIntent.DeleteExpenseConfirmed) }, { onIntent(GroupDetailIntent.DialogDismissed) }, danger = true,
     )
     val pending = uiState.confirmSettle
@@ -300,7 +301,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
         val from = d.members.firstOrNull { it.id == pending.fromId }?.name.orEmpty()
         val to = d.members.firstOrNull { it.id == pending.toId }?.name.orEmpty()
         ConfirmDialog(
-            "تسجّل التسوية؟", "$from دفع ${money(pending.amountCents, d.currency)} لـ $to.", "تمام، اتدفع",
+            tr("تسجّل التسوية؟", "Record the settlement?"), tr("$from دفع ${money(pending.amountCents, d.currency)} لـ $to.", "$from paid ${money(pending.amountCents, d.currency)} to $to."), tr("تمام، اتدفع", "Yes, it's paid"),
             { onIntent(GroupDetailIntent.SettleConfirmed) }, { onIntent(GroupDetailIntent.DialogDismissed) },
         )
     }
@@ -310,12 +311,12 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
 private fun GhostCard(uiState: GroupDetailUiState, onIntent: (GroupDetailIntent) -> Unit) {
     AppCard {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("ضيف حد بالاسم", style = MaterialTheme.typography.titleLarge)
-            Text("مفيد لو صاحبك لسه معندوش حساب. تقدر تبعتله دعوة بعدين وياخد نفس الاسم بكل مصاريفه.", style = MaterialTheme.typography.bodySmall)
-            LabeledField("الاسم") { AppField(uiState.ghostName, { onIntent(GroupDetailIntent.GhostNameChanged(it)) }, "اسمه", Modifier.fillMaxWidth()) }
+            Text(tr("ضيف حد بالاسم", "Add someone by name"), style = MaterialTheme.typography.titleLarge)
+            Text(tr("مفيد لو صاحبك لسه معندوش حساب. تقدر تبعتله دعوة بعدين وياخد نفس الاسم بكل مصاريفه.", "Handy when your friend doesn't have an account yet. You can send them an invite later and they'll take the same name with all their expenses."), style = MaterialTheme.typography.bodySmall)
+            LabeledField(tr("الاسم", "Name")) { AppField(uiState.ghostName, { onIntent(GroupDetailIntent.GhostNameChanged(it)) }, tr("اسمه", "Their name"), Modifier.fillMaxWidth()) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SoftButton("إلغاء", { onIntent(GroupDetailIntent.GhostCancelled) }, Modifier.weight(1f))
-                GoldButton("إضافة", { onIntent(GroupDetailIntent.GhostConfirmed) }, Modifier.weight(1f), enabled = !uiState.isBusy)
+                SoftButton(tr("إلغاء", "Cancel"), { onIntent(GroupDetailIntent.GhostCancelled) }, Modifier.weight(1f))
+                GoldButton(tr("إضافة", "Add"), { onIntent(GroupDetailIntent.GhostConfirmed) }, Modifier.weight(1f), enabled = !uiState.isBusy)
             }
         }
     }
@@ -330,8 +331,8 @@ private fun GroupDetailPreview() {
         Member("c", "Sara", isGhost = false, isMe = false, isOwner = false, balanceCents = -3333),
     )
     val detail = GroupDetail(
-        "g", "رحلة الساحل", "EGP", members,
-        listOf(GroupExpense("e", "عشا", 10000, "a", "Andrew", "2026-12-04", canDelete = true)),
+        "g", tr("رحلة الساحل", "Beach trip"), "EGP", members,
+        listOf(GroupExpense("e", tr("عشا", "Dinner"), 10000, "a", "Andrew", "2026-12-04", canDelete = true)),
         emptyList(), "a", iAmOwner = true,
     )
     AppTheme {

@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.groups.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -61,36 +62,36 @@ private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostSt
     val invalid = uiState.signedIn && preview == null && !uiState.isLoading && uiState.errorMessage != null
     when {
         !uiState.signedIn -> StepScaffold(
-            snackbar = snackbar, title = "الانضمام لجروب",
-            subtitle = if (uiState.code.isNotEmpty()) "جاتلك دعوة بالكود ${InviteLinks.display(uiState.code)}" else "سجّل دخولك الأول عشان تكمّل",
-            bottomLabel = "سجّل دخول / اعمل حساب", onBottomClick = { onIntent(JoinGroupIntent.SignInClicked) },
-            secondaryLabel = "رجوع", onBack = { onIntent(JoinGroupIntent.BackClicked) },
-        ) { EmptyState(AppIcon.Users, "سجّل دخول الأول", "محتاج حساب عشان تنضم لجروب وتشوف حسابك فيه.") }
+            snackbar = snackbar, title = tr("الانضمام لجروب", "Join a group"),
+            subtitle = if (uiState.code.isNotEmpty()) tr("جاتلك دعوة بالكود ${InviteLinks.display(uiState.code)}", "You got an invite with the code ${InviteLinks.display(uiState.code)}") else tr("سجّل دخولك الأول عشان تكمّل", "Sign in first to continue"),
+            bottomLabel = tr("سجّل دخول / اعمل حساب", "Sign in / create account"), onBottomClick = { onIntent(JoinGroupIntent.SignInClicked) },
+            secondaryLabel = tr("رجوع", "Back"), onBack = { onIntent(JoinGroupIntent.BackClicked) },
+        ) { EmptyState(AppIcon.Users, tr("سجّل دخول الأول", "Sign in first"), tr("محتاج حساب عشان تنضم لجروب وتشوف حسابك فيه.", "You need an account to join a group and see your balance in it.")) }
         invalid -> StepScaffold(
             snackbar = snackbar,
-            bottomLabel = "جرّب كود تاني", onBottomClick = { onIntent(JoinGroupIntent.CheckClicked) },
-            secondaryLabel = "رجوع", onBack = { onIntent(JoinGroupIntent.BackClicked) },
+            bottomLabel = tr("جرّب كود تاني", "Try another code"), onBottomClick = { onIntent(JoinGroupIntent.CheckClicked) },
+            secondaryLabel = tr("رجوع", "Back"), onBack = { onIntent(JoinGroupIntent.BackClicked) },
         ) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 StateIllustration(AppIcon.Warning, AppColors.Blush, AppColors.Red)
-                Text("اللينك مش شغال", style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-                Text("الدعوة منتهية أو الجروب مش موجود.", style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2), textAlign = TextAlign.Center)
+                Text(tr("اللينك مش شغال", "The link isn't working"), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                Text(tr("الدعوة منتهية أو الجروب مش موجود.", "The invite has expired or the group doesn't exist."), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2), textAlign = TextAlign.Center)
             }
             Banner(BannerKind.Error, uiState.errorMessage.orEmpty())
-            LabeledField("كود الجروب") {
+            LabeledField(tr("كود الجروب", "Group code")) {
                 AppField(uiState.code, { onIntent(JoinGroupIntent.CodeChanged(it)) }, "XXXX-XXXXXX", Modifier.fillMaxWidth(), isError = true)
             }
         }
         else -> StepScaffold(
             snackbar = snackbar,
             topBack = { onIntent(JoinGroupIntent.BackClicked) },
-            title = "الانضمام لجروب",
-            subtitle = if (preview == null) "اكتب كود الدعوة اللي جالك" else null,
+            title = tr("الانضمام لجروب", "Join a group"),
+            subtitle = if (preview == null) tr("اكتب كود الدعوة اللي جالك", "Enter the invite code you received") else null,
             bottomLabel = when {
-                preview == null -> "تحقق من الكود"
-                uiState.isJoining -> "جاري الانضمام..."
-                preview.alreadyMember -> "افتح الجروب"
-                else -> "انضم للجروب"
+                preview == null -> tr("تحقق من الكود", "Check the code")
+                uiState.isJoining -> tr("جاري الانضمام...", "Joining...")
+                preview.alreadyMember -> tr("افتح الجروب", "Open the group")
+                else -> tr("انضم للجروب", "Join the group")
             },
             bottomEnabled = !uiState.isJoining && !uiState.isLoading && (preview != null || uiState.code.isNotEmpty()),
             onBottomClick = {
@@ -100,16 +101,16 @@ private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostSt
                     else -> onIntent(JoinGroupIntent.JoinClicked)
                 }
             },
-            secondaryLabel = "رجوع", onBack = { onIntent(JoinGroupIntent.BackClicked) },
+            secondaryLabel = tr("رجوع", "Back"), onBack = { onIntent(JoinGroupIntent.BackClicked) },
         ) {
             when {
-                uiState.isLoading -> LoadingBlock("بدوّر على الدعوة...")
+                uiState.isLoading -> LoadingBlock(tr("بدوّر على الدعوة...", "Looking for the invite..."))
                 preview != null -> PreviewCard(preview)
                 else -> {
-                    LabeledField("كود الجروب") {
-                        AppField(uiState.code, { onIntent(JoinGroupIntent.CodeChanged(it)) }, "مثال: K7M2-9QXP4A", Modifier.fillMaxWidth())
+                    LabeledField(tr("كود الجروب", "Group code")) {
+                        AppField(uiState.code, { onIntent(JoinGroupIntent.CodeChanged(it)) }, tr("مثال: K7M2-9QXP4A", "e.g. K7M2-9QXP4A"), Modifier.fillMaxWidth())
                     }
-                    Banner(BannerKind.Info, "الكود بتاخده من صاحب الجروب، أو بيتفتح تلقائي لو دوست على لينك الدعوة.")
+                    Banner(BannerKind.Info, tr("الكود بتاخده من صاحب الجروب، أو بيتفتح تلقائي لو دوست على لينك الدعوة.", "You get the code from the group owner, or it opens automatically if you tap the invite link."))
                 }
             }
             if (preview != null && uiState.errorMessage != null) Banner(BannerKind.Error, uiState.errorMessage)
@@ -122,11 +123,11 @@ private fun PreviewCard(p: InvitePreview) {
     GoldPanel(strong = true) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(p.groupName, style = MaterialTheme.typography.titleLarge.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero), textAlign = TextAlign.Center)
-            Text("${p.memberCount} أعضاء", style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero))
+            Text(tr("${p.memberCount} أعضاء", "${p.memberCount} members"), style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero))
             when {
-                p.alreadyMember -> Text("انت بالفعل عضو في الجروب ده.", style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero))
+                p.alreadyMember -> Text(tr("انت بالفعل عضو في الجروب ده.", "You're already a member of this group."), style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero))
                 p.ghostName != null -> Text(
-                    "الدعوة دي مخصوصة لـ \"${p.ghostName}\" — هتاخد مكانه بكل مصاريفه.",
+                    tr("الدعوة دي مخصوصة لـ \"${p.ghostName}\" — هتاخد مكانه بكل مصاريفه.", "This invite is reserved for \"${p.ghostName}\" — you'll take their place with all their expenses."),
                     style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero), textAlign = TextAlign.Center,
                 )
             }
@@ -139,7 +140,7 @@ private fun PreviewCard(p: InvitePreview) {
 private fun JoinPreview() {
     AppTheme {
         JoinGroupContent(
-            JoinGroupUiState(signedIn = true, code = "K7M29QXP4A", preview = InvitePreview("g", "رحلة الساحل", 4, "Mina", alreadyMember = false)),
+            JoinGroupUiState(signedIn = true, code = "K7M29QXP4A", preview = InvitePreview("g", tr("رحلة الساحل", "Beach trip"), 4, "Mina", alreadyMember = false)),
             remember { SnackbarHostState() },
         ) {}
     }

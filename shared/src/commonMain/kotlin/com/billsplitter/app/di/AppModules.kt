@@ -168,6 +168,7 @@ val settingsModule = module {
     factory { ObserveSettingsUseCase(get()) }
     factory { RevokeAiConsentUseCase(get()) }
     factory { com.billsplitter.app.feature.settings.domain.usecase.SetThemeUseCase(get()) }
+    factory { com.billsplitter.app.feature.settings.domain.usecase.SetLanguageUseCase(get()) }
     factory { AcceptAiConsentUseCase(get()) }
     viewModelOf(::SettingsViewModel)
     viewModelOf(::AccountBadgeViewModel)

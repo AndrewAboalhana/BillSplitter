@@ -166,3 +166,17 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - Tests: `vision_test.ts` (7 pass, Deno). **Needs `supabase functions deploy scan-receipt`**; not verified against real receipts/live Gemini.
 - Quota leak note: refunds already run on every failure path, but an invocation killed mid-flight (old 110s chain > client/platform timeout) never reached them. Attempts are now clamped to the remaining 48s budget so the refund always runs. Counters already burned by old failures: reset with the SQL in the chat/PR (`scan_usage`, `scan_device_usage`, `scan_ip_usage`).
 - Stale-quota fix: `ScanViewModel.requestPicker` no longer blocks on the cached "exhausted" quota; it re-fetches `get_scan_quota` first (the app kept saying "limit reached" after a server-side reset until app data was cleared). Client Kotlin compiled by CI only.
+
+## Phase 26 — English localisation + language toggle (Settings)
+- Light in-code i18n (`core/i18n/I18n.kt`): `tr(ar, en)` reads Compose snapshot state `I18n.lang`, so screens recompose on change; Arabic stays the default. ~500 UI strings (screens, ViewModels messages, `UserMessages`, invite text) translated; `ReceiptTheme`/style enums got `nameEn`/`stampEn` + `label`/`stampLabel` (never cache `tr()` in top-level vals/enums).
+- Settings → new "Language / اللغة" card (`AppLanguage` Ar/En, persisted as `app_language` via `SettingsRepositoryImpl`, `SetLanguageUseCase`, `SettingsIntent.LanguageSelected`). Layout direction follows the language (RTL for Arabic, LTR for English) in `AppTheme`.
+- Tests: `I18nTest` (default, switch, placeholders). A script check found 0 placeholder mismatches between ar/en pairs.
+- NOT verified: Gradle/Kotlin compile + UI (CI only), English layout/LTR polish on a device (icons/arrows that assume RTL, e.g. back arrows), receipt-share text in English, AI item names stay as printed on the receipt. Strings inside `remember {}` keep the old language until their key changes.
+- Figma: Settings language card — see node id below (if blank, still to add).
+
+## Phase 26 — English localisation + language toggle (Settings)
+- Light in-code i18n (`core/i18n/I18n.kt`): `tr(ar, en)` reads Compose snapshot state `I18n.lang`, so screens recompose on change; Arabic stays the default. All UI strings (screens, ViewModel messages, `UserMessages`, invite text, adjustments/auto-detect messages) translated. Never call `tr()` in `const`/top-level `val`/enum constructors (it freezes the language).
+- Settings → new "Language / اللغة" card (`AppLanguage` Ar/En, persisted as `app_language`, `SetLanguageUseCase`, `SettingsIntent.LanguageSelected`). Layout direction follows the language in `AppTheme` (RTL for Arabic, LTR for English).
+- Tests: `I18nTest`. Script check: 0 placeholder mismatches between ar/en pairs.
+- NOT verified: Gradle/Kotlin compile + UI (CI only); English/LTR polish on a device (back arrows/icons that assume RTL); AI item names stay as printed on the receipt; strings cached in `remember {}` keep the old language until their key changes.
+- Figma: Settings language card — node id to be added (see below if present).

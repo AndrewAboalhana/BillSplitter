@@ -1,5 +1,6 @@
 package com.billsplitter.app.core.deeplink
 
+import com.billsplitter.app.core.i18n.tr
 /**
  * Invite links. Shared as an https page (clickable in WhatsApp) that opens the app via the custom scheme
  * or shows the code to type. Once a custom domain exists, switch BASE and add App Links / Universal Links.
@@ -11,7 +12,7 @@ object InviteLinks {
     fun webLink(code: String): String = "$BASE?c=${normalize(code)}"
 
     fun shareText(groupName: String, code: String): String =
-        "ادخل جروب \"$groupName\" على قسّم الحساب 🧾\nالكود: ${display(code)}\n${webLink(code)}"
+        tr("ادخل جروب \"$groupName\" على قسّم الحساب 🧾\nالكود: ${display(code)}\n${webLink(code)}", "Join the group \"$groupName\" on Bill Splitter 🧾\nCode: ${display(code)}\n${webLink(code)}")
 
     /** Upper-case, letters+digits only ("k7m2-9qxp4a" -> "K7M29QXP4A"). */
     fun normalize(raw: String): String = raw.filter { it.isLetterOrDigit() }.uppercase()

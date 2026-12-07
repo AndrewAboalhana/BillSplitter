@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.scan.data.repository
 
+import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.core.backend.BackendException
 import com.billsplitter.app.core.backend.SupabaseClient
 import com.billsplitter.app.core.backend.toUserMessage
@@ -60,16 +61,16 @@ private val braces = Regex("\\{[\\s\\S]*\\}")
 /** Same tolerant extraction as the PWA: strip code fences, grab the first {...} block. */
 internal fun parseScanJson(raw: String): ScanResult {
     val clean = raw.trim().replace(fence, "").trim()
-    val match = braces.find(clean)?.value ?: throw ScanException("الـ AI مردش JSON صح")
+    val match = braces.find(clean)?.value ?: throw ScanException(tr("الـ AI مردش JSON صح", "The AI didn't reply with valid JSON"))
     val obj = try {
         Json.parseToJsonElement(match).jsonObject
     } catch (e: Exception) {
-        throw ScanException("الـ AI مردش JSON صح")
+        throw ScanException(tr("الـ AI مردش JSON صح", "The AI didn't reply with valid JSON"))
     }
     val items = obj["items"]?.let { runCatching { it.jsonArray }.getOrNull() }.orEmpty().mapNotNull { el ->
         val o = el as? JsonObject ?: return@mapNotNull null
         ScannedItem(
-            name = o["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: "صنف",
+            name = o["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: tr("صنف", "Item"),
             price = o["price"]?.num() ?: 0.0,
         )
     }

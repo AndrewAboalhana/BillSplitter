@@ -1,5 +1,6 @@
 ﻿package com.billsplitter.app.core.ui
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -53,7 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 /** Opens the account screen from the header gear. Provided by AppRoot so screens don't each need the callback. */
 val LocalSettingsAction = compositionLocalOf<() -> Unit> { {} }
 
-val LocalAccountBadge = compositionLocalOf { AccountBadge(ready = true, text = "متبقي 3 من 3 مسحات النهارده") }
+val LocalAccountBadge = compositionLocalOf { AccountBadge(ready = true, text = tr("متبقي 3 من 3 مسحات النهارده", "3 of 3 scans left today")) }
 
 /* ───────── Backdrop (flat cream / charcoal, no glows) ───────── */
 
@@ -85,7 +86,7 @@ fun StepScaffold(
     onBack: (() -> Unit)? = null,
     /** Visible back arrow at the top (points right in RTL). Used by screens that have no bottom back button. */
     topBack: (() -> Unit)? = null,
-    secondaryLabel: String = "رجوع",
+    secondaryLabel: String = tr("رجوع", "Back"),
     bottomLabel: String? = null,
     bottomEnabled: Boolean = true,
     onBottomClick: () -> Unit = {},
@@ -153,8 +154,8 @@ fun StepProgress(label: String, fraction: Float, modifier: Modifier = Modifier) 
 private fun StepScaffoldPreview() {
     AppTheme {
         CompositionLocalProvider(LocalAccountBadge provides AccountBadge.SignedOut) {
-            StepScaffold(remember { SnackbarHostState() }, title = "الأشخاص", onBack = {}, bottomLabel = "التالي", onBottomClick = {}) {
-                Hint("أضف اسمك وأسماء أصحابك")
+            StepScaffold(remember { SnackbarHostState() }, title = tr("الأشخاص", "People"), onBack = {}, bottomLabel = tr("التالي", "Next"), onBottomClick = {}) {
+                Hint(tr("أضف اسمك وأسماء أصحابك", "Add your name and your friends' names"))
             }
         }
     }

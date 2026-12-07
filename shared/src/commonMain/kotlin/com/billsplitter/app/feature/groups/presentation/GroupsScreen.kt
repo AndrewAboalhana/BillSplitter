@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.groups.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,27 +61,27 @@ fun GroupsScreen(
 
 @Composable
 private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, onIntent: (GroupsIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, title = "الجروبات", subtitle = "اللي بتشاركهم المصاريف", tab = com.billsplitter.app.core.ui.AppTab.Groups) {
+    StepScaffold(snackbar = snackbar, title = tr("الجروبات", "Groups"), subtitle = tr("اللي بتشاركهم المصاريف", "People you share expenses with"), tab = com.billsplitter.app.core.ui.AppTab.Groups) {
         when {
             !uiState.signedIn -> EmptyState(
-                "🔐", "سجّل دخول الأول", "الجروبات بتحفظ المصاريف وبتخلّي كل واحد من أصحابك يشوف حسابه.",
-                action = "سجّل دخول / اعمل حساب" to { onIntent(GroupsIntent.SignInClicked) },
+                "🔐", tr("سجّل دخول الأول", "Sign in first"), tr("الجروبات بتحفظ المصاريف وبتخلّي كل واحد من أصحابك يشوف حسابه.", "Groups keep your expenses and let each friend see their balance."),
+                action = tr("سجّل دخول / اعمل حساب", "Sign in / create account") to { onIntent(GroupsIntent.SignInClicked) },
             )
             uiState.isLoading && !uiState.loaded -> LoadingBlock()
             uiState.errorMessage != null && !uiState.loaded -> EmptyState(
-                "📡", "مش قادر أحمّل الجروبات", uiState.errorMessage, action = "↩ جرّب تاني" to { onIntent(GroupsIntent.RetryClicked) },
+                "📡", tr("مش قادر أحمّل الجروبات", "Can't load the groups"), uiState.errorMessage, action = tr("↩ جرّب تاني", "↩ Try again") to { onIntent(GroupsIntent.RetryClicked) },
             )
             else -> {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GoldButton("جروب جديد", { onIntent(GroupsIntent.NewGroupClicked) }, Modifier.weight(1f))
-                    GhostButton("ادخل بكود", { onIntent(GroupsIntent.JoinClicked) }, Modifier.weight(1f))
+                    GoldButton(tr("جروب جديد", "New group"), { onIntent(GroupsIntent.NewGroupClicked) }, Modifier.weight(1f))
+                    GhostButton(tr("ادخل بكود", "Join with a code"), { onIntent(GroupsIntent.JoinClicked) }, Modifier.weight(1f))
                 }
                 if (uiState.showCreate) CreateCard(uiState, onIntent)
                 if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
                 if (uiState.groups.isEmpty()) {
                     EmptyState(
-                        "🧾", "لسه معندكش جروبات",
-                        "اعمل جروب لرحلة أو شقة أو شلة، وضيف المصاريف وكل واحد يعرف عليه كام.",
+                        "🧾", tr("لسه معندكش جروبات", "You have no groups yet"),
+                        tr("اعمل جروب لرحلة أو شقة أو شلة، وضيف المصاريف وكل واحد يعرف عليه كام.", "Create a group for a trip, an apartment or a crew, add the expenses and everyone knows what they owe."),
                     )
                 } else {
                     uiState.groups.forEach { GroupRow(it) { onIntent(GroupsIntent.GroupClicked(it.id)) } }
@@ -94,13 +95,13 @@ private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, o
 private fun CreateCard(uiState: GroupsUiState, onIntent: (GroupsIntent) -> Unit) {
     AppCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("اسم الجروب", style = MaterialTheme.typography.titleMedium)
-            AppField(uiState.newName, { onIntent(GroupsIntent.NameChanged(it)) }, "مثلاً: رحلة الساحل", Modifier.fillMaxWidth())
-            Text("معاك كود دعوة؟ اضغط «ادخل بكود» بدل إنشاء جروب.", style = MaterialTheme.typography.bodySmall)
+            Text(tr("اسم الجروب", "Group name"), style = MaterialTheme.typography.titleMedium)
+            AppField(uiState.newName, { onIntent(GroupsIntent.NameChanged(it)) }, tr("مثلاً: رحلة الساحل", "e.g. Beach trip"), Modifier.fillMaxWidth())
+            Text(tr("معاك كود دعوة؟ اضغط «ادخل بكود» بدل إنشاء جروب.", "Got an invite code? Tap «Join with a code» instead of creating a group."), style = MaterialTheme.typography.bodySmall)
             if (uiState.createError != null) InlineError(uiState.createError)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GhostButton("إلغاء", { onIntent(GroupsIntent.CreateCancelled) }, Modifier.weight(1f))
-                GoldButton(if (uiState.isCreating) "..." else "إنشاء", { onIntent(GroupsIntent.CreateConfirmed) }, Modifier.weight(1f), enabled = !uiState.isCreating)
+                GhostButton(tr("إلغاء", "Cancel"), { onIntent(GroupsIntent.CreateCancelled) }, Modifier.weight(1f))
+                GoldButton(if (uiState.isCreating) "..." else tr("إنشاء", "Create"), { onIntent(GroupsIntent.CreateConfirmed) }, Modifier.weight(1f), enabled = !uiState.isCreating)
             }
         }
     }
@@ -112,7 +113,7 @@ private fun GroupRow(group: GroupSummary, onClick: () -> Unit) {
         avatar = group.name.take(1).ifBlank { "👥" },
         colorIndex = group.id.hashCode().let { if (it < 0) -it else it },
         name = group.name,
-        caption = "${group.memberCount} أعضاء",
+        caption = tr("${group.memberCount} أعضاء", "${group.memberCount} members"),
         trailing = null,
         onClick = onClick,
     )
@@ -123,7 +124,7 @@ private fun GroupRow(group: GroupSummary, onClick: () -> Unit) {
 private fun GroupsPreview() {
     AppTheme {
         GroupsContent(
-            GroupsUiState(signedIn = true, loaded = true, groups = listOf(GroupSummary("1", "رحلة الساحل", "EGP", 4), GroupSummary("2", "الشقة", "EGP", 3))),
+            GroupsUiState(signedIn = true, loaded = true, groups = listOf(GroupSummary("1", tr("رحلة الساحل", "Beach trip"), "EGP", 4), GroupSummary("2", tr("الشقة", "The apartment"), "EGP", 3))),
             remember { SnackbarHostState() },
         ) {}
     }

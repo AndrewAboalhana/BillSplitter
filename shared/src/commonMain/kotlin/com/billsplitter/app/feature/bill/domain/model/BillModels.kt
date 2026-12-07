@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.bill.domain.model
 
+import com.billsplitter.app.core.i18n.tr
 data class Person(
     val id: String,
     val name: String,
@@ -33,12 +34,12 @@ data class DetectedAdjustments(
     /** Arabic names of the adjustments that were found (value > 0), for the "detected" message. */
     val foundNames: List<String>
         get() = buildList {
-            if ((serviceRate ?: 0.0) > 0.0) add("الخدمة")
-            if ((vatRate ?: 0.0) > 0.0) add("الضريبة")
-            if ((delivery ?: 0.0) > 0.0) add("التوصيل")
-            if ((discount ?: 0.0) > 0.0) add("الخصم")
-            if ((tip ?: 0.0) > 0.0) add("البقشيش")
-            if ((deposit ?: 0.0) > 0.0) add("العربون")
+            if ((serviceRate ?: 0.0) > 0.0) add(tr("الخدمة", "Service"))
+            if ((vatRate ?: 0.0) > 0.0) add(tr("الضريبة", "VAT"))
+            if ((delivery ?: 0.0) > 0.0) add(tr("التوصيل", "Delivery"))
+            if ((discount ?: 0.0) > 0.0) add(tr("الخصم", "Discount"))
+            if ((tip ?: 0.0) > 0.0) add(tr("البقشيش", "Tip"))
+            if ((deposit ?: 0.0) > 0.0) add(tr("العربون", "Deposit"))
         }
 }
 
