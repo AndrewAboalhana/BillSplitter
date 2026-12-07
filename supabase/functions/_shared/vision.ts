@@ -126,7 +126,9 @@ export async function runVision(
     for (let retry = 0; retry < 2; retry++) { // one quick retry on transient errors of the same provider
       if (now() - start > TOTAL_BUDGET_MS) return { ok: false, tried, errors: [...errors, "budget_exceeded"] };
       try {
-        const text = await a.run(f, AbortSignal.timeout(ATTEMPT_TIMEOUT_MS));
+        // never let one attempt run past the total budget, so the caller can still refund before being killed
+        const left = Math.max(1_000, Math.min(ATTEMPT_TIMEOUT_MS, TOTAL_BUDGET_MS - (now() - start)));
+        const text = await a.run(f, AbortSignal.timeout(left));
         const json = extractReceiptJson(text);
         if (json) return { ok: true, result: { text: json, provider: a.provider }, tried: [...tried, a.provider] };
         errors.push(`${a.provider}:unusable`); break;
