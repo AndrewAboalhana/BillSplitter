@@ -229,3 +229,4 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - Tests: `I18nTest` (default, switch, placeholders). A script check found 0 placeholder mismatches between ar/en pairs.
 - NOT verified: Gradle/Kotlin compile + UI (CI only), English layout/LTR polish on a device (icons/arrows that assume RTL, e.g. back arrows), receipt-share text in English, AI item names stay as printed on the receipt. Strings inside `remember {}` keep the old language until their key changes.
 - Figma: Settings language card — see node id below (if blank, still to add).
+- Figma: **NOT done** — Figma MCP Starter-plan call limit was hit; still to add: Settings "Language" card (two buttons العربية / English, above the Theme card) + an English (LTR) Settings frame. Add node ids here once drawn.
