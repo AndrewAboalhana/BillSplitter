@@ -215,3 +215,8 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] Screens AR regrouped into 6 Sections (ids `83:1543`…`83:1548`). The old dark-gold frames (R1–R13, P1–P8, G12, G13) were re-skinned to the new identity: app chrome bound to `Color Light` variables, receipt paper/theme tiles/themed backgrounds kept.
 - [x] New frames: G14 split by items `83:1430`, G15 several payers `83:1488`.
 - Not done: EN page not updated for groups/Pro; re-skinned frames are role-based (some small chips may need a manual tweak); Dark variants of Pro/Receipt frames not drawn.
+
+## Phase 25 — Scan reliability + speed (`vision.ts`)
+- Cause (unverified on a live deploy): Gemini was called with no `generationConfig`, so thinking tokens ate the output budget → truncated/non-JSON text ("الـ AI مردش JSON صح"); long retry chain (28s×attempts, 110s budget) outlived the client wait → "no internet"/slow.
+- Fix: Gemini `responseMimeType: application/json`, `temperature 0`, `maxOutputTokens 4096`, thinking off (2.5 budget 0 / 3.x level low); join all non-thought parts; OpenAI `json_object`; Anthropic `{` prefill; server now validates + re-serialises JSON (`extractReceiptJson`) so truncated answers fall through to the next provider; per-attempt 18s, total 48s; client HTTP timeout 60s.
+- Tests: `vision_test.ts` (7 pass, Deno). **Needs `supabase functions deploy scan-receipt`**; not verified against real receipts/live Gemini.
