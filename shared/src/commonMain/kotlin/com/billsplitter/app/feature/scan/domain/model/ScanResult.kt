@@ -7,7 +7,17 @@ data class ScanResult(
     val currency: String?,
     val serviceRate: Double?,
     val vatRate: Double?,
-)
+    val delivery: Double? = null,
+    val discount: Double? = null,
+    val discountPercent: Boolean = false,
+    val tip: Double? = null,
+    val tipPercent: Boolean = false,
+    val deposit: Double? = null,
+) {
+    fun toDetected() = com.billsplitter.app.feature.bill.domain.model.DetectedAdjustments(
+        currency, serviceRate, vatRate, delivery, discount, discountPercent, tip, tipPercent, deposit,
+    )
+}
 
 /** User-facing (Arabic) message, shown as-is in the error card. */
 class ScanException(message: String) : Exception(message)

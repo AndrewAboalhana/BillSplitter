@@ -25,6 +25,7 @@ fun Throwable.toUserMessage(): String {
         "invalid_title" -> "اكتب عنوان للمصروف"
         "invalid_amount" -> "المبلغ لازم يكون أكبر من صفر"
         "splits_mismatch", "invalid_splits" -> "التقسيم مش مظبوط — راجع المبالغ"
+        "payers_mismatch", "invalid_payer" -> "مجموع اللي اتدفع لازم يساوي المبلغ — راجع مين دفع كام"
         "not_found" -> "العنصر ده اتمسح أو مش موجود"
         "daily_limit_reached" -> {
             val limit = e.body?.get("limit")?.jsonPrimitive?.intOrNull ?: 5

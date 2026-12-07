@@ -3,6 +3,7 @@ package com.billsplitter.app.feature.groups.presentation
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel
+import com.billsplitter.app.core.ui.toCentsOrZero
 import com.billsplitter.app.feature.bill.domain.usecase.ResetBillUseCase
 import com.billsplitter.app.feature.groups.domain.GroupScanSession
 import com.billsplitter.app.feature.groups.domain.usecase.AddExpenseUseCase
@@ -28,13 +29,24 @@ class AddExpenseViewModel(
                 scanSession.active.value = true
                 sendEffect(AddExpenseUiEffect.Navigation.ToScan)
             }
-            is AddExpenseIntent.TitleChanged -> setState { copy(title = intent.value, formError = null) }
-            is AddExpenseIntent.AmountChanged -> setState { copy(amountText = intent.value, formError = null) }
-            is AddExpenseIntent.PayerSelected -> setState { copy(paidById = intent.memberId, formError = null) }
-            is AddExpenseIntent.ParticipantToggled -> setState {
-                copy(participantIds = if (intent.memberId in participantIds) participantIds - intent.memberId else participantIds + intent.memberId, formError = null)
+            AddExpenseIntent.ItemSplitClicked -> {
+                resetBill()
+                scanSession.scannedAmount.value = null
+                scanSession.itemSplit.value = null
+                scanSession.members.value = uiState.value.members.map { com.billsplitter.app.feature.groups.domain.SplitPerson(it.id, it.name) }
+                scanSession.splitByItems.value = true
+                scanSession.active.value = true
+                sendEffect(AddExpenseUiEffect.Navigation.ToScan)
             }
-            AddExpenseIntent.SelectAllClicked -> setState { copy(participantIds = members.map { it.id }.toSet(), formError = null) }
+            is AddExpenseIntent.TitleChanged -> setState { copy(title = intent.value, formError = null) }
+            is AddExpenseIntent.AmountChanged -> setState { copy(amountText = intent.value, itemSplits = null, formError = null) }
+            is AddExpenseIntent.PayerSelected -> setState { copy(paidById = intent.memberId, formError = null) }
+            AddExpenseIntent.MultiPayerToggled -> setState { copy(multiPayer = !multiPayer, payerAmounts = emptyMap(), formError = null) }
+            is AddExpenseIntent.PayerAmountChanged -> setState { copy(payerAmounts = payerAmounts + (intent.memberId to intent.value), formError = null) }
+            is AddExpenseIntent.ParticipantToggled -> setState {
+                copy(participantIds = if (intent.memberId in participantIds) participantIds - intent.memberId else participantIds + intent.memberId, itemSplits = null, formError = null)
+            }
+            AddExpenseIntent.SelectAllClicked -> setState { copy(participantIds = members.map { it.id }.toSet(), itemSplits = null, formError = null) }
             AddExpenseIntent.SaveClicked -> save()
             AddExpenseIntent.BackClicked -> sendEffect(AddExpenseUiEffect.Navigation.NavigateBack)
         }
@@ -43,6 +55,23 @@ class AddExpenseViewModel(
     /** Back from the scanner: keep the form as is, fill the amount (and a default title) if a scan finished. */
     private fun resumeAfterScan() {
         scanSession.active.value = false
+        scanSession.splitByItems.value = false
+        val split = scanSession.itemSplit.value
+        if (split != null) {
+            scanSession.itemSplit.value = null
+            if (split.splits.isEmpty()) {
+                setState { copy(formError = "مفيش صنف اتوزّع على حد — وزّع الأصناف على الأشخاص") }
+                return
+            }
+            val c = split.totalCents
+            setState {
+                copy(
+                    amountText = "${c / 100}.${(c % 100).toString().padStart(2, '0')}", title = title.ifBlank { "فاتورة" },
+                    itemSplits = split.splits, participantIds = split.splits.keys, formError = null,
+                )
+            }
+            return
+        }
         val amount = scanSession.scannedAmount.value ?: return
         scanSession.scannedAmount.value = null
         setState { copy(amountText = amount, title = title.ifBlank { "فاتورة" }, formError = null) }
@@ -71,7 +100,8 @@ class AddExpenseViewModel(
         if (s.isSaving) return
         viewModelScope.launch {
             setState { copy(isSaving = true, formError = null) }
-            addExpense(id, s.title, s.amountText, s.paidById, s.members.map { it.id }.filter { it in s.participantIds })
+            val payers = if (s.multiPayer) s.payerAmounts.mapValues { it.value.toCentsOrZero() }.filterValues { it > 0 } else null
+            addExpense(id, s.title, s.amountText, s.paidById, s.members.map { it.id }.filter { it in s.participantIds }, s.itemSplits, payers)
                 .onSuccess {
                     setState { copy(isSaving = false) }
                     sendEffect(AddExpenseUiEffect.Navigation.NavigateBack)

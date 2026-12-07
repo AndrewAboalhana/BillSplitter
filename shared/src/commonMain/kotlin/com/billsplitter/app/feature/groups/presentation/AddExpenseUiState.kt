@@ -12,6 +12,11 @@ data class AddExpenseUiState(
     val amountText: String = "",
     val paidById: String = "",
     val participantIds: Set<String> = emptySet(),
+    /** Set when the expense was split by items: cents per member. Editing the amount or the people clears it. */
+    /** True when several members paid: [payerAmounts] holds what each typed (member id -> amount text). */
+    val multiPayer: Boolean = false,
+    val payerAmounts: Map<String, String> = emptyMap(),
+    val itemSplits: Map<String, Long>? = null,
     val isSaving: Boolean = false,
     val formError: String? = null,
 ) : BaseUiState

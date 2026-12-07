@@ -10,7 +10,6 @@ import com.billsplitter.app.feature.bill.domain.usecase.ReplaceItemsUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.EnableManualEntryUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.CalculateSharesUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.UpdateAdjustmentUseCase
-import com.billsplitter.app.feature.bill.domain.usecase.UpdateRatesUseCase
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.feature.auth.domain.usecase.EnsureGuestSessionUseCase
 import com.billsplitter.app.feature.auth.domain.usecase.HasSessionUseCase
@@ -33,7 +32,7 @@ class ScanViewModel(
     private val addItem: AddItemUseCase,
     private val enableManualEntry: EnableManualEntryUseCase,
     private val removeItem: RemoveItemUseCase,
-    private val updateRates: UpdateRatesUseCase,
+    private val applyDetected: com.billsplitter.app.feature.bill.domain.usecase.ApplyDetectedAdjustmentsUseCase,
     private val updateAdjustment: UpdateAdjustmentUseCase,
     private val calculateShares: CalculateSharesUseCase,
     private val acceptAiConsent: AcceptAiConsentUseCase,
@@ -66,13 +65,14 @@ class ScanViewModel(
             ScanIntent.RetryClicked -> setState { copy(errorMessage = null) }
             is ScanIntent.AddItem -> add(intent.name, intent.priceText)
             is ScanIntent.ItemRemoved -> removeItem(intent.id)
-            is ScanIntent.AdjustmentToggled -> updateAdjustment(intent.kind, on = intent.on)
+            is ScanIntent.AdjustmentToggled -> toggleAdjustment(intent.kind, intent.on)
             is ScanIntent.AdjustmentEditClicked -> setState { copy(editing = intent.kind) }
             ScanIntent.AdjustmentEditDismissed -> setState { copy(editing = null) }
             is ScanIntent.AdjustmentSaved -> {
                 val value = intent.valueText.toDoubleOrZero().coerceAtLeast(0.0)
                 updateAdjustment(intent.kind, on = value > 0.0, value = value, percent = intent.percent)
                 setState { copy(editing = null) }
+                if (value <= 0.0) sendEffect(ScanUiEffect.Ui.ShowMessage("القيمة 0 — ${adjustmentTitle(intent.kind)} مقفولة. اكتب قيمة أكبر من صفر علشان تتفعّل"))
             }
             ScanIntent.ConsentAccepted -> {
                 acceptAiConsent()
@@ -120,17 +120,37 @@ class ScanViewModel(
         }
     }
 
+    /** Switching on something without a value would change nothing, so open its editor and say why instead of a dead switch. */
+    private fun toggleAdjustment(kind: com.billsplitter.app.feature.bill.domain.model.AdjustmentKind, on: Boolean) {
+        if (on && uiState.value.bill.valueOf(kind) <= 0.0) {
+            setState { copy(editing = kind) }
+            sendEffect(ScanUiEffect.Ui.ShowMessage("اكتب قيمة ${adjustmentTitle(kind)} الأول — هتتفعّل أول ما تحفظ"))
+        } else updateAdjustment(kind, on = on)
+    }
+
+    private fun adjustmentTitle(kind: com.billsplitter.app.feature.bill.domain.model.AdjustmentKind) = when (kind) {
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Tax -> "الضريبة"
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Service -> "الخدمة"
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Discount -> "الخصم"
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Delivery -> "التوصيل"
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Tip -> "البقشيش"
+        com.billsplitter.app.feature.bill.domain.model.AdjustmentKind.Deposit -> "العربون"
+    }
+
     private fun scan(bytes: ByteArray) {
         viewModelScope.launch {
             setState { copy(isLoading = true, errorMessage = null) }
             scanReceipt(bytes)
                 .onSuccess { result ->
                     replaceItems(result.items.map { it.name to it.price })
-                    updateRates(result.serviceRate, result.vatRate, result.currency)
+                    applyDetected(result.toDetected())
                     setState { copy(isLoading = false) }
                     sendEffect(
                         ScanUiEffect.Ui.ShowMessage(
-                            if (result.items.isNotEmpty()) "✅ استخرج ${result.items.size} أصناف!"
+                            if (result.items.isNotEmpty()) {
+                                val found = result.toDetected().foundNames
+                                "✅ استخرج ${result.items.size} أصناف" + if (found.isEmpty()) "!" else " + اكتشف: ${found.joinToString(" و")} — تقدر تعدّلهم"
+                            }
                             else "⚠️ ما لقيتش أصناف — أضف يدوياً"
                         )
                     )

@@ -8,11 +8,20 @@ Return ONLY valid JSON (no explanation, no markdown, no code blocks):
   "currency": "EGP",
   "items": [{"name": "item name", "price": 25.50}],
   "serviceRate": 12,
-  "vatRate": 14
+  "vatRate": 14,
+  "delivery": 0,
+  "discount": 0,
+  "discountPercent": false,
+  "tip": 0,
+  "tipPercent": false,
+  "deposit": 0
 }
 Rules:
 - price is a number (no currency symbols)
 - if qty > 1, multiply price × qty to get total per line
 - serviceRate and vatRate as percentage numbers (12 not 0.12), 0 if not found
+- delivery, tip and deposit are amounts in the receipt currency; discount is an amount, or a percentage when the receipt shows a % (then discountPercent true); tipPercent true only when the tip is printed as a %
+- use 0 for anything not printed on the receipt; never guess
+- do NOT list service, VAT/tax, delivery, discount, tip or deposit lines as items
 - Keep item names short and clear
 - If you cannot read the receipt clearly, return whatever items you can see"""

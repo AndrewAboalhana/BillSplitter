@@ -136,6 +136,8 @@ val groupsModule = module {
     factory { SplitEquallyUseCase() }
     factory { SuggestSettlementsUseCase() }
     factory { AddExpenseUseCase(get(), get()) }
+    factory { com.billsplitter.app.feature.groups.domain.usecase.MembersToBillPeopleUseCase() }
+    factory { com.billsplitter.app.feature.groups.domain.usecase.BuildItemSplitUseCase(get()) }
     viewModelOf(::GroupsViewModel)
     viewModelOf(::GroupDetailViewModel)
     viewModelOf(::AddExpenseViewModel)
@@ -152,6 +154,7 @@ val billModule = module {
     factory { UpdateItemUseCase(get()) }
     factory { RemoveItemUseCase(get()) }
     factory { UpdateRatesUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.ApplyDetectedAdjustmentsUseCase(get()) }
     factory { com.billsplitter.app.feature.bill.domain.usecase.UpdateAdjustmentUseCase(get()) }
     factory { AddPersonUseCase(get()) }
     factory { RemovePersonUseCase(get()) }
