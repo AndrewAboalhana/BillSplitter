@@ -6,12 +6,38 @@ export type Fetch = typeof fetch;
 export interface VisionResult { text: string; provider: string }
 export interface Attempt { provider: string; run: (f: Fetch, signal: AbortSignal) => Promise<string> }
 
-const ATTEMPT_TIMEOUT_MS = 28_000;
-const TOTAL_BUDGET_MS = 110_000;
+// The app waits ~60 s for the function, so the whole chain must finish well before that.
+const ATTEMPT_TIMEOUT_MS = 18_000;
+const TOTAL_BUDGET_MS = 48_000;
 
-/** A usable answer looks like the JSON we asked for. Anything else moves on to the next provider. */
+/**
+ * Pulls the receipt JSON out of a model answer (code fences, chatter before/after) and returns it re-serialised,
+ * or null when it is not valid JSON with an items array (e.g. truncated). The app then always gets clean JSON.
+ */
+export function extractReceiptJson(text: string): string | null {
+  const clean = text.replace(/```json|```/g, "");
+  const start = clean.indexOf("{");
+  if (start < 0) return null;
+  for (let end = clean.lastIndexOf("}"); end > start; end = clean.lastIndexOf("}", end - 1)) {
+    try {
+      const obj = JSON.parse(clean.slice(start, end + 1));
+      return obj && Array.isArray(obj.items) ? JSON.stringify(obj) : null;
+    } catch { /* try a shorter slice: the answer may have trailing braces */ }
+  }
+  return null;
+}
+
+/** A usable answer is valid receipt JSON. Anything else moves on to the next provider. */
 export function looksLikeReceipt(text: string): boolean {
-  return /"items"\s*:/.test(text) && text.includes("{");
+  return extractReceiptJson(text) !== null;
+}
+
+/** Gemini 3.x uses thinkingLevel, 2.5 uses thinkingBudget; both mean "don't spend time thinking about OCR". */
+export function geminiGenerationConfig(model: string): Record<string, unknown> & { thinkingConfig?: { thinkingLevel?: string; thinkingBudget?: number } } {
+  const base: Record<string, unknown> = { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096 };
+  if (/gemini-3/.test(model)) return { ...base, thinkingConfig: { thinkingLevel: "low" } };
+  if (/gemini-2\.5-flash/.test(model)) return { ...base, thinkingConfig: { thinkingBudget: 0 } };
+  return base;
 }
 
 export function buildAttempts(env: (k: string) => string | undefined, prompt: string, image: string): Attempt[] {
@@ -27,11 +53,16 @@ export function buildAttempts(env: (k: string) => string | undefined, prompt: st
           const res = await f(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
             method: "POST", signal,
             headers: { "Content-Type": "application/json", "x-goog-api-key": gKey },
-            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: image } }] }] }),
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: image } }] }],
+              generationConfig: geminiGenerationConfig(model),
+            }),
           });
           if (!res.ok) throw new Error(`http_${res.status}`);
           const body = await res.json();
-          return body?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+          // join every non-thought text part: the answer is not always parts[0]
+          const parts: { text?: string; thought?: boolean }[] = body?.candidates?.[0]?.content?.parts ?? [];
+          return parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
         },
       });
     }
@@ -46,7 +77,7 @@ export function buildAttempts(env: (k: string) => string | undefined, prompt: st
           method: "POST", signal,
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${oKey}` },
           body: JSON.stringify({
-            model, max_tokens: 2000,
+            model, max_tokens: 2000, temperature: 0, response_format: { type: "json_object" },
             messages: [{ role: "user", content: [
               { type: "text", text: prompt },
               { type: "image_url", image_url: { url: `data:image/jpeg;base64,${image}` } },
@@ -73,12 +104,12 @@ export function buildAttempts(env: (k: string) => string | undefined, prompt: st
             messages: [{ role: "user", content: [
               { type: "image", source: { type: "base64", media_type: "image/jpeg", data: image } },
               { type: "text", text: prompt },
-            ] }],
+            ] }, { role: "assistant", content: "{" }], // prefill: the model continues the JSON object
           }),
         });
         if (!res.ok) throw new Error(`http_${res.status}`);
         const body = await res.json();
-        return body?.content?.find((c: { type: string }) => c.type === "text")?.text ?? "";
+        return "{" + (body?.content?.find((c: { type: string }) => c.type === "text")?.text ?? "");
       },
     });
   }
@@ -96,7 +127,8 @@ export async function runVision(
       if (now() - start > TOTAL_BUDGET_MS) return { ok: false, tried, errors: [...errors, "budget_exceeded"] };
       try {
         const text = await a.run(f, AbortSignal.timeout(ATTEMPT_TIMEOUT_MS));
-        if (looksLikeReceipt(text)) return { ok: true, result: { text, provider: a.provider }, tried: [...tried, a.provider] };
+        const json = extractReceiptJson(text);
+        if (json) return { ok: true, result: { text: json, provider: a.provider }, tried: [...tried, a.provider] };
         errors.push(`${a.provider}:unusable`); break;
       } catch (e) {
         errors.push(`${a.provider}:${String((e as Error)?.message ?? e).slice(0, 40)}`);
