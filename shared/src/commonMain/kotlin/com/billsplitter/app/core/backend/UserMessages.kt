@@ -43,4 +43,4 @@ fun Throwable.toUserMessage(): String {
     }
 }
 
-private const val GENERIC = tr("حصل خطأ غير متوقع — جرّب تاني", "Something unexpected went wrong — try again")
+private val GENERIC: String get() = tr("حصل خطأ غير متوقع — جرّب تاني", "Something unexpected went wrong — try again")
