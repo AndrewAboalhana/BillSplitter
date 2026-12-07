@@ -230,3 +230,7 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - NOT verified: Gradle/Kotlin compile + UI (CI only), English layout/LTR polish on a device (icons/arrows that assume RTL, e.g. back arrows), receipt-share text in English, AI item names stay as printed on the receipt. Strings inside `remember {}` keep the old language until their key changes.
 - Figma: Settings language card — see node id below (if blank, still to add).
 - Figma: **NOT done** — Figma MCP Starter-plan call limit was hit; still to add: Settings "Language" card (two buttons العربية / English, above the Theme card) + an English (LTR) Settings frame. Add node ids here once drawn.
+
+## Phase 27 — Limit can't be reset by clearing app data
+- `DeviceId` now prefers `HardwareId` (Android `ANDROID_ID`, iOS `identifierForVendor`) over the random id stored in app data, so "clear data/reinstall" keeps the same device counter. Remaining gaps: factory reset, rooted/spoofed devices, iOS vendor-wide uninstall; real attestation (Play Integrity / App Attest) stays in `docs/BACKLOG.md`. Existing installs get a new device id once (their device counter starts fresh).
+- NOT verified: compile (CI only), iOS `HardwareId` blind-written.

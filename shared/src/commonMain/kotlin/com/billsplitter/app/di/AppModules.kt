@@ -192,7 +192,7 @@ val settingsModule = module {
 }
 
 val scanModule = module {
-    single { com.billsplitter.app.core.platform.DeviceId(get()) }
+    single { com.billsplitter.app.core.platform.DeviceId(get(), get()) }
     single<ScanQuotaRepository> { ScanQuotaRepositoryImpl(get(), get()) }
     single<ReceiptScanRepository> { ReceiptScanRepositoryImpl(client = get(), quotaRepository = get(), deviceId = get()) }
     factory { ObserveScanQuotaUseCase(get()) }
