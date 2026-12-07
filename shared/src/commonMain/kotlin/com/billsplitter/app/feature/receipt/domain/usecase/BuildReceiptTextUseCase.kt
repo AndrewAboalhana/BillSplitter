@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.receipt.domain.usecase
 
+import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptData
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptTheme
 
@@ -10,9 +11,9 @@ class BuildReceiptTextUseCase {
         appendLine("🧾 Split")
         data.lines.forEach { appendLine("${it.name}: ${it.amount} ${data.currency}") }
         appendLine("— — —")
-        appendLine("الإجمالي: ${data.total} ${data.currency}")
+        appendLine(tr("الإجمالي: ${data.total} ${data.currency}", "Total: ${data.total} ${data.currency}"))
         if (caption.isNotBlank()) appendLine(caption.trim())
-        appendLine(stampText.ifBlank { theme.stamp })
+        appendLine(stampText.ifBlank { theme.stampLabel })
         if (watermark) append(com.billsplitter.app.feature.receipt.domain.model.APP_WATERMARK)
     }.trimEnd()
 }

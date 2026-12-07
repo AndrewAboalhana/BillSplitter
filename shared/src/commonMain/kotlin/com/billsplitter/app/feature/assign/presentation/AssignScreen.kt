@@ -1,5 +1,6 @@
 ﻿package com.billsplitter.app.feature.assign.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,15 +82,15 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
     }
     StepScaffold(
         snackbar = snackbar,
-        title = "مين أكل إيه؟",
-        subtitle = "اختار الشخص واضغط على الأصناف بتاعته.",
+        title = tr("مين أكل إيه؟", "Who ate what?"),
+        subtitle = tr("اختار الشخص واضغط على الأصناف بتاعته.", "Pick a person and tap their items."),
         onBack = { onIntent(AssignIntent.BackClicked) },
-        bottomLabel = "التالي",
+        bottomLabel = tr("التالي", "Next"),
         onBottomClick = { onIntent(AssignIntent.NextClicked) },
     ) {
         val total = bill.items.size
         val done = bill.assignedCount
-        StepProgress("اتوزّع $done من $total", if (total == 0) 0f else done.toFloat() / total)
+        StepProgress(tr("اتوزّع $done من $total", "Assigned $done of $total"), if (total == 0) 0f else done.toFloat() / total)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             bill.people.forEach { p ->
                 PersonPill(
@@ -101,14 +102,14 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
                 )
             }
         }
-        SoftButton("قسّم الكل على الكل", { onIntent(AssignIntent.SplitAllClicked) }, Modifier.fillMaxWidth())
+        SoftButton(tr("قسّم الكل على الكل", "Split everything between everyone"), { onIntent(AssignIntent.SplitAllClicked) }, Modifier.fillMaxWidth())
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             bill.items.forEach { item ->
                 val who = bill.assignments[item.id].orEmpty()
-                val names = bill.people.filter { it.id in who }.joinToString("، ") { it.name }
+                val names = bill.people.filter { it.id in who }.joinToString(tr("، ", ", ")) { it.name }
                 ItemRowCard(
                     name = item.name,
-                    caption = if (who.isEmpty()) "لسه مش متوزّع" else names,
+                    caption = if (who.isEmpty()) tr("لسه مش متوزّع", "Not assigned yet") else names,
                     price = item.price.format2(),
                     assigned = uiState.activePersonId in who,
                     onClick = { onIntent(AssignIntent.ItemClicked(item.id)) },
@@ -119,10 +120,10 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
 }
 
 private val previewBill = Bill(
-    items = listOf(BillItem("i0", "برجر كلاسيك", 185.0), BillItem("i1", "بيتزا مارجريتا", 160.0), BillItem("i2", "عصير برتقال", 45.0)),
-    people = listOf(Person("p0", "أحمد", "😊", 0), Person("p1", "سارة", "😎", 1), Person("p2", "كريم", "🤩", 2)),
+    items = listOf(BillItem("i0", tr("برجر كلاسيك", "Classic burger"), 185.0), BillItem("i1", tr("بيتزا مارجريتا", "Margherita pizza"), 160.0), BillItem("i2", tr("عصير برتقال", "Orange juice"), 45.0)),
+    people = listOf(Person("p0", tr("أحمد", "Ahmed"), "😊", 0), Person("p1", tr("سارة", "Sara"), "😎", 1), Person("p2", tr("كريم", "Karim"), "🤩", 2)),
     assignments = mapOf("i0" to setOf("p0", "p1"), "i1" to setOf("p2")),
-    currency = "ج.م",
+    currency = tr("ج.م", "EGP"),
 )
 
 @Preview

@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.groups.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel
@@ -67,7 +68,7 @@ class JoinGroupViewModel(
         val s = uiState.value
         if (s.isLoading) return
         if (s.code.length != InviteLinks.CODE_LENGTH) {
-            setState { copy(errorMessage = "الكود 10 حروف/أرقام — اتأكد منه") }
+            setState { copy(errorMessage = tr("الكود 10 حروف/أرقام — اتأكد منه", "The code is 10 letters/digits — double-check it")) }
             return
         }
         if (!s.signedIn) return // the screen shows the sign-in prompt instead

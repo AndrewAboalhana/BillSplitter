@@ -1,5 +1,6 @@
 package com.billsplitter.app.core.ui
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,8 +23,8 @@ fun AppDatePickerDialog(onPicked: (String) -> Unit, onDismiss: () -> Unit) {
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(onClick = { state.selectedDateMillis?.let { onPicked(isoDateOf(it)) } }, enabled = state.selectedDateMillis != null) { Text("تأكيد") }
+            TextButton(onClick = { state.selectedDateMillis?.let { onPicked(isoDateOf(it)) } }, enabled = state.selectedDateMillis != null) { Text(tr("تأكيد", "Confirm")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("إلغاء") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("إلغاء", "Cancel")) } },
     ) { DatePicker(state = state) }
 }

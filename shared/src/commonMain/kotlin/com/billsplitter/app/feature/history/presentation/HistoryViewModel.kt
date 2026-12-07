@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.history.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.feature.history.domain.usecase.ClearHistoryUseCase
@@ -34,7 +35,7 @@ class HistoryViewModel(
                 sendEffect(HistoryUiEffect.ToReceiptStudio)
             }
             HistoryIntent.ClearClicked -> setState { copy(confirmClear = true) }
-            HistoryIntent.ClearConfirmed -> { clearHistory(); setState { copy(confirmClear = false, expandedId = null) }; sendEffect(HistoryUiEffect.ShowMessage("اتمسح السجل")) }
+            HistoryIntent.ClearConfirmed -> { clearHistory(); setState { copy(confirmClear = false, expandedId = null) }; sendEffect(HistoryUiEffect.ShowMessage(tr("اتمسح السجل", "History cleared"))) }
             HistoryIntent.DialogDismissed -> setState { copy(confirmClear = false) }
         }
     }

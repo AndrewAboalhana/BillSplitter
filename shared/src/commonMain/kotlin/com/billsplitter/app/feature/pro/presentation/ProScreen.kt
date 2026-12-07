@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.pro.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,28 +61,28 @@ private fun ProContent(uiState: ProUiState, snackbar: SnackbarHostState, onInten
 private fun ActiveSection(uiState: ProUiState, onIntent: (ProIntent) -> Unit) {
     AppCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("أنت مشترك في Pro 💛", style = MaterialTheme.typography.titleLarge)
-            uiState.pro.expiresDate?.let { Hint(if (uiState.pro.status == "canceled") "الاشتراك ملغي — شغّال لحد $it" else "بيتجدد في $it") }
-            Hint("جروبات غير محدودة • أسماء محفوظة • فواتير روشة")
+            Text(tr("أنت مشترك في Pro 💛", "You're subscribed to Pro 💛"), style = MaterialTheme.typography.titleLarge)
+            uiState.pro.expiresDate?.let { Hint(if (uiState.pro.status == "canceled") tr("الاشتراك ملغي — شغّال لحد $it", "Subscription canceled — active until $it") else tr("بيتجدد في $it", "Renews on $it")) }
+            Hint(tr("جروبات غير محدودة • أسماء محفوظة • فواتير روشة", "Unlimited groups • Saved names • Fancy receipts"))
         }
     }
-    GhostButton("إدارة الاشتراك في المتجر", { onIntent(ProIntent.ManageClicked) }, Modifier.fillMaxWidth())
-    GhostButton("استعادة المشتريات", { onIntent(ProIntent.RestoreClicked) }, Modifier.fillMaxWidth())
-    Hint("الإلغاء بيتم من المتجر. لو لغيت، Pro بيفضل شغال لحد آخر فترة دفعتها.")
+    GhostButton(tr("إدارة الاشتراك في المتجر", "Manage subscription in the store"), { onIntent(ProIntent.ManageClicked) }, Modifier.fillMaxWidth())
+    GhostButton(tr("استعادة المشتريات", "Restore purchases"), { onIntent(ProIntent.RestoreClicked) }, Modifier.fillMaxWidth())
+    Hint(tr("الإلغاء بيتم من المتجر. لو لغيت، Pro بيفضل شغال لحد آخر فترة دفعتها.", "Cancellation is done from the store. If you cancel, Pro stays active until the end of the period you paid for."))
 }
 
 @Composable
 private fun UpsellSection(uiState: ProUiState, onIntent: (ProIntent) -> Unit) {
     AppCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("الخطة المجانية", style = MaterialTheme.typography.titleLarge)
-            Hint("3 فواتير في اليوم • جروب واحد • أسماء الأشخاص مش بتتحفظ")
+            Text(tr("الخطة المجانية", "Free plan"), style = MaterialTheme.typography.titleLarge)
+            Hint(tr("3 فواتير في اليوم • جروب واحد • أسماء الأشخاص مش بتتحفظ", "3 scans a day • One group • People's names aren't saved"))
         }
     }
     AppCard {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("مع Pro", style = MaterialTheme.typography.titleLarge)
-            listOf("جروبات غير محدودة", "احفظ أسماء صحابك من غير جروب", "فواتير روشة بالأنيميشن والثيمات", "ذكريات وملخص السنة").forEach {
+            Text(tr("مع Pro", "With Pro"), style = MaterialTheme.typography.titleLarge)
+            listOf(tr("جروبات غير محدودة", "Unlimited groups"), tr("احفظ أسماء صحابك من غير جروب", "Save your friends' names without a group"), tr("فواتير روشة بالأنيميشن والثيمات", "Fancy receipts with animation and themes"), tr("ذكريات وملخص السنة", "Memories and year recap")).forEach {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text("✓"); Text(it, style = MaterialTheme.typography.bodyMedium) }
             }
         }
@@ -90,27 +91,27 @@ private fun UpsellSection(uiState: ProUiState, onIntent: (ProIntent) -> Unit) {
         uiState.pending -> {
             AppCard {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("⏳ الدفع لسه معلّق", style = MaterialTheme.typography.titleLarge)
-                    Hint("Pro هيشتغل أول ما المتجر يأكّد الدفع (ممكن لحد 48 ساعة لو دفعت من رصيد الموبايل).")
+                    Text(tr("⏳ الدفع لسه معلّق", "⏳ Payment is still pending"), style = MaterialTheme.typography.titleLarge)
+                    Hint(tr("Pro هيشتغل أول ما المتجر يأكّد الدفع (ممكن لحد 48 ساعة لو دفعت من رصيد الموبايل).", "Pro will start as soon as the store confirms the payment (up to 48 hours if you paid with phone credit)."))
                 }
             }
-            GoldButton("اتأكد من الدفع", { onIntent(ProIntent.RestoreClicked) }, Modifier.fillMaxWidth(), enabled = !uiState.purchasing)
+            GoldButton(tr("اتأكد من الدفع", "Check payment"), { onIntent(ProIntent.RestoreClicked) }, Modifier.fillMaxWidth(), enabled = !uiState.purchasing)
         }
         !uiState.signedIn -> {
-            Hint("سجّل دخول بحساب الأول عشان اشتراكك يتحفظ ويرجعلك على أي جهاز.")
-            GoldButton("سجّل دخول / اعمل حساب", { onIntent(ProIntent.SignInClicked) }, Modifier.fillMaxWidth())
+            Hint(tr("سجّل دخول بحساب الأول عشان اشتراكك يتحفظ ويرجعلك على أي جهاز.", "Sign in with an account first so your subscription is saved and follows you to any device."))
+            GoldButton(tr("سجّل دخول / اعمل حساب", "Sign in / create account"), { onIntent(ProIntent.SignInClicked) }, Modifier.fillMaxWidth())
         }
-        uiState.product == null && uiState.productLoaded -> Hint("الاشتراك مش متاح على جهازك دلوقتي.")
+        uiState.product == null && uiState.productLoaded -> Hint(tr("الاشتراك مش متاح على جهازك دلوقتي.", "Subscriptions aren't available on your device right now."))
         else -> {
             val p = uiState.product
             val label = when {
-                uiState.purchasing -> "جاري المعالجة..."
-                p?.trialDays != null -> "جرّب ${p.trialDays} أيام مجاناً"
-                else -> "اشترك في Pro"
+                uiState.purchasing -> tr("جاري المعالجة...", "Processing...")
+                p?.trialDays != null -> tr("جرّب ${p.trialDays} أيام مجاناً", "Try ${p.trialDays} days free")
+                else -> tr("اشترك في Pro", "Subscribe to Pro")
             }
             GoldButton(label, { onIntent(ProIntent.SubscribeClicked) }, Modifier.fillMaxWidth(), enabled = !uiState.purchasing && p != null)
-            if (p != null) Hint("بعد التجربة ${p.price} / شهر. تقدر تلغي في أي وقت من المتجر.")
-            GhostButton("استعادة المشتريات", { onIntent(ProIntent.RestoreClicked) }, Modifier.fillMaxWidth())
+            if (p != null) Hint(tr("بعد التجربة ${p.price} / شهر. تقدر تلغي في أي وقت من المتجر.", "After the trial: ${p.price} / month. You can cancel anytime from the store."))
+            GhostButton(tr("استعادة المشتريات", "Restore purchases"), { onIntent(ProIntent.RestoreClicked) }, Modifier.fillMaxWidth())
         }
     }
 }

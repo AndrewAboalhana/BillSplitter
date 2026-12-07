@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.history.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,35 +48,35 @@ fun HistoryScreen(onNavigateToReceiptStudio: () -> Unit, viewModel: HistoryViewM
 
 @Composable
 private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState, onIntent: (HistoryIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, title = "السجل", subtitle = if (uiState.entries.isEmpty()) null else "فواتيرك اللي قسّمتها", tab = AppTab.History) {
+    StepScaffold(snackbar = snackbar, title = tr("السجل", "History"), subtitle = if (uiState.entries.isEmpty()) null else tr("فواتيرك اللي قسّمتها", "Bills you've split"), tab = AppTab.History) {
         if (uiState.entries.isEmpty()) {
-            EmptyState(AppIcon.Receipt, "لسه مفيش فواتير", "الفاتورة بتظهر هنا لما تدوس \"تم\" في الملخص.")
+            EmptyState(AppIcon.Receipt, tr("لسه مفيش فواتير", "No bills yet"), tr("الفاتورة بتظهر هنا لما تدوس \"تم\" في الملخص.", "A bill shows up here when you tap \"Done\" in the summary."))
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 uiState.entries.forEach { e ->
                     val cur = currencyLabel(e.currency)
                     PersonRow(
                         avatar = "🧾", colorIndex = 0, name = formatDateTime(e.createdAtMs),
-                        caption = "${e.people.size} أشخاص · ${e.itemCount} أصناف", trailing = "${e.total.format2()} $cur",
+                        caption = tr("${e.people.size} أشخاص · ${e.itemCount} أصناف", "${e.people.size} people · ${e.itemCount} items"), trailing = "${e.total.format2()} $cur",
                         onClick = { onIntent(HistoryIntent.ToggleExpanded(e.id)) },
                     )
                     if (uiState.expandedId == e.id) {
-                        BreakdownCard(e.people.map { it.name to it.total.format2() }, "الإجمالي", e.total.format2())
-                        SoftButton("🧾 شارك / خصّص الفاتورة", { onIntent(HistoryIntent.ShareClicked(e.id)) }, Modifier.fillMaxWidth())
+                        BreakdownCard(e.people.map { it.name to it.total.format2() }, tr("الإجمالي", "Total"), e.total.format2())
+                        SoftButton(tr("🧾 شارك / خصّص الفاتورة", "🧾 Share / customize receipt"), { onIntent(HistoryIntent.ShareClicked(e.id)) }, Modifier.fillMaxWidth())
                     }
                 }
             }
-            SoftButton("مسح السجل", { onIntent(HistoryIntent.ClearClicked) }, Modifier.fillMaxWidth())
+            SoftButton(tr("مسح السجل", "Clear history"), { onIntent(HistoryIntent.ClearClicked) }, Modifier.fillMaxWidth())
         }
     }
     if (uiState.confirmClear) {
-        ConfirmDialog("تمسح السجل؟", "الفواتير المحفوظة على الجهاز هتتمسح ومينفعش ترجع.", "امسح", { onIntent(HistoryIntent.ClearConfirmed) }, { onIntent(HistoryIntent.DialogDismissed) }, danger = true)
+        ConfirmDialog(tr("تمسح السجل؟", "Clear history?"), tr("الفواتير المحفوظة على الجهاز هتتمسح ومينفعش ترجع.", "Bills saved on this device will be deleted and can't be recovered."), tr("امسح", "Delete"), { onIntent(HistoryIntent.ClearConfirmed) }, { onIntent(HistoryIntent.DialogDismissed) }, danger = true)
     }
 }
 
 @Preview
 @Composable
 private fun HistoryPreview() {
-    val e = HistoryEntry(1, 1_764_900_000_000, "ج.م", 491.6, 3, listOf(HistoryPerson("أحمد", 318.1), HistoryPerson("سارة", 173.5)))
+    val e = HistoryEntry(1, 1_764_900_000_000, tr("ج.م", "EGP"), 491.6, 3, listOf(HistoryPerson(tr("أحمد", "Ahmed"), 318.1), HistoryPerson(tr("سارة", "Sara"), 173.5)))
     AppTheme { HistoryContent(HistoryUiState(entries = listOf(e), expandedId = 1), remember { SnackbarHostState() }) {} }
 }

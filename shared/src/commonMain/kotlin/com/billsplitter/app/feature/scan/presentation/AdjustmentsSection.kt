@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.scan.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -42,12 +43,12 @@ import com.billsplitter.app.feature.bill.domain.model.Bill
 private data class AdjInfo(val kind: AdjustmentKind, val emoji: String, val title: String)
 
 private val ADJUSTMENTS = listOf(
-    AdjInfo(AdjustmentKind.Tax, "🧾", "الضريبة"),
-    AdjInfo(AdjustmentKind.Service, "🛎️", "الخدمة"),
-    AdjInfo(AdjustmentKind.Delivery, "🛵", "التوصيل"),
-    AdjInfo(AdjustmentKind.Discount, "🏷️", "الخصم"),
-    AdjInfo(AdjustmentKind.Tip, "💛", "البقشيش"),
-    AdjInfo(AdjustmentKind.Deposit, "💵", "العربون"),
+    AdjInfo(AdjustmentKind.Tax, "🧾", tr("الضريبة", "VAT")),
+    AdjInfo(AdjustmentKind.Service, "🛎️", tr("الخدمة", "Service")),
+    AdjInfo(AdjustmentKind.Delivery, "🛵", tr("التوصيل", "Delivery")),
+    AdjInfo(AdjustmentKind.Discount, "🏷️", tr("الخصم", "Discount")),
+    AdjInfo(AdjustmentKind.Tip, "💛", tr("البقشيش", "Tip")),
+    AdjInfo(AdjustmentKind.Deposit, "💵", tr("العربون", "Deposit")),
 )
 
 private fun Bill.isOn(kind: AdjustmentKind) = when (kind) {
@@ -62,19 +63,19 @@ private fun Bill.isOn(kind: AdjustmentKind) = when (kind) {
 private fun Bill.caption(kind: AdjustmentKind, cur: String): String {
     fun Adjustment.text() = if (percent) "${value.toInputText()}%" else "${value.format2()} $cur"
     return when (kind) {
-        AdjustmentKind.Tax -> if (vatRate > 0.0) "${vatRate.toInputText()}%" else "غير مضافة"
-        AdjustmentKind.Service -> if (serviceRate > 0.0) "${serviceRate.toInputText()}%" else "غير مضافة"
-        AdjustmentKind.Discount -> if (discount.value > 0.0) discount.text() else "غير مضاف"
-        AdjustmentKind.Delivery -> if (delivery.value > 0.0) delivery.text() else "غير مضاف"
-        AdjustmentKind.Tip -> if (tip.value > 0.0) tip.text() else "غير مضاف"
-        AdjustmentKind.Deposit -> if (deposit.value > 0.0) deposit.text() else "غير مضاف"
+        AdjustmentKind.Tax -> if (vatRate > 0.0) "${vatRate.toInputText()}%" else tr("غير مضافة", "Not added")
+        AdjustmentKind.Service -> if (serviceRate > 0.0) "${serviceRate.toInputText()}%" else tr("غير مضافة", "Not added")
+        AdjustmentKind.Discount -> if (discount.value > 0.0) discount.text() else tr("غير مضاف", "Not added")
+        AdjustmentKind.Delivery -> if (delivery.value > 0.0) delivery.text() else tr("غير مضاف", "Not added")
+        AdjustmentKind.Tip -> if (tip.value > 0.0) tip.text() else tr("غير مضاف", "Not added")
+        AdjustmentKind.Deposit -> if (deposit.value > 0.0) deposit.text() else tr("غير مضاف", "Not added")
     }
 }
 
 /** "تعديلات الفاتورة": each extra charge/discount can be switched on or off and customized after the items are scanned. */
 @Composable
 internal fun AdjustmentsSection(uiState: ScanUiState, cur: String, onIntent: (ScanIntent) -> Unit) {
-    Text("تعديلات الفاتورة", style = MaterialTheme.typography.titleMedium)
+    Text(tr("تعديلات الفاتورة", "Bill adjustments"), style = MaterialTheme.typography.titleMedium)
     ADJUSTMENTS.chunked(2).forEach { pair ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             pair.forEach { info ->
@@ -122,7 +123,7 @@ private fun AdjustmentCard(
             Modifier.fillMaxWidth().background(AppColors.Mint).clickable(onClick = onCustomize).padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("تخصيص", style = MaterialTheme.typography.titleMedium)
+            Text(tr("تخصيص", "Customize"), style = MaterialTheme.typography.titleMedium)
             AppIconView(AppIcon.Sliders, size = 18.dp, tint = AppColors.Text2)
         }
     }
@@ -150,16 +151,16 @@ private fun AdjustmentDialog(title: String, kind: AdjustmentKind, bill: Bill, cu
             Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Card).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("تخصيص: $title", style = MaterialTheme.typography.titleLarge)
+            Text(tr("تخصيص: $title", "Customize: $title"), style = MaterialTheme.typography.titleLarge)
             if (canChooseMode) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.weight(1f)) { ModePill("نسبة %", percent) { percent = true } }
-                    Box(Modifier.weight(1f)) { ModePill("مبلغ", !percent) { percent = false } }
+                    Box(Modifier.weight(1f)) { ModePill(tr("نسبة %", "Percent %"), percent) { percent = true } }
+                    Box(Modifier.weight(1f)) { ModePill(tr("مبلغ", "Amount"), !percent) { percent = false } }
                 }
             }
-            AppField(text, { text = it }, if (percent) "النسبة %" else "المبلغ", Modifier.fillMaxWidth(), KeyboardType.Decimal, textAlign = TextAlign.Center)
-            GoldButton("حفظ", { onSave(text, percent) }, Modifier.fillMaxWidth())
-            GhostButton("إلغاء", onDismiss, Modifier.fillMaxWidth())
+            AppField(text, { text = it }, if (percent) tr("النسبة %", "Percent %") else tr("المبلغ", "Amount"), Modifier.fillMaxWidth(), KeyboardType.Decimal, textAlign = TextAlign.Center)
+            GoldButton(tr("حفظ", "Save"), { onSave(text, percent) }, Modifier.fillMaxWidth())
+            GhostButton(tr("إلغاء", "Cancel"), onDismiss, Modifier.fillMaxWidth())
         }
     }
 }

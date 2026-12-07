@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.scan.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.core.ui.toDoubleOrZero
@@ -113,7 +114,7 @@ class ScanViewModel(
             setState { copy(isLoading = false) }
             val fresh = observeQuota().value
             if (fresh?.exhausted == true) setState {
-                copy(errorMessage = "خلّصت الـ ${fresh.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي")
+                copy(errorMessage = tr("خلّصت الـ ${fresh.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي", "You've used today's ${fresh.limit} scans — they reset at midnight (Cairo time). You can enter items manually"))
             } else requestPicker(source)
         }
     }
@@ -141,8 +142,8 @@ class ScanViewModel(
                     setState { copy(isLoading = false) }
                     sendEffect(
                         ScanUiEffect.Ui.ShowMessage(
-                            if (result.items.isNotEmpty()) "✅ استخرج ${result.items.size} أصناف!"
-                            else "⚠️ ما لقيتش أصناف — أضف يدوياً"
+                            if (result.items.isNotEmpty()) tr("✅ استخرج ${result.items.size} أصناف!", "✅ Found ${result.items.size} items!")
+                            else tr("⚠️ ما لقيتش أصناف — أضف يدوياً", "⚠️ No items found — add them manually")
                         )
                     )
                     if (result.items.isEmpty()) enableManualEntry()
@@ -156,8 +157,8 @@ class ScanViewModel(
     private fun add(name: String, priceText: String) {
         val price = priceText.toDoubleOrZero()
         when {
-            name.isBlank() -> sendEffect(ScanUiEffect.Ui.ShowMessage("اكتب اسم الصنف"))
-            priceText.isBlank() || price < 0 -> sendEffect(ScanUiEffect.Ui.ShowMessage("أدخل سعر صحيح"))
+            name.isBlank() -> sendEffect(ScanUiEffect.Ui.ShowMessage(tr("اكتب اسم الصنف", "Enter the item name")))
+            priceText.isBlank() || price < 0 -> sendEffect(ScanUiEffect.Ui.ShowMessage(tr("أدخل سعر صحيح", "Enter a valid price")))
             else -> addItem(name, price)
         }
     }
@@ -165,6 +166,6 @@ class ScanViewModel(
     private fun next() {
         val valid = uiState.value.items.any { it.price > 0 }
         if (valid) sendEffect(ScanUiEffect.Navigation.ToPeople)
-        else sendEffect(ScanUiEffect.Ui.ShowMessage("أضف صنف واحد على الأقل وسعره"))
+        else sendEffect(ScanUiEffect.Ui.ShowMessage(tr("أضف صنف واحد على الأقل وسعره", "Add at least one item with its price")))
     }
 }

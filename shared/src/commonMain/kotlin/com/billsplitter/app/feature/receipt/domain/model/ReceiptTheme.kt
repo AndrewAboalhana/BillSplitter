@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.receipt.domain.model
 
+import com.billsplitter.app.core.i18n.tr
 /** Data-driven receipt theme (pure Kotlin; colors are ARGB longs). Figma R2/R3/R5. */
 data class ReceiptTheme(
     val id: String,
@@ -13,17 +14,23 @@ data class ReceiptTheme(
     val pro: Boolean,
     /** Made by the user in the studio (stored on the device). */
     val custom: Boolean = false,
-)
+    val nameEn: String = nameAr,
+    val stampEn: String = stamp,
+) {
+    /** Localised at read time (never cache): custom themes use the user's own text in both languages. */
+    val label: String get() = tr(nameAr, nameEn)
+    val stampLabel: String get() = tr(stamp, stampEn)
+}
 
 object ReceiptThemes {
-    val default = ReceiptTheme("default", "الأساسي", 0xFFFFFFFF, 0xFF1E2B2A, 0xFF2F5D50, emptyList(), "تم الدفع", pro = false)
+    val default = ReceiptTheme("default", "الأساسي", 0xFFFFFFFF, 0xFF1E2B2A, 0xFF2F5D50, emptyList(), "تم الدفع", pro = false, nameEn = "Basic", stampEn = "PAID")
     val all: List<ReceiptTheme> = listOf(
         default,
-        ReceiptTheme("christmas", "كريسماس", 0xFFFFF7F2, 0xFF3A1F1F, 0xFFC0392B, listOf("🎄", "❄️", "🎁"), "كل سنة وانتو طيبين", pro = true),
-        ReceiptTheme("ramadan", "رمضان", 0xFF14213D, 0xFFF5E9C8, 0xFFF0C14B, listOf("🌙", "⭐", "🏮"), "رمضان كريم", pro = true),
-        ReceiptTheme("eid", "العيد", 0xFFFFF4E0, 0xFF3B2A12, 0xFFE08A1E, listOf("🎉", "🍬", "🎈"), "عيد سعيد", pro = true),
-        ReceiptTheme("birthday", "عيد ميلاد", 0xFFFDEFF6, 0xFF3A1A2C, 0xFFD6478F, listOf("🎂", "🎈", "✨"), "هابي بيرثداي", pro = true),
-        ReceiptTheme("midnight", "ليلي", 0xFF0F1A17, 0xFFE8F0EB, 0xFF7BC4A4, listOf("🌌", "✨"), "اتقسمت", pro = true),
+        ReceiptTheme("christmas", "كريسماس", 0xFFFFF7F2, 0xFF3A1F1F, 0xFFC0392B, listOf("🎄", "❄️", "🎁"), "كل سنة وانتو طيبين", pro = true, nameEn = "Christmas", stampEn = "Happy holidays"),
+        ReceiptTheme("ramadan", "رمضان", 0xFF14213D, 0xFFF5E9C8, 0xFFF0C14B, listOf("🌙", "⭐", "🏮"), "رمضان كريم", pro = true, nameEn = "Ramadan", stampEn = "Ramadan Kareem"),
+        ReceiptTheme("eid", "العيد", 0xFFFFF4E0, 0xFF3B2A12, 0xFFE08A1E, listOf("🎉", "🍬", "🎈"), "عيد سعيد", pro = true, nameEn = "Eid", stampEn = "Eid Mubarak"),
+        ReceiptTheme("birthday", "عيد ميلاد", 0xFFFDEFF6, 0xFF3A1A2C, 0xFFD6478F, listOf("🎂", "🎈", "✨"), "هابي بيرثداي", pro = true, nameEn = "Birthday", stampEn = "Happy Birthday"),
+        ReceiptTheme("midnight", "ليلي", 0xFF0F1A17, 0xFFE8F0EB, 0xFF7BC4A4, listOf("🌌", "✨"), "اتقسمت", pro = true, nameEn = "Night", stampEn = "SPLIT"),
     )
 
     fun byId(id: String?): ReceiptTheme = all.firstOrNull { it.id == id } ?: default
@@ -39,11 +46,11 @@ data class ReceiptData(
 )
 
 /** Figma R6 "styles & motion". Everything beyond [ReceiptStyle.Default] is Pro. */
-enum class ReceiptFont(val id: String, val nameAr: String) { Default("default", "الأساسي"), Classic("classic", "كلاسيك"), Ruqaa("ruqaa", "رقعة"), Display("display", "عريض") }
-enum class ReceiptBackground(val id: String, val nameAr: String) { None("none", "بدون"), Soft("soft", "هادي"), Bold("bold", "جريء") }
-enum class ReceiptPaper(val id: String, val nameAr: String) { Plain("plain", "سادة"), Lined("lined", "سطور"), Grid("grid", "مربعات"), Vintage("vintage", "ورقة قديمة") }
-enum class ReceiptStamp(val id: String, val nameAr: String) { Text("text", "نص"), Round("round", "دائري"), Box("box", "مربع"), None("none", "بدون") }
-enum class ReceiptMotion(val id: String, val nameAr: String) { None("none", "بدون"), Drop("drop", "نزول الورقة"), Confetti("confetti", "كونفيتي") }
+enum class ReceiptFont(val id: String, val nameAr: String, val nameEn: String) { Default("default", "الأساسي", "Basic"), Classic("classic", "كلاسيك", "Classic"), Ruqaa("ruqaa", "رقعة", "Naskh"), Display("display", "عريض", "Bold") ; val label: String get() = tr(nameAr, nameEn) }
+enum class ReceiptBackground(val id: String, val nameAr: String, val nameEn: String) { None("none", "بدون", "None"), Soft("soft", "هادي", "Calm"), Bold("bold", "جريء", "Bold") ; val label: String get() = tr(nameAr, nameEn) }
+enum class ReceiptPaper(val id: String, val nameAr: String, val nameEn: String) { Plain("plain", "سادة", "Plain"), Lined("lined", "سطور", "Lined"), Grid("grid", "مربعات", "Grid"), Vintage("vintage", "ورقة قديمة", "Old paper") ; val label: String get() = tr(nameAr, nameEn) }
+enum class ReceiptStamp(val id: String, val nameAr: String, val nameEn: String) { Text("text", "نص", "Fade"), Round("round", "دائري", "Round"), Box("box", "مربع", "Square"), None("none", "بدون", "None") ; val label: String get() = tr(nameAr, nameEn) }
+enum class ReceiptMotion(val id: String, val nameAr: String, val nameEn: String) { None("none", "بدون", "None"), Drop("drop", "نزول الورقة", "Paper drop"), Confetti("confetti", "كونفيتي", "Confetti") ; val label: String get() = tr(nameAr, nameEn) }
 
 data class ReceiptStyle(
     val font: ReceiptFont = ReceiptFont.Default,
@@ -77,7 +84,7 @@ data class ReceiptStyle(
 }
 
 /** Watermark = the app name. */
-const val APP_WATERMARK = "قسّم الحساب · Split"
+val APP_WATERMARK: String get() = tr("قسّم الحساب · Split", "Bill Splitter · Split")
 
 /** Colors offered in the custom theme editor (ARGB). */
 object ThemeSwatches {

@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.groups.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel
@@ -59,7 +60,7 @@ class GroupDetailViewModel(
             is GroupDetailIntent.InviteForMemberClicked -> if (!blockedReadOnly()) invite(intent.memberId)
             GroupDetailIntent.ShareInviteClicked -> shareInvite()
             GroupDetailIntent.CloseInviteClicked -> setState { copy(inviteCode = null, inviteForName = null) }
-            GroupDetailIntent.RevokeInvitesClicked -> act("اتلغت كل لينكات الدعوة") { id -> revokeInvites(id) }
+            GroupDetailIntent.RevokeInvitesClicked -> act(tr("اتلغت كل لينكات الدعوة", "All invite links revoked")) { id -> revokeInvites(id) }
             GroupDetailIntent.AddGhostClicked -> if (!blockedReadOnly()) setState { copy(showAddGhost = true, ghostName = "", actionError = null) }
             is GroupDetailIntent.GhostNameChanged -> setState { copy(ghostName = intent.value, actionError = null) }
             GroupDetailIntent.GhostCancelled -> setState { copy(showAddGhost = false, actionError = null) }
@@ -70,23 +71,23 @@ class GroupDetailViewModel(
             is GroupDetailIntent.SettleClicked ->
                 if (blockedReadOnly()) Unit
                 else if (uiState.value.detail?.iAmOwner == true) setState { copy(confirmSettle = intent.transfer) }
-                else sendEffect(GroupDetailUiEffect.Ui.ShowMessage("صاحب الجروب بس هو اللي بيسجّل التسوية"))
+                else sendEffect(GroupDetailUiEffect.Ui.ShowMessage(tr("صاحب الجروب بس هو اللي بيسجّل التسوية", "Only the group owner can record settlements")))
             GroupDetailIntent.SettleConfirmed -> {
                 val t = uiState.value.confirmSettle ?: return
                 setState { copy(confirmSettle = null) }
-                act("اتسجّلت التسوية ✅") { id -> recordSettlement(id, t.fromId, t.toId, t.amountCents) }
+                act(tr("اتسجّلت التسوية ✅", "Settlement recorded ✅")) { id -> recordSettlement(id, t.fromId, t.toId, t.amountCents) }
             }
             is GroupDetailIntent.RemoveMemberClicked -> setState { copy(confirmRemoveMemberId = intent.memberId) }
             GroupDetailIntent.RemoveMemberConfirmed -> {
                 val member = uiState.value.confirmRemoveMemberId ?: return
                 setState { copy(confirmRemoveMemberId = null) }
-                act("اتشال من الجروب") { id -> removeMember(id, member) }
+                act(tr("اتشال من الجروب", "Removed from the group")) { id -> removeMember(id, member) }
             }
             is GroupDetailIntent.DeleteExpenseClicked -> setState { copy(confirmDeleteExpenseId = intent.expenseId) }
             GroupDetailIntent.DeleteExpenseConfirmed -> {
                 val expense = uiState.value.confirmDeleteExpenseId ?: return
                 setState { copy(confirmDeleteExpenseId = null) }
-                act("اتمسح المصروف") { _ -> deleteExpense(expense) }
+                act(tr("اتمسح المصروف", "Expense deleted")) { _ -> deleteExpense(expense) }
             }
             GroupDetailIntent.LeaveClicked -> setState { copy(confirmLeave = true) }
             GroupDetailIntent.LeaveConfirmed -> leave()
@@ -104,7 +105,7 @@ class GroupDetailViewModel(
                 val days = intent.days
                 setState { copy(showDueDialog = false) }
                 val iso = days?.let { isoDatePlusDays(nowMs(), it) }
-                act(if (iso == null) "اتشال موعد التسوية" else "اتحدد موعد التسوية") { id -> setDueDate(id, iso) }
+                act(if (iso == null) tr("اتشال موعد التسوية", "Settlement date removed") else tr("اتحدد موعد التسوية", "Settlement date set")) { id -> setDueDate(id, iso) }
             }
             is GroupDetailIntent.InstapayClicked -> instapay(intent.transfer)
             GroupDetailIntent.BackClicked -> {
@@ -117,7 +118,7 @@ class GroupDetailViewModel(
     /** Figma R8: the group's latest expenses as a themed receipt. Read-only groups can still share what they hold. */
     private fun shareReceipt() {
         val d = uiState.value.detail ?: return
-        val cur = if (d.currency == "EGP") "ج.م" else d.currency
+        val cur = if (d.currency == "EGP") tr("ج.م", "EGP") else d.currency
         receiptSource.override.value = com.billsplitter.app.feature.receipt.domain.model.ReceiptData(
             lines = d.expenses.take(8).map { com.billsplitter.app.feature.receipt.domain.model.ReceiptLine(it.title, it.amountCents.formatCents()) },
             total = d.expenses.sumOf { it.amountCents }.formatCents(),
@@ -130,7 +131,7 @@ class GroupDetailViewModel(
     /** Pro lapsed: the server rejects writes anyway (group_read_only); this tells the user why before they try. */
     private fun blockedReadOnly(): Boolean {
         if (uiState.value.detail?.writable != false) return false
-        sendEffect(GroupDetailUiEffect.Ui.ShowMessage("الجروب ده للقراءة بس — جدّد Pro علشان تعدّل فيه"))
+        sendEffect(GroupDetailUiEffect.Ui.ShowMessage(tr("الجروب ده للقراءة بس — جدّد Pro علشان تعدّل فيه", "This group is read-only — renew Pro to edit it")))
         return true
     }
 
@@ -182,22 +183,22 @@ class GroupDetailViewModel(
         val to = d.members.firstOrNull { it.id == t.toId } ?: return
         val address = to.instapayAddress
         if (address == null) {
-            sendEffect(GroupDetailUiEffect.Ui.ShowMessage("${to.name} لسه ماحطش عنوان InstaPay"))
+            sendEffect(GroupDetailUiEffect.Ui.ShowMessage(tr("${to.name} لسه ماحطش عنوان InstaPay", "${to.name} hasn't added an InstaPay address yet")))
         } else {
-            sendEffect(GroupDetailUiEffect.Ui.CopyText(address, "اتنسخ عنوان InstaPay لـ ${to.name}. ابعتله ${t.amountCents.formatCents()}", openInstapay = true))
+            sendEffect(GroupDetailUiEffect.Ui.CopyText(address, tr("اتنسخ عنوان InstaPay لـ ${to.name}. ابعتله ${t.amountCents.formatCents()}", "Copied ${to.name}'s InstaPay address. Send them ${t.amountCents.formatCents()}"), openInstapay = true))
         }
     }
 
     private fun pickDue(iso: String) {
         setState { copy(showDueDialog = false, dueCalendar = false) }
-        act("اتحدد موعد التسوية") { id -> setDueDate(id, iso) }
+        act(tr("اتحدد موعد التسوية", "Settlement date set")) { id -> setDueDate(id, iso) }
     }
 
     private fun remind(t: Transfer) {
         val d = uiState.value.detail ?: return
         val from = d.members.firstOrNull { it.id == t.fromId }?.name.orEmpty()
-        val cur = if (d.currency == "EGP") "ج.م" else d.currency
-        sendEffect(GroupDetailUiEffect.Ui.ShareText("تذكير بسيط: عليك ${t.amountCents.formatCents()} $cur في جروب \"${d.name}\" يا $from 🙏"))
+        val cur = if (d.currency == "EGP") tr("ج.م", "EGP") else d.currency
+        sendEffect(GroupDetailUiEffect.Ui.ShareText(tr("تذكير بسيط: عليك ${t.amountCents.formatCents()} $cur في جروب \"${d.name}\" يا $from 🙏", "Friendly reminder: you owe ${t.amountCents.formatCents()} $cur in the group \"${d.name}\", $from 🙏")))
     }
 
     /** One message listing everything still owed; goes through the share sheet (WhatsApp etc). In-app push comes later (BACKLOG). */
@@ -205,14 +206,14 @@ class GroupDetailViewModel(
         val s = uiState.value
         val d = s.detail ?: return
         if (s.transfers.isEmpty()) return
-        val cur = if (d.currency == "EGP") "ج.م" else d.currency
+        val cur = if (d.currency == "EGP") tr("ج.م", "EGP") else d.currency
         val lines = s.transfers.joinToString("\n") { t ->
             val from = d.members.firstOrNull { it.id == t.fromId }?.name.orEmpty()
             val to = d.members.firstOrNull { it.id == t.toId }?.name.orEmpty()
             "• $from ← $to: ${t.amountCents.formatCents()} $cur"
         }
-        val due = d.dueDate?.let { "\nموعد التسوية: $it" }.orEmpty()
-        sendEffect(GroupDetailUiEffect.Ui.ShareText("تذكير بسيط من جروب \"${d.name}\" 🙏\n$lines$due"))
+        val due = d.dueDate?.let { tr("\nموعد التسوية: $it", "\nSettlement date: $it") }.orEmpty()
+        sendEffect(GroupDetailUiEffect.Ui.ShareText(tr("تذكير بسيط من جروب \"${d.name}\" 🙏\n$lines$due", "Friendly reminder from the group \"${d.name}\" 🙏\n$lines$due")))
     }
 
     private fun shareInvite() {

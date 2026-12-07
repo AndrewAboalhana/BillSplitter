@@ -1,5 +1,6 @@
 package com.billsplitter.app.core.ui
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -242,10 +243,10 @@ enum class AppTab { Home, Groups, History, Settings }
 @Composable
 fun AppTabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
     val tabs = listOf(
-        Triple(AppTab.Home, AppIcon.Home, "الرئيسية"),
-        Triple(AppTab.Groups, AppIcon.Users, "الجروبات"),
-        Triple(AppTab.History, AppIcon.Clock, "السجل"),
-        Triple(AppTab.Settings, AppIcon.Sliders, "الإعدادات"),
+        Triple(AppTab.Home, AppIcon.Home, tr("الرئيسية", "Home")),
+        Triple(AppTab.Groups, AppIcon.Users, tr("الجروبات", "Groups")),
+        Triple(AppTab.History, AppIcon.Clock, tr("السجل", "History")),
+        Triple(AppTab.Settings, AppIcon.Sliders, tr("الإعدادات", "Settings")),
     )
     Column(modifier.fillMaxWidth().background(AppColors.Card)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Border))

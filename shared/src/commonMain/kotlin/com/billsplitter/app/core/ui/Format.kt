@@ -1,5 +1,6 @@
 package com.billsplitter.app.core.ui
 
+import com.billsplitter.app.core.i18n.tr
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -32,7 +33,7 @@ fun String.toDoubleOrZero(): Double {
     return normalized.trim().toDoubleOrNull() ?: 0.0
 }
 
-fun currencyLabel(currency: String): String = currency.ifBlank { "ج.م" }
+fun currencyLabel(currency: String): String = currency.ifBlank { tr("ج.م", "EGP") }
 
 /** Integer minor units (piasters/cents) -> "12.50". No floating point, so group balances never drift. */
 fun Long.formatCents(): String {
@@ -91,13 +92,13 @@ fun daysUntil(iso: String, nowMs: Long): Int? {
 fun dueCaption(iso: String, nowMs: Long): String {
     val days = daysUntil(iso, nowMs) ?: return iso
     val rel = when {
-        days < -1 -> "عدّى بـ ${-days} أيام"
-        days == -1 -> "عدّى بيوم"
-        days == 0 -> "النهاردة"
-        days == 1 -> "بكره"
-        days == 2 -> "بعد يومين"
-        days <= 10 -> "بعد $days أيام"
-        else -> "بعد $days يوم"
+        days < -1 -> tr("عدّى بـ ${-days} أيام", "Overdue by ${-days} days")
+        days == -1 -> tr("عدّى بيوم", "Overdue by a day")
+        days == 0 -> tr("النهاردة", "Today")
+        days == 1 -> tr("بكره", "Tomorrow")
+        days == 2 -> tr("بعد يومين", "In 2 days")
+        days <= 10 -> tr("بعد $days أيام", "In $days days")
+        else -> tr("بعد $days يوم", "In $days day")
     }
     return "$iso · $rel"
 }

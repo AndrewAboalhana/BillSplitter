@@ -57,8 +57,8 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
         put("stamp_text", s.stampText)
         // A user-made theme is not in the app catalog, so its colors travel with the memory.
         if (theme.custom) put("custom_theme", buildJsonObject {
-            put("name", theme.nameAr); put("paper", theme.paper); put("ink", theme.ink); put("accent", theme.accent)
-            put("emojis", theme.emojis.joinToString(" ")); put("stamp", theme.stamp)
+            put("name", theme.label); put("paper", theme.paper); put("ink", theme.ink); put("accent", theme.accent)
+            put("emojis", theme.emojis.joinToString(" ")); put("stamp", theme.stampLabel)
         })
         put("font", s.font.id); put("background", s.background.id); put("paper", s.paper.id)
         put("stamp", s.stamp.id); put("motion", s.motion.id); put("watermark", s.watermark)

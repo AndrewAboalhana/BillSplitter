@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.auth.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -57,40 +58,40 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
     val signUp = uiState.mode == AuthMode.SignUp
     StepScaffold(
         snackbar = snackbar,
-        title = if (signUp) "اعمل حسابك" else "أهلاً بيك",
-        subtitle = "سجّل دخولك عشان فواتيرك وجروباتك تتزامن.",
+        title = if (signUp) tr("اعمل حسابك", "Create your account") else tr("أهلاً بيك", "Welcome"),
+        subtitle = tr("سجّل دخولك عشان فواتيرك وجروباتك تتزامن.", "Sign in so your bills and groups sync."),
         onBack = { onIntent(AuthIntent.BackClicked) },
         bottomLabel = when {
-            uiState.isLoading -> "جاري التحميل..."
-            signUp -> "إنشاء الحساب"
-            else -> "دخول"
+            uiState.isLoading -> tr("جاري التحميل...", "Loading...")
+            signUp -> tr("إنشاء الحساب", "Create account")
+            else -> tr("دخول", "Sign in")
         },
         bottomEnabled = !uiState.isLoading,
         onBottomClick = { onIntent(AuthIntent.SubmitClicked) },
     ) {
         if (uiState.infoMessage != null) InlineSuccess(uiState.infoMessage)
-        if (signUp) LabeledField("الاسم") { AppField(uiState.name, { onIntent(AuthIntent.NameChanged(it)) }, "اسمك (بيظهر لأصحابك)", Modifier.fillMaxWidth()) }
-        LabeledField("الإيميل") { AppField(uiState.email, { onIntent(AuthIntent.EmailChanged(it)) }, "اكتب هنا", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Email) }
-        LabeledField("الباسورد") {
+        if (signUp) LabeledField(tr("الاسم", "Name")) { AppField(uiState.name, { onIntent(AuthIntent.NameChanged(it)) }, tr("اسمك (بيظهر لأصحابك)", "Your name (shown to your friends)"), Modifier.fillMaxWidth()) }
+        LabeledField(tr("الإيميل", "Email")) { AppField(uiState.email, { onIntent(AuthIntent.EmailChanged(it)) }, tr("اكتب هنا", "Type here"), Modifier.fillMaxWidth(), keyboardType = KeyboardType.Email) }
+        LabeledField(tr("الباسورد", "Password")) {
             AppField(
                 uiState.password, { onIntent(AuthIntent.PasswordChanged(it)) },
-                if (signUp) "8 حروف على الأقل" else "اكتب هنا",
+                if (signUp) tr("8 حروف على الأقل", "At least 8 characters") else tr("اكتب هنا", "Type here"),
                 Modifier.fillMaxWidth(), keyboardType = KeyboardType.Password, visualTransformation = PasswordVisualTransformation(),
             )
         }
         if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
         Text(
-            if (signUp) "عندك حساب؟ سجّل دخول" else "معندكش حساب؟ اعمل واحد",
+            if (signUp) tr("عندك حساب؟ سجّل دخول", "Have an account? Sign in") else tr("معندكش حساب؟ اعمل واحد", "No account? Create one"),
             style = MaterialTheme.typography.labelLarge.copy(color = com.billsplitter.app.core.ui.AppColors.Gold),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickableNoRipple { onIntent(AuthIntent.ModeToggled) },
         )
-        Banner(BannerKind.Info, "الحساب بيخلّي فواتيرك وجروباتك تتزامن على كل أجهزتك.")
+        Banner(BannerKind.Info, tr("الحساب بيخلّي فواتيرك وجروباتك تتزامن على كل أجهزتك.", "An account keeps your bills and groups synced across all your devices."))
     }
 }
 
 @Preview
 @Composable
 private fun AuthPreview() {
-    AppTheme { AuthContent(AuthUiState(mode = AuthMode.SignUp, errorMessage = "الإيميل ده مسجّل قبل كده"), remember { SnackbarHostState() }) {} }
+    AppTheme { AuthContent(AuthUiState(mode = AuthMode.SignUp, errorMessage = tr("الإيميل ده مسجّل قبل كده", "This email is already registered")), remember { SnackbarHostState() }) {} }
 }

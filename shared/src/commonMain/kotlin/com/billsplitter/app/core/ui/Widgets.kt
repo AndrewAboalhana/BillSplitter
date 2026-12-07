@@ -1,5 +1,6 @@
 ﻿package com.billsplitter.app.core.ui
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -62,15 +63,15 @@ fun UploadZone(onGallery: () -> Unit, onCamera: () -> Unit, modifier: Modifier =
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         AppLogo(64.dp)
-        Text("ارفع صورة الفاتورة", style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp))
+        Text(tr("ارفع صورة الفاتورة", "Upload the receipt photo"), style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp))
         Text(
-            "اضغط أو اختار الصورة هنا\nوالباقي علينا: بنستخرج الأصناف والأسعار",
+            tr("اضغط أو اختار الصورة هنا\nوالباقي علينا: بنستخرج الأصناف والأسعار", "Tap or pick the photo here\nand we'll handle the rest: we extract the items and prices"),
             style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
             textAlign = TextAlign.Center,
         )
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            GhostButton("🖼️ معرض", onGallery, Modifier.weight(1f))
-            GhostButton("📸 كاميرا", onCamera, Modifier.weight(1f))
+            GhostButton(tr("🖼️ معرض", "🖼️ Gallery"), onGallery, Modifier.weight(1f))
+            GhostButton(tr("📸 كاميرا", "📸 Camera"), onCamera, Modifier.weight(1f))
         }
     }
 }
@@ -89,15 +90,15 @@ private fun ConsentCard(onAccept: () -> Unit, onDismiss: () -> Unit) {
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("إرسال صورة الفاتورة للمعالجة", style = MaterialTheme.typography.titleLarge)
+        Text(tr("إرسال صورة الفاتورة للمعالجة", "Send receipt photo for processing"), style = MaterialTheme.typography.titleLarge)
         Text(
-            "عشان نستخرج الأصناف، صورة الفاتورة هتتبعت بشكل مشفّر لسيرفرنا، ومنه لخدمة Google Gemini للذكاء الاصطناعي. " +
-                "مابنخزنش الصورة ولا بنسجّلها. تقدر تسحب موافقتك في أي وقت من الإعدادات. موافق؟",
+            tr("عشان نستخرج الأصناف، صورة الفاتورة هتتبعت بشكل مشفّر لسيرفرنا، ومنه لخدمة Google Gemini للذكاء الاصطناعي. ", "To extract the items, the receipt photo is sent encrypted to our server, and from there to Google's Gemini AI service. ") +
+                tr("مابنخزنش الصورة ولا بنسجّلها. تقدر تسحب موافقتك في أي وقت من الإعدادات. موافق؟", "We don't store or log the photo. You can withdraw your consent anytime in Settings. Do you agree?"),
             style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2),
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GoldButton("موافق", onAccept, Modifier.weight(1f))
-            SoftButton("إلغاء", onDismiss, Modifier.weight(1f))
+            GoldButton(tr("موافق", "Agree"), onAccept, Modifier.weight(1f))
+            SoftButton(tr("إلغاء", "Cancel"), onDismiss, Modifier.weight(1f))
         }
     }
 }
@@ -111,8 +112,8 @@ private fun WidgetsPreview() {
                 UploadZone({}, {})
                 ConsentCard({}, {})
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GoldButton("موافق", {}, Modifier.weight(1f))
-                    GhostButton("رجوع", {}, Modifier.weight(1f))
+                    GoldButton(tr("موافق", "Agree"), {}, Modifier.weight(1f))
+                    GhostButton(tr("رجوع", "Back"), {}, Modifier.weight(1f))
                     AddButton({})
                     DelButton({})
                 }

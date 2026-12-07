@@ -1,5 +1,6 @@
 ﻿package com.billsplitter.app.feature.people.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -68,20 +69,20 @@ fun PeopleScreen(
 private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, onIntent: (PeopleIntent) -> Unit) {
     StepScaffold(
         snackbar = snackbar,
-        title = "الأشخاص",
+        title = tr("الأشخاص", "People"),
         onBack = { onIntent(PeopleIntent.BackClicked) },
-        bottomLabel = "التالي",
+        bottomLabel = tr("التالي", "Next"),
         onBottomClick = { onIntent(PeopleIntent.NextClicked) },
     ) {
-        LabeledField("اسم الشخص") {
-            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, "اكتب هنا", Modifier.fillMaxWidth())
+        LabeledField(tr("اسم الشخص", "Person's name")) {
+            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, tr("اكتب هنا", "Type here"), Modifier.fillMaxWidth())
         }
-        GoldButton("إضافة", { onIntent(PeopleIntent.AddClicked) }, Modifier.fillMaxWidth())
+        GoldButton(tr("إضافة", "Add"), { onIntent(PeopleIntent.AddClicked) }, Modifier.fillMaxWidth())
         SavedPeopleSection(uiState, onIntent)
         if (uiState.people.isEmpty()) {
-            EmptyState(AppIcon.Users, "مفيش أشخاص لسه", "ضيف اسمك وأسماء صحابك.")
+            EmptyState(AppIcon.Users, tr("مفيش أشخاص لسه", "No people yet"), tr("ضيف اسمك وأسماء صحابك.", "Add your name and your friends' names."))
         } else {
-            Text("صحابك في الفاتورة", style = MaterialTheme.typography.titleMedium)
+            Text(tr("صحابك في الفاتورة", "Your friends on the bill"), style = MaterialTheme.typography.titleMedium)
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 uiState.people.forEach { p ->
                     PersonRow(
@@ -101,7 +102,7 @@ private fun SavedPeopleSection(uiState: PeopleUiState, onIntent: (PeopleIntent) 
     val usable = uiState.saved.filter { !it.locked && it.name != null }
     when {
         uiState.isPro && usable.isNotEmpty() -> {
-            Text("أسماء محفوظة", style = MaterialTheme.typography.titleMedium)
+            Text(tr("أسماء محفوظة", "Saved names"), style = MaterialTheme.typography.titleMedium)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -116,7 +117,7 @@ private fun SavedPeopleSection(uiState: PeopleUiState, onIntent: (PeopleIntent) 
             }
         }
         !uiState.isPro && uiState.lockedCount > 0 -> {
-            Text("أسماء محفوظة 🔒", style = MaterialTheme.typography.titleMedium)
+            Text(tr("أسماء محفوظة 🔒", "Saved names 🔒"), style = MaterialTheme.typography.titleMedium)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -127,8 +128,8 @@ private fun SavedPeopleSection(uiState: PeopleUiState, onIntent: (PeopleIntent) 
                     )
                 }
             }
-            Hint("عندك ${uiState.lockedCount} اسم محفوظ. جدّد Pro وهترجعلك كلهم.")
-            GoldButton("جدّد Pro وارجّع أسماءك", { onIntent(PeopleIntent.UnlockClicked) }, Modifier.fillMaxWidth())
+            Hint(tr("عندك ${uiState.lockedCount} اسم محفوظ. جدّد Pro وهترجعلك كلهم.", "You have ${uiState.lockedCount} saved names. Renew Pro and they all come back."))
+            GoldButton(tr("جدّد Pro وارجّع أسماءك", "Renew Pro and get your names back"), { onIntent(PeopleIntent.UnlockClicked) }, Modifier.fillMaxWidth())
         }
     }
 }
@@ -138,7 +139,7 @@ private fun SavedPeopleSection(uiState: PeopleUiState, onIntent: (PeopleIntent) 
 private fun PeoplePreview() {
     AppTheme {
         PeopleContent(
-            PeopleUiState(people = listOf(Person("p1", "أحمد", "😊", 0), Person("p2", "سارة", "😎", 1), Person("p3", "كريم", "🤩", 2))),
+            PeopleUiState(people = listOf(Person("p1", tr("أحمد", "Ahmed"), "😊", 0), Person("p2", tr("سارة", "Sara"), "😎", 1), Person("p3", tr("كريم", "Karim"), "🤩", 2))),
             remember { SnackbarHostState() },
         ) {}
     }

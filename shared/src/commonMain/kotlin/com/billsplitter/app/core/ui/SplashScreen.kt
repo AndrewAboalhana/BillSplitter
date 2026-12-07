@@ -1,5 +1,6 @@
 package com.billsplitter.app.core.ui
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,9 +24,9 @@ fun SplashScreen() {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             AppLogo(112.dp)
             Spacer(Modifier.height(18.dp))
-            Text("قسّم الحساب", style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp))
+            Text(tr("قسّم الحساب", "Bill Splitter"), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp))
             Spacer(Modifier.height(10.dp))
-            Text("حساب هادي، من غير دوشة", style = MaterialTheme.typography.bodySmall)
+            Text(tr("حساب هادي، من غير دوشة", "A calm way to split, no fuss"), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.pro.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase
@@ -53,7 +54,7 @@ class ProViewModel(
             when (val r = purchase()) {
                 PurchaseResult.Success -> {
                     setState { copy(purchasing = false, pending = false) }
-                    sendEffect(ProUiEffect.Ui.ShowMessage("أهلاً في Pro! 🎉"))
+                    sendEffect(ProUiEffect.Ui.ShowMessage(tr("أهلاً في Pro! 🎉", "Welcome to Pro! 🎉")))
                 }
                 PurchaseResult.Pending -> setState { copy(purchasing = false, pending = true) }
                 PurchaseResult.Cancelled -> setState { copy(purchasing = false) }
@@ -69,17 +70,17 @@ class ProViewModel(
             val r = restore()
             setState { copy(purchasing = false) }
             sendEffect(
-                ProUiEffect.Ui.ShowMessage(if (r == PurchaseResult.Success) "تمام، Pro شغّال ✅" else "ملقيناش اشتراك على حسابك في المتجر"),
+                ProUiEffect.Ui.ShowMessage(if (r == PurchaseResult.Success) tr("تمام، Pro شغّال ✅", "Done, Pro is active ✅") else tr("ملقيناش اشتراك على حسابك في المتجر", "We couldn't find a subscription on your store account")),
             )
         }
     }
 
     private fun message(code: String) = when (code) {
-        "sign_in_required" -> "سجّل دخول بحساب الأول"
-        "already_owned" -> "عندك اشتراك بالفعل — جرّب «استعادة المشتريات»"
-        "product_unavailable" -> "الاشتراك مش متاح دلوقتي، جرّب بعد شوية"
-        "unsupported" -> "الشراء على iPhone لسه مش متاح"
-        "verify_failed" -> "الدفع تم لكن لسه مأكدناش — جرّب «اتأكد من الدفع»"
-        else -> "الدفع مانجحش، مفيش فلوس اتخصمت. جرّب تاني"
+        "sign_in_required" -> tr("سجّل دخول بحساب الأول", "Sign in with an account first")
+        "already_owned" -> tr("عندك اشتراك بالفعل — جرّب «استعادة المشتريات»", "You already have a subscription — try «Restore purchases»")
+        "product_unavailable" -> tr("الاشتراك مش متاح دلوقتي، جرّب بعد شوية", "Subscriptions aren't available right now, try again in a bit")
+        "unsupported" -> tr("الشراء على iPhone لسه مش متاح", "Purchasing on iPhone isn't available yet")
+        "verify_failed" -> tr("الدفع تم لكن لسه مأكدناش — جرّب «اتأكد من الدفع»", "Payment went through but we haven't confirmed it yet — try «Check payment»")
+        else -> tr("الدفع مانجحش، مفيش فلوس اتخصمت. جرّب تاني", "Payment failed, no money was charged. Try again")
     }
 }

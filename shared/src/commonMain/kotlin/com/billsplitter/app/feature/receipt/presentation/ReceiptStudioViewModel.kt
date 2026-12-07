@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.receipt.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.core.ui.format2
@@ -43,7 +44,7 @@ class ReceiptStudioViewModel(
                 override ?: ReceiptData(
                     lines = calculateShares(bill).map { ReceiptLine(it.person.name, it.total.format2()) },
                     total = calculateShares.totals(bill).total.format2(),
-                    currency = bill.currency.ifBlank { "ج.م" },
+                    currency = bill.currency.ifBlank { tr("ج.م", "EGP") },
                 )
             }.collect { data ->
                 // A new source (history entry, group) brings its own caption; plain bill edits keep what the user typed.
@@ -74,7 +75,7 @@ class ReceiptStudioViewModel(
                 // Start from the selected theme's look; saving creates a new custom theme (built-in themes stay untouched).
                 val t = uiState.value.theme
                 if (!uiState.value.isPro) sendEffect(ReceiptStudioUiEffect.Navigation.ToPro)
-                else setState { copy(editor = ThemeEditor(name = (t.nameAr + " (معدّل)").take(20), paper = t.paper, ink = t.ink, accent = t.accent, emojis = t.emojis.joinToString(" "), stamp = t.stamp)) }
+                else setState { copy(editor = ThemeEditor(name = (t.label + tr(" (معدّل)", " (edited)")).take(20), paper = t.paper, ink = t.ink, accent = t.accent, emojis = t.emojis.joinToString(" "), stamp = t.stamp)) }
             }
             ReceiptStudioIntent.EditorCancelled -> setState { copy(editor = null) }
             is ReceiptStudioIntent.EditorName -> editor { copy(name = intent.v.take(20)) }
@@ -104,9 +105,9 @@ class ReceiptStudioViewModel(
         val e = uiState.value.editor ?: return
         if (!uiState.value.isPro) { sendEffect(ReceiptStudioUiEffect.Navigation.ToPro); return }
         val theme = ReceiptTheme(
-            id = "c" + nowMs(), nameAr = e.name.trim().ifBlank { "ثيمي" }, paper = e.paper, ink = e.ink, accent = e.accent,
+            id = "c" + nowMs(), nameAr = e.name.trim().ifBlank { tr("ثيمي", "My theme") }, paper = e.paper, ink = e.ink, accent = e.accent,
             emojis = e.emojis.trim().split(' ').filter { it.isNotBlank() }.ifEmpty { if (e.emojis.isNotBlank()) listOf(e.emojis.trim()) else emptyList() },
-            stamp = e.stamp.trim().ifBlank { "تم الدفع" }, pro = true, custom = true,
+            stamp = e.stamp.trim().ifBlank { tr("تم الدفع", "PAID") }, pro = true, custom = true,
         )
         saveCustom(theme)
         setState { copy(editor = null, theme = theme) }
@@ -117,8 +118,8 @@ class ReceiptStudioViewModel(
         val s = uiState.value
         if (!s.isPro) { sendEffect(ReceiptStudioUiEffect.Navigation.ToPro); return }
         viewModelScope.launch {
-            saveMemory(s.caption.ifBlank { "فاتورة" }, s.theme, s.style, s.data, s.caption)
-                .onSuccess { sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage("اتحفظت في ذكرياتك ✨")) }
+            saveMemory(s.caption.ifBlank { tr("فاتورة", "Receipt") }, s.theme, s.style, s.data, s.caption)
+                .onSuccess { sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(tr("اتحفظت في ذكرياتك ✨", "Saved to your memories ✨"))) }
                 .onFailure { e -> sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(e.toUserMessage())) }
         }
     }

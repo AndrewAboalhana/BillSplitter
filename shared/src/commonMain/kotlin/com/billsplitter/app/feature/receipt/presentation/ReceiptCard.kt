@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.receipt.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -154,7 +155,7 @@ fun ReceiptCard(
             }
             Dash(ink)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("الإجمالي", style = MaterialTheme.typography.titleMedium.copy(color = ink, fontWeight = FontWeight.Bold).f())
+                Text(tr("الإجمالي", "Total"), style = MaterialTheme.typography.titleMedium.copy(color = ink, fontWeight = FontWeight.Bold).f())
                 Text("${data.total} ${data.currency}", style = MaterialTheme.typography.titleMedium.copy(color = accent, fontWeight = FontWeight.Bold).f())
             }
             if (caption.isNotBlank()) Text(caption, style = MaterialTheme.typography.bodyMedium.copy(color = ink, textAlign = TextAlign.Center).f())
@@ -166,7 +167,7 @@ fun ReceiptCard(
                         else -> it
                     }
                 }
-                Text(style.stampText.ifBlank { theme.stamp }, modifier = stampMod, style = MaterialTheme.typography.titleMedium.copy(color = accent, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center).f())
+                Text(style.stampText.ifBlank { theme.stampLabel }, modifier = stampMod, style = MaterialTheme.typography.titleMedium.copy(color = accent, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center).f())
             }
             if (watermark) Text(APP_WATERMARK, style = MaterialTheme.typography.labelSmall.copy(color = ink.copy(alpha = 0.5f)).f())
         }

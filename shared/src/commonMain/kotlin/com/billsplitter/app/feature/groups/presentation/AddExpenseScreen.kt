@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.groups.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -68,9 +69,9 @@ private fun SectionLabel(text: String) {
 private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHostState, onIntent: (AddExpenseIntent) -> Unit) {
     StepScaffold(
         snackbar = snackbar,
-        title = "مصروف جديد",
-        subtitle = "اكتب التفاصيل واختار مين دفع",
-        bottomLabel = if (uiState.isSaving) "جاري الحفظ..." else "حفظ المصروف",
+        title = tr("مصروف جديد", "New expense"),
+        subtitle = tr("اكتب التفاصيل واختار مين دفع", "Enter the details and pick who paid"),
+        bottomLabel = if (uiState.isSaving) tr("جاري الحفظ...", "Saving...") else tr("حفظ المصروف", "Save expense"),
         bottomEnabled = !uiState.isSaving && !uiState.isLoading && uiState.members.isNotEmpty(),
         onBottomClick = { onIntent(AddExpenseIntent.SaveClicked) },
         topBack = { onIntent(AddExpenseIntent.BackClicked) },
@@ -78,28 +79,28 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
         when {
             uiState.isLoading -> LoadingBlock()
             uiState.members.isEmpty() -> {
-                EmptyState(AppIcon.WifiOff, "مش قادر أحمّل الأعضاء", uiState.errorMessage ?: "حصل خطأ")
-                SoftButton("جرّب تاني", { onIntent(AddExpenseIntent.RetryClicked) }, Modifier.fillMaxWidth())
+                EmptyState(AppIcon.WifiOff, tr("مش قادر أحمّل الأعضاء", "Can't load the members"), uiState.errorMessage ?: tr("حصل خطأ", "Something went wrong"))
+                SoftButton(tr("جرّب تاني", "Try again"), { onIntent(AddExpenseIntent.RetryClicked) }, Modifier.fillMaxWidth())
             }
             else -> {
-                SoftButton("صوّر الفاتورة وحدّد المبلغ تلقائي", { onIntent(AddExpenseIntent.ScanClicked) }, Modifier.fillMaxWidth())
-                SoftButton("🧾 قسّم بالأصناف (كل صنف على ناس معينة)", { onIntent(AddExpenseIntent.ItemSplitClicked) }, Modifier.fillMaxWidth())
-                LabeledField("الوصف") { AppField(uiState.title, { onIntent(AddExpenseIntent.TitleChanged(it)) }, "عشا الأربع", Modifier.fillMaxWidth()) }
-                LabeledField("المبلغ") {
+                SoftButton(tr("صوّر الفاتورة وحدّد المبلغ تلقائي", "Snap the receipt and set the amount automatically"), { onIntent(AddExpenseIntent.ScanClicked) }, Modifier.fillMaxWidth())
+                SoftButton(tr("🧾 قسّم بالأصناف (كل صنف على ناس معينة)", "🧾 Split by items (each item on specific people)"), { onIntent(AddExpenseIntent.ItemSplitClicked) }, Modifier.fillMaxWidth())
+                LabeledField(tr("الوصف", "Description")) { AppField(uiState.title, { onIntent(AddExpenseIntent.TitleChanged(it)) }, tr("عشا الأربع", "Dinner for four"), Modifier.fillMaxWidth()) }
+                LabeledField(tr("المبلغ", "Amount")) {
                     AppField(uiState.amountText, { onIntent(AddExpenseIntent.AmountChanged(it)) }, "0.00", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Decimal)
                 }
                 val cents = uiState.amountText.toCentsOrZero()
                 val chosen = uiState.members.map { it.id }.filter { it in uiState.participantIds }
                 val shares = uiState.itemSplits ?: if (cents > 0 && chosen.isNotEmpty()) SplitEquallyUseCase()(cents, chosen) else emptyMap()
 
-                SectionLabel("مين دفع؟")
+                SectionLabel(tr("مين دفع؟", "Who paid?"))
                 if (!uiState.multiPayer) {
                     MemberPills(uiState.members, selected = { it.id == uiState.paidById }, amount = { if (it.id == uiState.paidById) cents.formatCents() else "0.00" }) {
                         onIntent(AddExpenseIntent.PayerSelected(it.id))
                     }
                 } else {
                     uiState.members.forEach { m ->
-                        LabeledField(m.name + if (m.isMe) " (أنت)" else "") {
+                        LabeledField(m.name + if (m.isMe) tr(" (أنت)", " (you)") else "") {
                             AppField(uiState.payerAmounts[m.id].orEmpty(), { onIntent(AddExpenseIntent.PayerAmountChanged(m.id, it)) }, "0.00", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Decimal)
                         }
                     }
@@ -108,35 +109,35 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                     Banner(
                         if (cents > 0 && diff == 0L) BannerKind.Info else BannerKind.Error,
                         when {
-                            cents <= 0 -> "اكتب المبلغ الأول وبعدين وزّع مين دفع كام."
-                            diff == 0L -> "تمام — مجموع اللي اتدفع = ${cents.formatCents()}"
-                            diff > 0 -> "لسه ناقص ${diff.formatCents()} علشان يساوي المبلغ"
-                            else -> "زيادة ${(-diff).formatCents()} عن المبلغ"
+                            cents <= 0 -> tr("اكتب المبلغ الأول وبعدين وزّع مين دفع كام.", "Enter the amount first, then split who paid how much.")
+                            diff == 0L -> tr("تمام — مجموع اللي اتدفع = ${cents.formatCents()}", "All good — total paid = ${cents.formatCents()}")
+                            diff > 0 -> tr("لسه ناقص ${diff.formatCents()} علشان يساوي المبلغ", "Still ${diff.formatCents()} short of the amount")
+                            else -> tr("زيادة ${(-diff).formatCents()} عن المبلغ", "${(-diff).formatCents()} over the amount")
                         },
                     )
                 }
                 Text(
-                    if (uiState.multiPayer) "↩ دافع واحد بس" else "👥 أكتر من واحد دفع (بمبالغ مختلفة)",
+                    if (uiState.multiPayer) tr("↩ دافع واحد بس", "↩ Single payer only") else tr("👥 أكتر من واحد دفع (بمبالغ مختلفة)", "👥 More than one payer (different amounts)"),
                     style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Gold),
                     modifier = Modifier.clickableNoRipple { onIntent(AddExpenseIntent.MultiPayerToggled) },
                 )
-                SectionLabel("اتقسم على")
+                SectionLabel(tr("اتقسم على", "Split between"))
                 MemberPills(uiState.members, selected = { it.id in uiState.participantIds }, amount = { (shares[it.id] ?: 0L).formatCents() }) {
                     onIntent(AddExpenseIntent.ParticipantToggled(it.id))
                 }
                 Text(
-                    "تحديد الكل",
+                    tr("تحديد الكل", "Select all"),
                     style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Gold),
                     modifier = Modifier.clickableNoRipple { onIntent(AddExpenseIntent.SelectAllClicked) },
                 )
                 if (uiState.itemSplits != null) {
-                    Banner(BannerKind.Info, "اتقسم بالأصناف: كل واحد عليه نصيبه من الأصناف اللي اتحسبت عليه (مع الخدمة والضريبة). دوس \"تحديد الكل\" علشان ترجع للقسمة بالتساوي.")
+                    Banner(BannerKind.Info, tr("اتقسم بالأصناف: كل واحد عليه نصيبه من الأصناف اللي اتحسبت عليه (مع الخدمة والضريبة). دوس \"تحديد الكل\" علشان ترجع للقسمة بالتساوي.", "Split by items: each person owes their share of the items assigned to them (with service and VAT). Tap \"Select all\" to go back to an equal split."))
                 } else if (cents <= 0 || chosen.isEmpty()) {
-                    Banner(BannerKind.Info, "اكتب المبلغ واختار الأشخاص، وهنقسّمه بالتساوي.")
+                    Banner(BannerKind.Info, tr("اكتب المبلغ واختار الأشخاص، وهنقسّمه بالتساوي.", "Enter the amount and pick the people, and we'll split it equally."))
                 } else {
                     val low = shares.values.min()
                     val high = shares.values.max()
-                    Banner(BannerKind.Info, if (low == high) "كل واحد عليه ${low.formatCents()}" else "كل واحد عليه ${low.formatCents()} – ${high.formatCents()} (الفرق قروش التقريب)")
+                    Banner(BannerKind.Info, if (low == high) tr("كل واحد عليه ${low.formatCents()}", "Each owes ${low.formatCents()}") else tr("كل واحد عليه ${low.formatCents()} – ${high.formatCents()} (الفرق قروش التقريب)", "Each owes ${low.formatCents()} – ${high.formatCents()} (the difference is rounding)"))
                 }
                 if (uiState.formError != null) Banner(BannerKind.Error, uiState.formError)
             }
@@ -155,7 +156,7 @@ private fun MemberPills(members: List<Member>, selected: (Member) -> Boolean, am
         members.forEach { m ->
             PersonPill(
                 avatar = m.name.take(1).ifBlank { "👤" }, colorIndex = m.id.hashCode().let { if (it < 0) -it else it },
-                name = m.name + if (m.isMe) " (أنت)" else "", amount = amount(m), selected = selected(m), onClick = { onClick(m) },
+                name = m.name + if (m.isMe) tr(" (أنت)", " (you)") else "", amount = amount(m), selected = selected(m), onClick = { onClick(m) },
                 modifier = if (scroll) Modifier.width(112.dp) else Modifier.weight(1f),
             )
         }
@@ -171,7 +172,7 @@ private fun AddExpensePreview() {
     )
     AppTheme {
         AddExpenseContent(
-            AddExpenseUiState(groupName = "رحلة الساحل", members = members, title = "عشا", amountText = "100", paidById = "a", participantIds = setOf("a", "b")),
+            AddExpenseUiState(groupName = tr("رحلة الساحل", "Beach trip"), members = members, title = tr("عشا", "Dinner"), amountText = "100", paidById = "a", participantIds = setOf("a", "b")),
             remember { SnackbarHostState() },
         ) {}
     }

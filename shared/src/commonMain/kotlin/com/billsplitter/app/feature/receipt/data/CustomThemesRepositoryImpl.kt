@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.receipt.data
 
+import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.core.platform.KeyValueStore
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptTheme
 import com.billsplitter.app.feature.receipt.domain.repository.CustomThemesRepository
@@ -23,9 +24,9 @@ class CustomThemesRepositoryImpl(private val store: KeyValueStore) : CustomTheme
             fun s(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull
             fun c(k: String) = o[k]?.jsonPrimitive?.longOrNull
             ReceiptTheme(
-                id = s("id") ?: return@mapNotNull null, nameAr = s("name").orEmpty().ifBlank { "ثيمي" },
+                id = s("id") ?: return@mapNotNull null, nameAr = s("name").orEmpty().ifBlank { tr("ثيمي", "My theme") },
                 paper = c("paper") ?: return@mapNotNull null, ink = c("ink") ?: return@mapNotNull null, accent = c("accent") ?: return@mapNotNull null,
-                emojis = s("emojis").orEmpty().split(' ').filter { it.isNotBlank() }, stamp = s("stamp").orEmpty().ifBlank { "تم الدفع" },
+                emojis = s("emojis").orEmpty().split(' ').filter { it.isNotBlank() }, stamp = s("stamp").orEmpty().ifBlank { tr("تم الدفع", "PAID") },
                 pro = true, custom = true,
             )
         }

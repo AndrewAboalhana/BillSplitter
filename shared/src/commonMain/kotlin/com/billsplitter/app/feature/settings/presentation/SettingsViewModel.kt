@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.settings.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel
@@ -24,6 +25,7 @@ class SettingsViewModel(
     private val getInstapay: GetMyInstapayAddressUseCase,
     private val saveInstapay: SetInstapayAddressUseCase,
     private val setTheme: com.billsplitter.app.feature.settings.domain.usecase.SetThemeUseCase,
+    private val setLanguage: com.billsplitter.app.feature.settings.domain.usecase.SetLanguageUseCase,
     observePro: com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase,
     private val refreshPro: com.billsplitter.app.feature.pro.domain.usecase.RefreshProUseCase,
 ) : BaseViewModel<SettingsIntent, SettingsUiState, SettingsUiEffect>(SettingsUiState()) {
@@ -34,7 +36,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             combine(observeUser(), observeQuota(), observeSettings()) { u, q, s -> Triple(u, q, s) }.collect { (u, q, s) ->
                 val signedInNow = u != null && uiState.value.user == null
-                setState { copy(user = u, quota = q, aiConsentGiven = s.aiConsentGiven, theme = s.theme) }
+                setState { copy(user = u, quota = q, aiConsentGiven = s.aiConsentGiven, theme = s.theme, language = s.language) }
                 if (signedInNow) loadInstapay()
             }
         }
@@ -54,12 +56,13 @@ class SettingsViewModel(
             SettingsIntent.DialogDismissed -> setState { copy(showSignOutConfirm = false, showDeleteConfirm = false) }
             SettingsIntent.RevokeConsentClicked -> {
                 revokeConsent()
-                sendEffect(SettingsUiEffect.Ui.ShowMessage("اتلغت الموافقة — هنسألك تاني قبل أول مسح"))
+                sendEffect(SettingsUiEffect.Ui.ShowMessage(tr("اتلغت الموافقة — هنسألك تاني قبل أول مسح", "Consent withdrawn — we'll ask again before your first scan")))
             }
             SettingsIntent.PrivacyPolicyClicked -> sendEffect(SettingsUiEffect.Ui.OpenUrl(PRIVACY_URL))
             is SettingsIntent.InstapayChanged -> setState { copy(instapayText = intent.value.take(80)) }
             SettingsIntent.InstapaySaveClicked -> saveInstapayAddress()
             is SettingsIntent.ThemeSelected -> setTheme(intent.mode)
+            is SettingsIntent.LanguageSelected -> setLanguage(intent.language)
             SettingsIntent.MemoriesClicked -> sendEffect(SettingsUiEffect.Navigation.ToMemories)
             SettingsIntent.ProClicked -> sendEffect(SettingsUiEffect.Navigation.ToPro)
             SettingsIntent.BackClicked -> sendEffect(SettingsUiEffect.Navigation.NavigateBack)
@@ -80,7 +83,7 @@ class SettingsViewModel(
             saveInstapay(value)
                 .onSuccess {
                     setState { copy(isSavingInstapay = false, instapayText = value, instapaySaved = value) }
-                    sendEffect(SettingsUiEffect.Ui.ShowMessage(if (value.isEmpty()) "اتشال عنوان InstaPay" else "اتحفظ عنوان InstaPay"))
+                    sendEffect(SettingsUiEffect.Ui.ShowMessage(if (value.isEmpty()) tr("اتشال عنوان InstaPay", "InstaPay address removed") else tr("اتحفظ عنوان InstaPay", "InstaPay address saved")))
                 }
                 .onFailure { e -> setState { copy(isSavingInstapay = false, errorMessage = e.toUserMessage()) } }
         }

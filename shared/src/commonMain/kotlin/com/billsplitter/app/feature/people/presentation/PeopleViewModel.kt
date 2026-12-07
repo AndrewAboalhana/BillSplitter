@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.people.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase
@@ -52,7 +53,7 @@ class PeopleViewModel(
             }
             PeopleIntent.UnlockClicked -> sendEffect(PeopleUiEffect.Navigation.ToPro)
             PeopleIntent.NextClicked ->
-                if (uiState.value.people.isEmpty()) sendEffect(PeopleUiEffect.Ui.ShowMessage("أضف شخص واحد على الأقل"))
+                if (uiState.value.people.isEmpty()) sendEffect(PeopleUiEffect.Ui.ShowMessage(tr("أضف شخص واحد على الأقل", "Add at least one person")))
                 else sendEffect(PeopleUiEffect.Navigation.ToAssign)
             PeopleIntent.BackClicked -> sendEffect(PeopleUiEffect.Navigation.NavigateBack)
         }
@@ -70,11 +71,11 @@ class PeopleViewModel(
             setState { copy(nameInput = "") }
             // Pro: remember the name for next time. Free: nothing is stored (server also refuses).
             if (uiState.value.isPro) viewModelScope.launch { saveSaved(name).onSuccess { loadSaved() } }
-        } else sendEffect(PeopleUiEffect.Ui.ShowMessage("الاسم ده موجود بالفعل"))
+        } else sendEffect(PeopleUiEffect.Ui.ShowMessage(tr("الاسم ده موجود بالفعل", "This name already exists")))
     }
 
     private fun useSaved(id: String) {
         val name = uiState.value.saved.firstOrNull { it.id == id && !it.locked }?.name ?: return
-        if (!addPerson(name)) sendEffect(PeopleUiEffect.Ui.ShowMessage("الاسم ده موجود بالفعل"))
+        if (!addPerson(name)) sendEffect(PeopleUiEffect.Ui.ShowMessage(tr("الاسم ده موجود بالفعل", "This name already exists")))
     }
 }

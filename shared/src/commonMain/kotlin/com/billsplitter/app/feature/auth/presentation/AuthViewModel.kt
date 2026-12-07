@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.auth.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel
@@ -44,7 +45,7 @@ class AuthViewModel(
                         if (outcome == SignUpOutcome.SignedIn) finish()
                         else setState {
                             copy(isLoading = false, mode = AuthMode.SignIn, password = "",
-                                infoMessage = "بعتنالك رسالة تفعيل على الإيميل — فعّل الحساب وبعدين سجّل دخول")
+                                infoMessage = tr("بعتنالك رسالة تفعيل على الإيميل — فعّل الحساب وبعدين سجّل دخول", "We sent an activation email — confirm your account, then sign in"))
                         }
                     }
                     .onFailure { e -> setState { copy(isLoading = false, errorMessage = e.toUserMessage()) } }
