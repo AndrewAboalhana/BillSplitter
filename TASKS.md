@@ -234,3 +234,6 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 ## Phase 27 — Limit can't be reset by clearing app data
 - `DeviceId` now prefers `HardwareId` (Android `ANDROID_ID`, iOS `identifierForVendor`) over the random id stored in app data, so "clear data/reinstall" keeps the same device counter. Remaining gaps: factory reset, rooted/spoofed devices, iOS vendor-wide uninstall; real attestation (Play Integrity / App Attest) stays in `docs/BACKLOG.md`. Existing installs get a new device id once (their device counter starts fresh).
 - NOT verified: compile (CI only), iOS `HardwareId` blind-written.
+
+## Phase 28 — Pro branch gets the rebrand adjustments handling
+- Ported from `feat/rebrand-groups-supabase`: AI auto-detect of delivery/discount/tip/deposit/service/VAT (prompt in `ReceiptPrompt.kt` + `scan-receipt/index.ts`, `DetectedAdjustments`, `ApplyDetectedAdjustmentsUseCase`), and the toggle fix: tapping VAT/service/etc. with value 0 no longer silently fails — it shows a message ("Value is 0 — … stays off", or "Enter a value first — it turns on once you save"). Tests: `DetectedAdjustmentsTest`, `ParseScanJsonTest`. Needs `supabase functions deploy scan-receipt` (prompt changed; untested on real receipts). Compile: CI only.

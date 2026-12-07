@@ -51,15 +51,6 @@ private val ADJUSTMENTS = listOf(
     AdjInfo(AdjustmentKind.Deposit, "💵", tr("العربون", "Deposit")),
 )
 
-private fun Bill.isOn(kind: AdjustmentKind) = when (kind) {
-    AdjustmentKind.Tax -> vatOn && vatRate > 0.0
-    AdjustmentKind.Service -> serviceOn && serviceRate > 0.0
-    AdjustmentKind.Discount -> discount.on
-    AdjustmentKind.Delivery -> delivery.on
-    AdjustmentKind.Tip -> tip.on
-    AdjustmentKind.Deposit -> deposit.on
-}
-
 private fun Bill.caption(kind: AdjustmentKind, cur: String): String {
     fun Adjustment.text() = if (percent) "${value.toInputText()}%" else "${value.format2()} $cur"
     return when (kind) {

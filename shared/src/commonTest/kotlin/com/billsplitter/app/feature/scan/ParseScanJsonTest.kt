@@ -29,4 +29,18 @@ class ParseScanJsonTest {
         val e = assertFailsWith<ScanException> { parseScanJson("sorry I cannot") }
         assertEquals("الـ AI مردش JSON صح", e.message)
     }
+
+    @Test
+    fun parsesDeliveryDiscountTipAndDeposit() {
+        val r = parseScanJson("""{"items":[],"serviceRate":0,"vatRate":14,"delivery":30,"discount":10,"discountPercent":true,"tip":"5","tipPercent":false,"deposit":100}""")
+        assertEquals(30.0, r.delivery); assertEquals(10.0, r.discount); assertEquals(true, r.discountPercent)
+        assertEquals(5.0, r.tip); assertEquals(false, r.tipPercent); assertEquals(100.0, r.deposit)
+        assertEquals(14.0, r.toDetected().vatRate)
+    }
+
+    @Test
+    fun oldReplyWithoutExtrasStillParses() {
+        val r = parseScanJson("""{"items":[{"name":"a","price":1}],"serviceRate":12,"vatRate":14}""")
+        assertEquals(null, r.delivery); assertEquals(false, r.discountPercent)
+    }
 }

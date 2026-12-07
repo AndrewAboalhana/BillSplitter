@@ -79,7 +79,18 @@ internal fun parseScanJson(raw: String): ScanResult {
         currency = obj["currency"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
         serviceRate = obj["serviceRate"]?.num(),
         vatRate = obj["vatRate"]?.num(),
+        delivery = obj["delivery"]?.num(),
+        discount = obj["discount"]?.num(),
+        discountPercent = obj["discountPercent"]?.flag() ?: false,
+        tip = obj["tip"]?.num(),
+        tipPercent = obj["tipPercent"]?.flag() ?: false,
+        deposit = obj["deposit"]?.num(),
     )
+}
+
+private fun kotlinx.serialization.json.JsonElement.flag(): Boolean? {
+    val p = this as? JsonPrimitive ?: return null
+    return p.contentOrNull?.trim()?.lowercase()?.let { it == "true" || it == "1" || it == "yes" }
 }
 
 private fun kotlinx.serialization.json.JsonElement.num(): Double? {
