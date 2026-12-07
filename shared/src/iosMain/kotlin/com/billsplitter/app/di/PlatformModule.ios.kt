@@ -9,6 +9,7 @@ import org.koin.dsl.module
 
 actual val platformModule: Module = module {
     single { KeyValueStore() }
+    single { com.billsplitter.app.core.platform.HardwareId() }
     single { PlatformShare() }
     single { PlatformClipboard() }
     single { PlatformApps() }
