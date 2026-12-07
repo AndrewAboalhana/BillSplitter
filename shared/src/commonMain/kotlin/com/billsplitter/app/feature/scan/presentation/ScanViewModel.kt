@@ -95,15 +95,26 @@ class ScanViewModel(
         when {
             // No account needed: an anonymous guest session carries the same daily quota.
             !hasSession() -> startGuest(source)
-            quota?.exhausted == true -> setState {
-                copy(errorMessage = "خلّصت الـ ${quota.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي")
-            }
+            // The cached quota can be stale (reset server-side, new day, Pro upgrade): confirm with the server before blocking.
+            quota?.exhausted == true -> verifyExhausted(source)
             !observeSettings().value.aiConsentGiven -> {
                 pendingAfterConsent = source
                 setState { copy(showConsentDialog = true) }
             }
             source == ScanIntent.CameraClicked -> sendEffect(ScanUiEffect.Ui.LaunchCamera)
             else -> sendEffect(ScanUiEffect.Ui.LaunchGallery)
+        }
+    }
+
+    private fun verifyExhausted(source: ScanIntent) {
+        viewModelScope.launch {
+            setState { copy(isLoading = true, errorMessage = null) }
+            refreshQuota()
+            setState { copy(isLoading = false) }
+            val fresh = observeQuota().value
+            if (fresh?.exhausted == true) setState {
+                copy(errorMessage = "خلّصت الـ ${fresh.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي")
+            } else requestPicker(source)
         }
     }
 
