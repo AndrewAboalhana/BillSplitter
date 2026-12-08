@@ -5,7 +5,8 @@
  */
 package com.billsplitter.app.feature.groups.domain.model
 
-data class GroupSummary(val id: String, val name: String, val currency: String, val memberCount: Int)
+/** [icon] = backend key ("sparkle" / "home" / "receipt" / "activity"), see core/ui/GroupIcons. */
+data class GroupSummary(val id: String, val name: String, val currency: String, val memberCount: Int, val icon: String = "sparkle")
 
 data class Member(
     val id: String,

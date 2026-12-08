@@ -82,8 +82,8 @@ fun StatusChip(text: String, kind: ChipKind, modifier: Modifier = Modifier) {
 
 /** Rounded square icon tile (canvas: 34–52dp, radius ~1/3). */
 @Composable
-fun IconTile(icon: AppIcon, bg: Color, ink: Color, size: Dp = 48.dp, iconSize: Dp = 22.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(size / 3)).background(bg), contentAlignment = Alignment.Center) {
+fun IconTile(icon: AppIcon, bg: Color, ink: Color, size: Dp = 48.dp, iconSize: Dp = 22.dp, modifier: Modifier = Modifier) {
+    Box(modifier.size(size).clip(RoundedCornerShape(size / 3)).background(bg), contentAlignment = Alignment.Center) {
         AppIconView(icon, size = iconSize, tint = ink)
     }
 }

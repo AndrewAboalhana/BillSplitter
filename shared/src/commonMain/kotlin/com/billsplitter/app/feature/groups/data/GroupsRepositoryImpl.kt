@@ -45,12 +45,13 @@ class GroupsRepositoryImpl(
     override fun openGroup(id: String) { _active.value = id }
 
     override suspend fun listGroups(): Result<List<GroupSummary>> = call {
-        client.get("groups?select=id,name,currency,group_members(count)&order=created_at.desc").rows().map { g ->
+        client.get("groups?select=id,name,currency,icon,group_members(count)&order=created_at.desc").rows().map { g ->
             GroupSummary(
                 id = g.str("id"),
                 name = g.str("name"),
                 currency = g.str("currency").ifBlank { "EGP" },
                 memberCount = g["group_members"]?.jsonArray?.firstOrNull()?.jsonObject?.get("count")?.jsonPrimitive?.intOrNull ?: 0,
+                icon = g.str("icon").ifBlank { "sparkle" },
             )
         }
     }
@@ -107,8 +108,11 @@ class GroupsRepositoryImpl(
         )
     }
 
-    override suspend fun createGroup(name: String): Result<String> = call {
-        client.rpc("create_group", buildJsonObject { put("p_name", name) }).jsonPrimitive.content
+    override suspend fun createGroup(name: String, icon: String): Result<String> = call {
+        val id = client.rpc("create_group", buildJsonObject { put("p_name", name) }).jsonPrimitive.content
+        // Icon is a second call so create_group (and its group limit) stays untouched; a failure keeps the default icon.
+        if (icon != "sparkle") runCatching { client.rpc("set_group_icon", buildJsonObject { put("p_group", id); put("p_icon", icon) }) }
+        id
     }
 
     override suspend fun addGhostMember(groupId: String, name: String): Result<String> = call {

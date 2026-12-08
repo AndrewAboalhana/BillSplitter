@@ -18,6 +18,8 @@ data class GroupsUiState(
     val loaded: Boolean = false,
     val showCreate: Boolean = false,
     val newName: String = "",
+    /** Picked icon key on "جروب جديد" (default sparkle). */
+    val newIcon: String = "sparkle",
     val isCreating: Boolean = false,
     val createError: String? = null,
 ) : BaseUiState

@@ -230,3 +230,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [x] A4 hook as SQL (pg_net + Vault) instead of the Dashboard webhook: `20261208160000_push_trigger.sql`. Not in CI.
 - [x] Push tap opens the group (Android: `group_id` extra → `PendingGroupOpen` → AppRoot). iOS tap → IOS-PENDING.
 - [x] A5 reminders: `send_reminders(p_group, p_member)` (1/day per sender→receiver, migration `20261208170000_reminders.sql`, test passes locally). "فكّره"/"فكّر الكل" send push; name-only members fall back to the share sheet.
+- [x] B1 group icon: `groups.icon` + `set_group_icon` (`20261208180000_group_icon_dead_tokens.sql`, test passes locally); `GroupIcons` (sparkle/home/receipt/activity with fixed tints) used by New group picker, Groups list, Home tiles; forest "اعمل الجروب". Dead push tokens now removed via `remove_push_tokens` RPC (anon + webhook secret).

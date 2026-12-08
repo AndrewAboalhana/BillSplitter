@@ -17,7 +17,7 @@ interface GroupsRepository {
 
     suspend fun listGroups(): Result<List<GroupSummary>>
     suspend fun getGroup(id: String): Result<GroupDetail>
-    suspend fun createGroup(name: String): Result<String>
+    suspend fun createGroup(name: String, icon: String = "sparkle"): Result<String>
     suspend fun addGhostMember(groupId: String, name: String): Result<String>
     /** Returns the plain invite code (shown once). [ghostMemberId] makes it a "claim this name" invite. */
     suspend fun createInvite(groupId: String, ghostMemberId: String? = null): Result<String>

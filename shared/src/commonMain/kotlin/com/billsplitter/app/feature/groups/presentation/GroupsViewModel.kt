@@ -38,7 +38,8 @@ class GroupsViewModel(
             GroupsIntent.Refresh -> if (uiState.value.signedIn) viewModelScope.launch { load(silent = uiState.value.loaded) }
             GroupsIntent.RetryClicked -> viewModelScope.launch { load() }
             is GroupsIntent.GroupClicked -> { openGroup(intent.id); sendEffect(GroupsUiEffect.Navigation.ToGroup) }
-            GroupsIntent.NewGroupClicked -> setState { copy(showCreate = true, newName = "", createError = null) }
+            GroupsIntent.NewGroupClicked -> setState { copy(showCreate = true, newName = "", newIcon = "sparkle", createError = null) }
+            is GroupsIntent.IconPicked -> setState { copy(newIcon = intent.key) }
             is GroupsIntent.NameChanged -> setState { copy(newName = intent.value, createError = null) }
             GroupsIntent.CreateCancelled -> setState { copy(showCreate = false, createError = null) }
             GroupsIntent.CreateConfirmed -> create()
@@ -66,7 +67,7 @@ class GroupsViewModel(
         }
         viewModelScope.launch {
             setState { copy(isCreating = true, createError = null) }
-            createGroup(uiState.value.newName)
+            createGroup(uiState.value.newName, uiState.value.newIcon)
                 .onSuccess { id ->
                     setState { copy(isCreating = false, showCreate = false, newName = "") }
                     openGroup(id)

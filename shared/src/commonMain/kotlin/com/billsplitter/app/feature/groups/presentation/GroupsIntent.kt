@@ -6,6 +6,7 @@
 package com.billsplitter.app.feature.groups.presentation
 
 sealed interface GroupsIntent {
+    data class IconPicked(val key: String) : GroupsIntent
     /** Screen entered: reload quietly. */
     data object Refresh : GroupsIntent
     data object RetryClicked : GroupsIntent

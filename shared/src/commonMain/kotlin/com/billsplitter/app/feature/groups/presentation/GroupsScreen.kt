@@ -2,7 +2,7 @@
  * GroupsScreen — "الجروبات" tab + "جروب جديد" (canvas "Split — New Identity" › Groups / New group).
  *
  * - Header: "الجروبات" + "الناس اللي بتقسم معاهم", white "انضم بكود" pill at the end (signed in only).
- * - Group cards: 52dp tinted icon tile (mint / peach / grey / blue by position), name, "N أعضاء", and my balance
+ * - Group cards: 52dp tile of the group's own icon (GroupIcons), name, "N أعضاء", and my balance
  *   chip (+ mint, − peach, "متسوّي" grey). Tap → GroupDetail.
  * - Dashed "جروب جديد" card (lime plus tile + copy) → [NewGroupContent] full screen.
  * - Signed out → sign-in empty state; load error → retry state.
@@ -12,6 +12,8 @@
  */
 package com.billsplitter.app.feature.groups.presentation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.background
 import com.billsplitter.app.core.i18n.tr
@@ -131,9 +133,8 @@ private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, o
 }
 
 /**
- * Canvas "New group": top back circle + "جروب جديد", "اسم الجروب" label + field, invite-code hint,
- * lime "اعمل الجروب" at the bottom. (The canvas icon picker isn't stored by the backend yet, so the tile icon
- * is still chosen by position.)
+ * Canvas "New group": top back circle + "جروب جديد", "اسم الجروب" label + field, the 4-icon picker
+ * (sparkle / home / receipt / activity, forest ring on the chosen one), invite-code hint, forest "اعمل الجروب".
  */
 @Composable
 private fun NewGroupContent(uiState: GroupsUiState, snackbar: SnackbarHostState, onIntent: (GroupsIntent) -> Unit) {
@@ -142,6 +143,7 @@ private fun NewGroupContent(uiState: GroupsUiState, snackbar: SnackbarHostState,
         title = tr("جروب جديد", "New group"),
         topBack = { onIntent(GroupsIntent.CreateCancelled) },
         bottomLabel = if (uiState.isCreating) "..." else tr("اعمل الجروب", "Create group"),
+        bottomForest = true,
         bottomEnabled = !uiState.isCreating && uiState.newName.isNotBlank(),
         onBottomClick = { onIntent(GroupsIntent.CreateConfirmed) },
     ) {
@@ -149,23 +151,26 @@ private fun NewGroupContent(uiState: GroupsUiState, snackbar: SnackbarHostState,
             Text(tr("اسم الجروب", "Group name"), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp))
             AppField(uiState.newName, { onIntent(GroupsIntent.NameChanged(it)) }, tr("مثلاً: رحلة الساحل", "e.g. Beach trip"), Modifier.fillMaxWidth())
         }
+        // Icon picker: four tinted 52dp tiles; the chosen one gets a 2.5dp forest ring with a 2dp gap.
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.billsplitter.app.core.ui.GroupIcon.entries.forEach { gi ->
+                val selected = gi.key == uiState.newIcon
+                Box(
+                    Modifier.border(2.5.dp, if (selected) AppColors.Hero else androidx.compose.ui.graphics.Color.Transparent, androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+                        .padding(4.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).clickable { onIntent(GroupsIntent.IconPicked(gi.key)) },
+                ) { com.billsplitter.app.core.ui.GroupIconTile(gi) }
+            }
+        }
         Text(tr("معاك كود دعوة؟ دوس «انضم بكود» بدل ما تعمل جروب.", "Got an invite code? Tap «Join with code» instead of creating a group."), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
         if (uiState.createError != null) InlineError(uiState.createError)
     }
 }
 
 @Composable
-private fun GroupRow(group: GroupSummary, index: Int, balanceCents: Long?, onClick: () -> Unit) {
-    val tiles = listOf(
-        com.billsplitter.app.core.ui.AppIcon.Users to (AppColors.Mint to AppColors.OnMint),
-        com.billsplitter.app.core.ui.AppIcon.Home to (AppColors.Peach to AppColors.OnPeach),
-        com.billsplitter.app.core.ui.AppIcon.Receipt to (AppColors.Bg3 to AppColors.Text2),
-        com.billsplitter.app.core.ui.AppIcon.Clock to (AppColors.Sky to AppColors.Blue),
-    )
-    val (icon, colors) = tiles[index % tiles.size]
+private fun GroupRow(group: GroupSummary, @Suppress("UNUSED_PARAMETER") index: Int, balanceCents: Long?, onClick: () -> Unit) {
     com.billsplitter.app.core.ui.SplitCard(modifier = Modifier.clickable(onClick = onClick), padding = 16.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            com.billsplitter.app.core.ui.IconTile(icon, colors.first, colors.second, size = 52.dp, iconSize = 24.dp)
+            com.billsplitter.app.core.ui.GroupIconTile(com.billsplitter.app.core.ui.GroupIcon.of(group.icon))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Text(tr("${group.memberCount} أعضاء", "${group.memberCount} members"), style = MaterialTheme.typography.bodySmall)

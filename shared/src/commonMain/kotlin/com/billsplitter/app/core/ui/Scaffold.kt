@@ -98,6 +98,8 @@ fun StepScaffold(
     onBottomClick: () -> Unit = {},
     /** Secondary bottom pill sits beside the main one (two equal columns, secondary first) instead of under it. */
     secondaryBeside: Boolean = false,
+    /** Main bottom button in forest (canvas "اعمل الجروب") instead of lime. */
+    bottomForest: Boolean = false,
     /** Optional 44dp action at the end of the top bar (e.g. invite circle); replaces the balancing spacer. */
     topAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -144,7 +146,10 @@ fun StepScaffold(
                                     GoldButton(bottomLabel, onBottomClick, Modifier.weight(1f), enabled = bottomEnabled)
                                 }
                             } else {
-                                if (bottomLabel != null) GoldButton(bottomLabel, onBottomClick, Modifier.fillMaxWidth(), enabled = bottomEnabled)
+                                if (bottomLabel != null) {
+                                    if (bottomForest) PillButton(bottomLabel, onBottomClick, Modifier.fillMaxWidth(), style = PillStyle.Forest, enabled = bottomEnabled)
+                                    else GoldButton(bottomLabel, onBottomClick, Modifier.fillMaxWidth(), enabled = bottomEnabled)
+                                }
                                 if (onBack != null && headerBack !== onBack) GhostButton(secondaryLabel, onBack, Modifier.fillMaxWidth())
                             }
                         }

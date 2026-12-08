@@ -83,6 +83,10 @@ Deno.serve(async (req) => {
       else errors.push(`${res.status}: ${err.slice(0, 300)}`);
     }
   }
-  if (dead.length) await admin.from("device_tokens").delete().in("token", dead);
+  if (dead.length) {
+    // Through the RPC (anon key + webhook secret): works even when the service-role key can't read the table.
+    const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);
+    await anon.rpc("remove_push_tokens", { p_secret: secret, p_tokens: dead });
+  }
   return new Response(JSON.stringify({ tokens: tokens.length, sent: tokens.length - dead.length - errors.length, removed: dead.length, errors }), { headers: { "Content-Type": "application/json" } });
 });

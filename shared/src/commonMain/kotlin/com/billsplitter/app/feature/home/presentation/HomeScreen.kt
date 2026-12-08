@@ -270,13 +270,11 @@ private fun SectionHeader(title: String, action: String, onAction: () -> Unit) {
 @Composable
 private fun GroupTile(g: GroupOverview, index: Int, modifier: Modifier, onClick: () -> Unit) {
     val bal = g.myBalanceCents ?: 0L
-    val tints = listOf(AppColors.Mint to AppColors.OnMint, AppColors.Peach to AppColors.OnPeach, AppColors.Bg3 to AppColors.Text2)
-    val (bg, ink) = tints[index % tints.size]
     Column(
         modifier.clip(RoundedCornerShape(20.dp)).background(AppColors.Card).clickable(onClick = onClick).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        IconTile(listOf(AppIcon.Users, AppIcon.Home, AppIcon.Receipt)[index % 3], bg, ink, size = 34.dp, iconSize = 18.dp)
+        com.billsplitter.app.core.ui.GroupIconTile(com.billsplitter.app.core.ui.GroupIcon.of(g.group.icon), size = 34.dp, iconSize = 18.dp)
         Text(g.group.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
         Text(
             when { bal > 0 -> "+ ${bal.formatCents()}"; bal < 0 -> "− ${(-bal).formatCents()}"; else -> tr("متسوّي", "Settled up") },
