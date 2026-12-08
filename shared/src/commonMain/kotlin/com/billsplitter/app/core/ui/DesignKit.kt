@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /*
  * Figma "قسّم الحساب — Design System" components (file fPtSCW2N7lfOPZl6qvkKoi, page Design System).
@@ -114,29 +115,27 @@ fun ItemRowCard(
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(20.dp)
-    val bg = if (assigned) AppColors.Mint else AppColors.Card
-    val border = if (assigned) BorderStroke(2.dp, AppColors.Gold) else BorderStroke(1.dp, AppColors.Border)
+    val bg = AppColors.Card
+    val border = if (assigned) BorderStroke(2.dp, AppColors.Gold) else BorderStroke(2.dp, Color.Transparent)
     Row(
         modifier.fillMaxWidth().clip(shape).background(bg).border(border, shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 18.dp),
+            .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (selectable) {
-            if (assigned) {
-                Box(Modifier.size(28.dp).clip(CircleShape).background(AppColors.Gold), contentAlignment = Alignment.Center) {
-                    AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.OnPrimary)
-                }
-            } else {
-                Box(Modifier.size(28.dp).clip(CircleShape).border(BorderStroke(2.dp, AppColors.Border), CircleShape))
-            }
+            // Canvas: 26dp rounded square, lime with a check when assigned to the active person.
+            Box(
+                Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(if (assigned) AppColors.Action else AppColors.Bg3),
+                contentAlignment = Alignment.Center,
+            ) { if (assigned) AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.OnAction) }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium)
             if (caption.isNotEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall)
         }
-        Text(price, style = MaterialTheme.typography.titleLarge)
+        Text(price, style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
         trailingContent?.invoke(this)
     }
 }
@@ -188,20 +187,17 @@ fun FeatureRow(icon: AppIcon, title: String, caption: String, modifier: Modifier
     }
 }
 
-/** Figma PersonPill: avatar 44, name, amount. Selected = tint/sage + 2dp primary border. */
+/** Canvas "Who ate what" person: 48dp avatar with a forest ring when active, name and running amount. */
 @Composable
 fun PersonPill(avatar: String, colorIndex: Int, name: String, amount: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(20.dp)
     Column(
-        modifier.clip(shape).background(if (selected) AppColors.Mint else AppColors.Card)
-            .border(if (selected) BorderStroke(2.dp, AppColors.Gold) else BorderStroke(1.dp, AppColors.Border), shape)
-            .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 14.dp),
+        modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Avatar(avatar, colorIndex, 44)
-        Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-        Text(amount, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        Box(Modifier.border(BorderStroke(2.5.dp, if (selected) AppColors.Gold else Color.Transparent), CircleShape).padding(3.dp)) { Avatar(avatar, colorIndex, 48) }
+        Text(name, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text, fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else androidx.compose.ui.text.font.FontWeight.Medium), maxLines = 1)
+        Text(amount, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp), maxLines = 1)
     }
 }
 

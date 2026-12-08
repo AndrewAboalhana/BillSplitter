@@ -149,11 +149,12 @@ fun StepScaffold(
 /** Figma "Progress" block of the assign screen: caption + 8dp track with a primary bar. */
 @Composable
 fun StepProgress(label: String, fraction: Float, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall)
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Border)) {
-            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Gold))
+    // Canvas: 8dp track with a teal bar and the caption beside it.
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Border)) {
+            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Accent))
         }
+        Text(label, style = MaterialTheme.typography.bodySmall)
     }
 }
 

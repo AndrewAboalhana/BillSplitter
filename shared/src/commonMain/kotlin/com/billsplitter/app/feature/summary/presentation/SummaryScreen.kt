@@ -1,6 +1,13 @@
 ﻿package com.billsplitter.app.feature.summary.presentation
 
 import com.billsplitter.app.core.i18n.tr
+import com.billsplitter.app.core.ui.HeroLine
+import com.billsplitter.app.core.ui.InfoStrip
+import com.billsplitter.app.core.ui.StripKind
+import com.billsplitter.app.core.ui.SplitCard
+import com.billsplitter.app.core.ui.RowDivider
+import com.billsplitter.app.core.ui.ListRow
+import com.billsplitter.app.core.ui.BreakdownRow
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -79,48 +86,51 @@ private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState,
     }.ifEmpty { null }
     StepScaffold(
         snackbar = snackbar,
-        title = tr("الملخص", "Summary"),
+        title = tr("نصيب كل واحد", "Each person's share"),
         onBack = { onIntent(SummaryIntent.BackClicked) },
         bottomLabel = tr("تم", "Done"),
         onBottomClick = { onIntent(SummaryIntent.NewBillClicked) },
     ) {
-        TotalCard(tr("إجمالي الحساب", "Bill total"), "${uiState.totals.total.format2()} $cur", caption)
-        val rows = buildList {
-            add(tr("المجموع الفرعي", "Subtotal") to uiState.totals.net.format2())
-            if (uiState.totals.discount > 0) add(tr("الخصم", "Discount") to "-${uiState.totals.discount.format2()}")
-            if (uiState.serviceRate > 0) add(tr("الخدمة ${uiState.serviceRate.toInputText()}%", "Service ${uiState.serviceRate.toInputText()}%") to uiState.totals.service.format2())
-            if (uiState.vatRate > 0) add(tr("الضريبة ${uiState.vatRate.toInputText()}%", "VAT ${uiState.vatRate.toInputText()}%") to uiState.totals.vat.format2())
-            if (uiState.totals.delivery > 0) add(tr("التوصيل", "Delivery") to uiState.totals.delivery.format2())
-            if (uiState.totals.tip > 0) add(tr("البقشيش", "Tip") to uiState.totals.tip.format2())
-            if (uiState.totals.deposit > 0) add(tr("العربون", "Deposit") to "-${uiState.totals.deposit.format2()}")
+        com.billsplitter.app.core.ui.HeroCard {
+            Text(tr("إجمالي الفاتورة", "Bill total"), style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero.copy(alpha = 0.8f)))
+            Text("${uiState.totals.total.format2()} $cur", style = MaterialTheme.typography.headlineLarge.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                HeroLine(tr("المجموع", "Subtotal"), uiState.totals.net.format2())
+                if (uiState.serviceRate > 0) HeroLine(tr("خدمة ${uiState.serviceRate.toInputText()}٪", "Service ${uiState.serviceRate.toInputText()}%"), uiState.totals.service.format2())
+                if (uiState.vatRate > 0) HeroLine(tr("ضريبة ${uiState.vatRate.toInputText()}٪", "VAT ${uiState.vatRate.toInputText()}%"), uiState.totals.vat.format2())
+                if (uiState.totals.delivery > 0) HeroLine(tr("التوصيل", "Delivery"), uiState.totals.delivery.format2())
+                if (uiState.totals.tip > 0) HeroLine(tr("البقشيش", "Tip"), uiState.totals.tip.format2())
+                if (uiState.totals.discount > 0) HeroLine(tr("خصم", "Discount"), "− ${uiState.totals.discount.format2()}", highlight = true)
+                if (uiState.totals.deposit > 0) HeroLine(tr("العربون", "Deposit"), "− ${uiState.totals.deposit.format2()}", highlight = true)
+            }
         }
-        BreakdownCard(rows, tr("الإجمالي", "Total"), uiState.totals.total.format2())
         if (uiState.unassignedCount > 0) {
-            Banner(BannerKind.Warning, tr("في ${uiState.unassignedCount} أصناف مش متوزّعة. ارجع وراجع التوزيع.", "${uiState.unassignedCount} items aren't assigned. Go back and check the split."))
+            InfoStrip(tr("في ${uiState.unassignedCount} أصناف مش متوزّعة. ارجع وراجع التوزيع.", "${uiState.unassignedCount} items aren't assigned. Go back and check the split."), StripKind.Warning, icon = AppIcon.Warning)
         }
         if (uiState.shares.isEmpty()) {
             EmptyState(AppIcon.Users, tr("مفيش أشخاص", "No people"), tr("ضيف أشخاص ووزّع الأصناف.", "Add people and assign the items."))
         } else {
-            Text(tr("حساب كل واحد", "Each person's share"), style = MaterialTheme.typography.titleMedium)
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                uiState.shares.forEach { share ->
+            Text(tr("نصيب كل واحد", "Each person's share"), style = MaterialTheme.typography.titleMedium)
+            SplitCard(gap = 0.dp) {
+                uiState.shares.forEachIndexed { i, share ->
+                    if (i > 0) RowDivider()
                     val expanded = share.person.id in uiState.expandedIds
-                    PersonRow(
-                        avatar = share.person.emoji, colorIndex = share.person.colorIndex, name = share.person.name,
-                        caption = tr("${share.lines.size} أصناف", "${share.lines.size} items"), trailing = "${share.total.format2()} $cur",
+                    ListRow(
+                        title = share.person.name, caption = tr("${share.lines.size} أصناف", "${share.lines.size} items"),
+                        leading = { com.billsplitter.app.core.ui.Avatar(share.person.emoji, share.person.colorIndex, 42) },
+                        trailing = "${share.total.format2()} $cur",
                         onClick = { onIntent(SummaryIntent.ToggleExpanded(share.person.id)) },
                     )
                     if (expanded) {
-                        val personRows = buildList {
-                            share.lines.forEach { l -> add((l.name + if (l.splitCount > 1) " ÷${l.splitCount}" else "") to l.share.format2()) }
-                            if (share.discount > 0) add(tr("الخصم", "Discount") to "-${share.discount.format2()}")
-                            if (uiState.serviceRate > 0) add(tr("الخدمة ${uiState.serviceRate.toInputText()}%", "Service ${uiState.serviceRate.toInputText()}%") to share.service.format2())
-                            if (uiState.vatRate > 0) add(tr("الضريبة ${uiState.vatRate.toInputText()}%", "VAT ${uiState.vatRate.toInputText()}%") to share.vat.format2())
-                            if (share.delivery > 0) add(tr("التوصيل", "Delivery") to share.delivery.format2())
-                            if (share.tip > 0) add(tr("البقشيش", "Tip") to share.tip.format2())
-                            if (share.deposit > 0) add(tr("العربون", "Deposit") to "-${share.deposit.format2()}")
+                        Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            share.lines.forEach { l -> BreakdownRow(l.name + if (l.splitCount > 1) " ÷${l.splitCount}" else "", l.share.format2()) }
+                            if (share.discount > 0) BreakdownRow(tr("الخصم", "Discount"), "-${share.discount.format2()}")
+                            if (uiState.serviceRate > 0) BreakdownRow(tr("الخدمة ${uiState.serviceRate.toInputText()}%", "Service ${uiState.serviceRate.toInputText()}%"), share.service.format2())
+                            if (uiState.vatRate > 0) BreakdownRow(tr("الضريبة ${uiState.vatRate.toInputText()}%", "VAT ${uiState.vatRate.toInputText()}%"), share.vat.format2())
+                            if (share.delivery > 0) BreakdownRow(tr("التوصيل", "Delivery"), share.delivery.format2())
+                            if (share.tip > 0) BreakdownRow(tr("البقشيش", "Tip"), share.tip.format2())
+                            if (share.deposit > 0) BreakdownRow(tr("العربون", "Deposit"), "-${share.deposit.format2()}")
                         }
-                        BreakdownCard(personRows, tr("الإجمالي", "Total"), share.total.format2())
                     }
                 }
             }

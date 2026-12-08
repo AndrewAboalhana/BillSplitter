@@ -201,3 +201,44 @@ fun StepDot(state: Int) {
         else -> Box(Modifier.size(28.dp).clip(CircleShape).border(BorderStroke(2.dp, AppColors.OnHero.copy(alpha = 0.3f)), CircleShape))
     }
 }
+
+/** A row inside a [SplitCard] list: leading content, title + caption, trailing amount (optionally coloured). */
+@Composable
+fun ListRow(
+    title: String,
+    caption: String?,
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+    trailing: String? = null,
+    trailingColor: Color = AppColors.Text,
+    trailingCaption: String? = null,
+    onClick: (() -> Unit)? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        leading?.invoke()
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+            if (!caption.isNullOrEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        }
+        if (trailing != null) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (trailingCaption != null) Text(trailingCaption, style = MaterialTheme.typography.bodySmall.copy(color = trailingColor, fontSize = 11.sp))
+                Text(trailing, style = MaterialTheme.typography.titleMedium.copy(color = trailingColor, fontWeight = FontWeight.Bold))
+            }
+        }
+        trailingContent?.invoke()
+    }
+}
+
+/** Forest square "+" next to an input (canvas People / Group manage). */
+@Composable
+fun SquareAddButton(onClick: () -> Unit, size: Dp = 54.dp) {
+    Box(Modifier.size(size).clip(RoundedCornerShape(16.dp)).background(AppColors.Hero).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        AppIconView(AppIcon.Plus, size = 22.dp, tint = AppColors.Action)
+    }
+}

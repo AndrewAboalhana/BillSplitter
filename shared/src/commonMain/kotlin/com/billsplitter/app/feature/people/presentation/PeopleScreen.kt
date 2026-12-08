@@ -66,21 +66,22 @@ private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, o
         snackbar = snackbar,
         title = tr("الأشخاص", "People"),
         onBack = { onIntent(PeopleIntent.BackClicked) },
-        bottomLabel = tr("التالي", "Next"),
+        bottomLabel = if (uiState.people.isEmpty()) tr("التالي", "Next") else tr("التالي · ${uiState.people.size} أشخاص", "Next · ${uiState.people.size} people"),
         onBottomClick = { onIntent(PeopleIntent.NextClicked) },
     ) {
-        LabeledField(tr("اسم الشخص", "Person's name")) {
-            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, tr("اكتب هنا", "Type here"), Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, tr("اسم الشخص", "Person's name"), Modifier.weight(1f))
+            com.billsplitter.app.core.ui.SquareAddButton({ onIntent(PeopleIntent.AddClicked) })
         }
-        GoldButton(tr("إضافة", "Add"), { onIntent(PeopleIntent.AddClicked) }, Modifier.fillMaxWidth())
         if (uiState.people.isEmpty()) {
             EmptyState(AppIcon.Users, tr("مفيش أشخاص لسه", "No people yet"), tr("ضيف اسمك وأسماء صحابك.", "Add your name and your friends' names."))
         } else {
-            Text(tr("صحابك في الفاتورة", "Your friends on the bill"), style = MaterialTheme.typography.titleMedium)
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                uiState.people.forEach { p ->
-                    PersonRow(
-                        avatar = p.emoji, colorIndex = p.colorIndex, name = p.name, caption = "", trailing = null,
+            com.billsplitter.app.core.ui.SplitCard(gap = 0.dp, padding = 16.dp) {
+                uiState.people.forEachIndexed { i, p ->
+                    if (i > 0) com.billsplitter.app.core.ui.RowDivider()
+                    com.billsplitter.app.core.ui.ListRow(
+                        title = p.name, caption = null,
+                        leading = { com.billsplitter.app.core.ui.Avatar(p.emoji, p.colorIndex, 42) },
                         trailingContent = { DelButton { onIntent(PeopleIntent.RemoveClicked(p.id)) } },
                     )
                 }

@@ -90,7 +90,6 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
     ) {
         val total = bill.items.size
         val done = bill.assignedCount
-        StepProgress(tr("اتوزّع $done من $total", "Assigned $done of $total"), if (total == 0) 0f else done.toFloat() / total)
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             bill.people.forEach { p ->
                 PersonPill(
@@ -98,12 +97,11 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
                     amount = (owed[p.id] ?: 0.0).format2(),
                     selected = p.id == uiState.activePersonId,
                     onClick = { onIntent(AssignIntent.PersonSelected(p.id)) },
-                    modifier = Modifier.width(112.dp),
+                    modifier = Modifier.width(76.dp),
                 )
             }
         }
-        SoftButton(tr("قسّم الكل على الكل", "Split everything between everyone"), { onIntent(AssignIntent.SplitAllClicked) }, Modifier.fillMaxWidth())
-        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             bill.items.forEach { item ->
                 val who = bill.assignments[item.id].orEmpty()
                 val names = bill.people.filter { it.id in who }.joinToString(tr("، ", ", ")) { it.name }
@@ -116,6 +114,8 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
                 )
             }
         }
+        StepProgress(tr("اتوزّع $done من $total", "Assigned $done of $total"), if (total == 0) 0f else done.toFloat() / total)
+        com.billsplitter.app.core.ui.PillButton(tr("قسّم الكل على الكل", "Split everything between everyone"), { onIntent(AssignIntent.SplitAllClicked) }, Modifier.fillMaxWidth(), style = com.billsplitter.app.core.ui.PillStyle.Ghost)
     }
 }
 
