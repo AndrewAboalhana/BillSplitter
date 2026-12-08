@@ -35,7 +35,8 @@ class NotificationsViewModel(
             val feed = async { getNotifications().getOrDefault(emptyList()) }
             val offers = async { getOffers().getOrDefault(emptyList()) }
             val items = feed.await()
-            setState { copy(isLoading = false, items = items, offers = offers.await()) }
+            val offerList = offers.await()
+            setState { copy(isLoading = false, items = items, offers = offerList) }
             // Seen = read. The unread dots stay visible for this visit (state keeps read = false).
             if (items.any { !it.read }) markRead(null)
         }
