@@ -149,6 +149,14 @@ private fun DueDateRow(d: GroupDetail, onIntent: (GroupDetailIntent) -> Unit) {
     )
 }
 
+/** 40dp initial avatar with a fixed tint (settle cards: payer peach, receiver mint). */
+@Composable
+private fun TintAvatar(name: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color) {
+    Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(bg), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Text(name.trim().take(1).ifBlank { "؟" }, style = MaterialTheme.typography.titleMedium.copy(color = fg))
+    }
+}
+
 /** Initial avatar with the canvas tint cycle (mint, peach, blue, grey, lime). */
 @Composable
 private fun InitialAvatar(name: String, index: Int, size: androidx.compose.ui.unit.Dp) {
@@ -178,80 +186,97 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
 
     when {
         invite -> StepScaffold(
-            snackbar = snackbar, title = tr("دعوة أعضاء", "Invite members"),
-            subtitle = if (uiState.inviteForName != null) tr("الكود ده مخصوص لـ ${uiState.inviteForName}", "This code is reserved for ${uiState.inviteForName}") else tr("شارك اللينك أو الكود مع صحابك", "Share the link or the code with your friends"),
+            snackbar = snackbar, title = tr("ادعي أعضاء", "Invite members"),
             bottomLabel = tr("شارك اللينك", "Share link"), onBottomClick = { onIntent(GroupDetailIntent.ShareInviteClicked) },
-            secondaryLabel = tr("تمام", "OK"), onBack = { onIntent(GroupDetailIntent.CloseInviteClicked) },
+            secondaryLabel = tr("تمام", "Done"), onBack = { onIntent(GroupDetailIntent.CloseInviteClicked) }, secondaryBeside = true,
             topBack = { onIntent(GroupDetailIntent.CloseInviteClicked) },
         ) {
-            com.billsplitter.app.core.ui.SplitCard(padding = 22.dp) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(tr("كود الجروب", "Group code"), style = MaterialTheme.typography.bodySmall)
-                    Text(InviteLinks.display(uiState.inviteCode.orEmpty()), style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(2f, androidx.compose.ui.unit.TextUnitType.Sp)))
-                }
+            // Code block (the canvas QR placeholder is not drawn: no QR encoder in the app yet).
+            Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (uiState.inviteForName != null) Text(tr("الكود ده مخصوص لـ ${uiState.inviteForName}", "This code is reserved for ${uiState.inviteForName}"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnMint))
+                Text(tr("كود الجروب", "Group code"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp))
+                Text(InviteLinks.display(uiState.inviteCode.orEmpty()), style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 4.sp))
             }
-            com.billsplitter.app.core.ui.SplitCard(gap = 12.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CheckLine(tr("بيفتح التطبيق على طول", "Opens the app directly"))
                 CheckLine(tr("بيتزامن تلقائي وكل واحد يشوف رصيده", "Syncs automatically; everyone sees their balance"))
                 CheckLine(
                     if (uiState.inviteForName != null) tr("بيشتغل مرة واحدة ويربط صاحبه بالاسم ده وبكل مصاريفه", "Works once and links its owner to this name and all their expenses")
-                    else tr("صالح 7 أيام ولحد 20 شخص", "Valid for 7 days and up to 20 people"),
+                    else tr("صالح ٧ أيام ولحد ٢٠ شخص", "Valid for 7 days and up to 20 people"),
                 )
             }
-            Text(tr("ابعته للناس اللي تثق فيهم بس.", "Send it only to people you trust."), style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         settle -> StepScaffold(
-            snackbar = snackbar, title = tr("تسوية الحسابات", "Settle up"), subtitle = tr("مين يدفع لمين", "Who pays whom"),
-            bottomLabel = if (d?.iAmOwner == true) tr("سجّلت إني دفعت", "I paid") else null, bottomEnabled = myTransfer != null && !uiState.isBusy,
-            onBottomClick = { myTransfer?.let { onIntent(GroupDetailIntent.SettleClicked(it)) } },
-            secondaryLabel = if (owedName != null) tr("ذكّر $owedName", "Remind $owedName") else tr("رجوع", "Back"),
-            onBack = if (owedToMe != null) ({ onIntent(GroupDetailIntent.ReminderClicked(owedToMe)) }) else null,
+            snackbar = snackbar, title = tr("سوّي الحساب", "Settle up"),
             topBack = { onIntent(GroupDetailIntent.SettleClosed) },
         ) {
+            val d = d!!
             val total = uiState.transfers.sumOf { it.amountCents }
-            TotalCard(tr("الباقي في الجروب", "Left in the group"), money(total, d!!.currency), tr("${uiState.transfers.size} تحويلات بس علشان الكل يبقى متسوّي", "Only ${uiState.transfers.size} transfers to settle everyone"))
+            // Forest hero: what's left + how many transfers.
+            Column(
+                Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp)).background(AppColors.Hero).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(tr("الباقي في الجروب", "Left in the group"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f)))
+                Text(money(total, d.currency), style = MaterialTheme.typography.headlineMedium.copy(color = AppColors.OnHero, fontSize = 30.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                Text(tr("${uiState.transfers.size} تحويلات بس علشان الكل يبقى متسوّي", "Only ${uiState.transfers.size} transfers to settle everyone"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.75f)))
+            }
             if (uiState.actionError != null) com.billsplitter.app.core.ui.InfoStrip(uiState.actionError, com.billsplitter.app.core.ui.StripKind.Error)
-            DueDateRow(d, onIntent)
             val overdue = d.dueDate?.let { (daysUntil(it, nowMs()) ?: 0) < 0 } == true
             if (overdue && uiState.transfers.isNotEmpty()) com.billsplitter.app.core.ui.InfoStrip(tr("عدّى موعد التسوية. ادفعوا اللي عليكم وسجّلوه هنا.", "The settlement date has passed. Pay what you owe and record it here."), com.billsplitter.app.core.ui.StripKind.Warning)
-            SectionLabel(tr("مين يدفع لمين", "Who pays whom"))
+            Text(tr("مين يدفع لمين", "Who pays whom"), style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp))
             if (uiState.transfers.isEmpty()) {
                 com.billsplitter.app.core.ui.InfoStrip(tr("كله متسوّي، محدش عليه حاجة لحد.", "All settled, nobody owes anything."), com.billsplitter.app.core.ui.StripKind.Success, icon = AppIcon.Check)
             } else {
-                uiState.transfers.forEach { t ->
-                    val from = d.members.firstOrNull { it.id == t.fromId }
-                    val to = d.members.firstOrNull { it.id == t.toId }
-                    val title = when {
-                        from?.isMe == true -> tr("تدفع لـ ${to?.name.orEmpty()}", "You pay ${to?.name.orEmpty()}")
-                        to?.isMe == true -> tr("${from?.name.orEmpty()} بيدفعلك", "${from?.name.orEmpty()} pays you")
-                        else -> tr("${from?.name.orEmpty()} يدفع لـ ${to?.name.orEmpty()}", "${from?.name.orEmpty()} pays ${to?.name.orEmpty()}")
-                    }
-                    val mine = from?.isMe == true || to?.isMe == true
-                    val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
-                    Column(
-                        Modifier.fillMaxWidth().clip(shape).background(AppColors.Card)
-                            .border(androidx.compose.foundation.BorderStroke(2.dp, if (mine) AppColors.Gold else androidx.compose.ui.graphics.Color.Transparent), shape)
-                            .then(if (d.iAmOwner) Modifier.clickable { onIntent(GroupDetailIntent.SettleClicked(t)) } else Modifier).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            com.billsplitter.app.core.ui.Avatar(from?.name?.take(1).orEmpty().ifBlank { "👤" }, colorOf(t.fromId), 40)
-                            com.billsplitter.app.core.ui.AppIconView(AppIcon.ChevronLeft, size = 18.dp, tint = AppColors.Text2)
-                            com.billsplitter.app.core.ui.Avatar(to?.name?.take(1).orEmpty().ifBlank { "👤" }, colorOf(t.toId), 40)
-                            Column(Modifier.weight(1f)) {
-                                Text(title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
-                                Text(if (d.iAmOwner) tr("اضغط لتسجيل التسوية", "Tap to record the payment") else tr("تحويل أو كاش", "Transfer or cash"), style = MaterialTheme.typography.bodySmall)
-                            }
-                            Text(t.amountCents.formatCents(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    uiState.transfers.forEach { t ->
+                        val from = d.members.firstOrNull { it.id == t.fromId }
+                        val to = d.members.firstOrNull { it.id == t.toId }
+                        val title = when {
+                            from?.isMe == true -> tr("انت تدفع لـ${to?.name.orEmpty()}", "You pay ${to?.name.orEmpty()}")
+                            to?.isMe == true -> tr("${from?.name.orEmpty()} بيدفعلك", "${from?.name.orEmpty()} pays you")
+                            else -> tr("${from?.name.orEmpty()} يدفع لـ${to?.name.orEmpty()}", "${from?.name.orEmpty()} pays ${to?.name.orEmpty()}")
                         }
-                        if (from?.isMe == true && to?.instapayAddress != null) {
-                            com.billsplitter.app.core.ui.PillButton(tr("ادفع بإنستاباي", "Pay with InstaPay"), { onIntent(GroupDetailIntent.InstapayClicked(t)) }, Modifier.fillMaxWidth().height(44.dp), style = com.billsplitter.app.core.ui.PillStyle.Ghost)
+                        val toMe = to?.isMe == true
+                        val shape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
+                        // White card; the one paying me gets a forest border + "اتدفع" / "فكّره".
+                        Column(
+                            Modifier.fillMaxWidth().clip(shape).background(AppColors.Card)
+                                .border(androidx.compose.foundation.BorderStroke(2.dp, if (toMe) AppColors.Hero else androidx.compose.ui.graphics.Color.Transparent), shape)
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                TintAvatar(from?.name.orEmpty(), AppColors.Peach, AppColors.OnPeach)
+                                com.billsplitter.app.core.ui.AppIconView(AppIcon.ChevronLeft, size = 18.dp, tint = AppColors.Text2)
+                                TintAvatar(to?.name.orEmpty(), AppColors.Mint, AppColors.OnMint)
+                                Text(title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), modifier = Modifier.weight(1f))
+                                Text(t.amountCents.formatCents(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                            }
+                            if (toMe || d.iAmOwner) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                // Only the owner records payments (server rule); anyone owed can send a reminder.
+                                if (d.iAmOwner) com.billsplitter.app.core.ui.PillButton(tr("اتدفع", "Paid"), { onIntent(GroupDetailIntent.SettleClicked(t)) }, Modifier.weight(1f).height(44.dp))
+                                if (toMe) com.billsplitter.app.core.ui.PillButton(tr("فكّره", "Remind"), { onIntent(GroupDetailIntent.ReminderClicked(t)) }, Modifier.weight(1f).height(44.dp), style = com.billsplitter.app.core.ui.PillStyle.Ghost)
+                            }
+                        }
+                    }
+                }
+                // InstaPay row for my own transfer when the receiver saved an address.
+                val payTo = myTransfer?.let { t -> d.members.firstOrNull { it.id == t.toId } }
+                if (myTransfer != null && payTo?.instapayAddress != null) {
+                    com.billsplitter.app.core.ui.SplitCard(modifier = Modifier.clickable { onIntent(GroupDetailIntent.InstapayClicked(myTransfer)) }, padding = 14.dp) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            com.billsplitter.app.core.ui.IconTile(AppIcon.Calc, androidx.compose.ui.graphics.Color(0xFFE6ECF7), androidx.compose.ui.graphics.Color(0xFF2B4C7E), size = 40.dp, iconSize = 20.dp)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(tr("ادفع بإنستاباي", "Pay with InstaPay"), style = MaterialTheme.typography.titleSmall)
+                                Text(tr("عنوان ${payTo.name}: ${payTo.instapayAddress}", "${payTo.name}'s address: ${payTo.instapayAddress}"), style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
                 Text(
                     if (d.iAmOwner) tr("الدفع بيتم برا التطبيق. سجّله هنا بعد ما تتأكد إنه اتدفع.", "Payment happens outside the app. Record it here once you've confirmed it was paid.") else tr("الدفع بيتم برا التطبيق. صاحب الجروب هو اللي بيسجّل إن التسوية تمت.", "Payment happens outside the app. The group owner records that the settlement is done."),
-                    style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2), textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
