@@ -208,3 +208,6 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [x] Backend: `supabase/migrations/20261208120000_offers.sql` — read-only `offers` table (RLS: active, not ended). Fill rows from the dashboard; section hidden while empty.
 - [x] Code: `feature/offers` (Offer, OffersRepository(+Impl), GetUpcomingOffersUseCase); Home bell (coral dot when offers exist) + offers carousel; new `Route.Notifications` + Notifications screen (offers list / empty state).
 - [ ] Group activity notifications (new expense, settle reminders) need push → BACKLOG. Not verified on device.
+
+## Phase 32 — Scan accuracy regression fix
+- Reverted the "thinking off" part of 0c3fc82: gemini-3.x uses default thinking, 2.5 gets 1024 budget; maxOutputTokens 16384 (thinking counted against 4096 truncated long receipts). Attempt timeout 40 s, chain budget 110 s; app HTTP timeout 130 s so it outlives the server. Needs `supabase functions deploy scan-receipt` (shared by both branches). Not verified against real receipts here.
