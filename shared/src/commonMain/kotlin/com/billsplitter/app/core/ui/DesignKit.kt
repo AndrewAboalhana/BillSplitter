@@ -48,13 +48,14 @@ fun HeroCard(modifier: Modifier = Modifier, content: @Composable androidx.compos
         modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Hero)
             .drawBehind {
                 val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
-                val d = 130.dp.toPx()
-                val cx = if (rtl) d * 0.25f else size.width - d * 0.25f
-                drawCircle(Color(0xFF1F8A70).copy(alpha = 0.55f), radius = d / 2, center = Offset(cx, d * 0.12f))
-                val bw = 20.dp.toPx(); val bx = if (rtl) 36.dp.toPx() else size.width - 36.dp.toPx() - bw
-                drawRoundRect(Color(0xFFC6F24E), topLeft = Offset(bx, -12.dp.toPx()), size = Size(bw, 112.dp.toPx()), cornerRadius = CornerRadius(bw / 2))
+                // Small corner accent only: a teal disc mostly outside the card and a short lime bar, both clear of the text.
+                val d = 96.dp.toPx()
+                val cx = if (rtl) 0f else size.width
+                drawCircle(Color(0xFF1F8A70).copy(alpha = 0.45f), radius = d / 2, center = Offset(cx, 0f))
+                val bw = 12.dp.toPx(); val bx = if (rtl) 26.dp.toPx() else size.width - 26.dp.toPx() - bw
+                drawRoundRect(Color(0xFFC6F24E), topLeft = Offset(bx, -10.dp.toPx()), size = Size(bw, 44.dp.toPx()), cornerRadius = CornerRadius(bw / 2))
             }
-            .padding(20.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content,
     )

@@ -38,7 +38,7 @@ fun AppLogo(
     Canvas(modifier.size(size)) {
         val k = this.size.minDimension / 112f
         scale(k, k, pivot = Offset.Zero) {
-            if (background != null) drawRoundRect(background, cornerRadius = CornerRadius(30f, 30f))
+            if (background != null) drawRoundRect(background, size = androidx.compose.ui.geometry.Size(112f, 112f), cornerRadius = CornerRadius(30f, 30f))
             drawPath(l, left)
             drawPath(r, right)
             drawPath(lines, background ?: Color(0xFF0F3D2E), style = Stroke(width = 4f, cap = StrokeCap.Round))
