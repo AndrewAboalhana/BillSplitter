@@ -189,5 +189,6 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - Design source: Claude Design canvas "Split — New Identity" (https://claude.ai/artifact/EKaiMNPPCNW74htA7ab9Km). Figma copy pending (Figma MCP Starter limit).
 - Scope agreed: whole canvas on this branch EXCEPT Pro (Pro screens, saved names, group limit, memories, 30 scans, read-only groups) and Receipt Studio.
 - Done: palette (`AppColors` + `design/tokens.json`: forest/lime/teal/coral on mist; new `Action`/`OnAction` for primary buttons), new logo (`AppLogo`, torn receipt), Android adaptive icon, iOS `icon-1024.png` + `store-assets/app-icon.svg`. Store name already "split".
-- Next: screens one by one to match the canvas (Home balance hero, tab bar + centre scan FAB, Review, Assign, Summary, Groups, Group detail/manage, Add expense, Settle up, Settings).
+- Done (step 2): `HeroCard` (forest + teal disc + lime bar) used by every `TotalCard` (Home, Summary, Group balance — lime when you're owed, Settle up); tab bar with rounded top and lime centre scan button (`LocalScanAction`); new Home (scan hero, recent bills / how it works); borderless white cards on light (`CardBorder`); forest splash + onboarding hero. All other screens inherit the palette/components.
+- CI green (android, ios-compile, ios IPA, SQL). Not checked on a device: spacing/contrast, tab bar overlap with content.
 - Not verified: compile (CI), icon rendering on device.
