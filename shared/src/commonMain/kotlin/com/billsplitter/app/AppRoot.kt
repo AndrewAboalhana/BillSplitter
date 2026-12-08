@@ -109,7 +109,9 @@ fun AppRoot() {
                     onNavigateToSettings = { navigator.navigate(Route.Settings) },
                     onNavigateToGroups = { navigator.navigate(Route.Groups) },
                     onNavigateToGroup = { navigator.navigate(Route.GroupDetail) },
+                    onNavigateToNotifications = { navigator.navigate(Route.Notifications) },
                 )
+                Route.Notifications -> com.billsplitter.app.feature.notifications.presentation.NotificationsScreen(onNavigateBack = navigator::back)
                 Route.Scan -> ScanScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToPeople = {

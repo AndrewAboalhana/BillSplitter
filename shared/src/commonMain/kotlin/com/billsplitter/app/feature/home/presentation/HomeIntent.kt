@@ -5,6 +5,7 @@
  * - [GroupClicked]: open one group from the "Your groups" tiles.
  * - [SettleUpClicked]: the hero's "Settle up" pill; opens the first group where money is still owed.
  * - [GroupsClicked] / [SettingsClicked]: kept for navigation from other entry points.
+ * - [NotificationsClicked]: the bell in the header → Notifications screen.
  * - [Refresh]: reload groups/balances (screen re-shown, pull to refresh later).
  *
  * Created by Andrew Abo Alhana — AA
@@ -19,4 +20,5 @@ sealed interface HomeIntent {
     data class GroupClicked(val id: String) : HomeIntent
     data object SettleUpClicked : HomeIntent
     data object Refresh : HomeIntent
+    data object NotificationsClicked : HomeIntent
 }

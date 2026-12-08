@@ -5,4 +5,4 @@
  */
 package com.billsplitter.app.core.navigation
 
-enum class Route { Onboarding, Home, History, Scan, People, Assign, Summary, Settings, Auth, Groups, GroupDetail, AddExpense, JoinGroup }
+enum class Route { Onboarding, Home, History, Scan, People, Assign, Summary, Settings, Auth, Groups, GroupDetail, AddExpense, JoinGroup, Notifications }

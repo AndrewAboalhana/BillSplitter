@@ -2,12 +2,15 @@
  * HomeScreen — the first tab (canvas "Split — New Identity" › Bill flow › Home / Home first time).
  *
  * Layout, top to bottom (RTL):
- * 1. Header: small date line (Cairo time) + big greeting with the user's name.
+ * 1. Header: small date line (Cairo time) + big greeting with the user's name; at the end a white 44dp bell circle
+ *    (coral dot when there are upcoming offers) → Notifications.
  * 2. Hero (forest card):
  *    - signed in with groups → "إجمالي رصيدك" net balance, two tiles (ليك / عليك) and the lime "سوّي الحساب" pill;
  *    - otherwise → scan call-to-action (lime "صوّر فاتورة" + "أدخل يدوي" link) and today's scan quota.
  * 3. Scan card (only when the balance hero is shown): white row with a lime camera tile and the quota caption.
  * 4. "جروباتك" + "الكل": up to 3 group tiles (icon tile, name, my balance in teal/coral or "متسوّي").
+ * 4b. "قريباً مع Split" + "خصومات للي بيقسموا": horizontal carousel of 230×118 offer cards (forest / lime / peach
+ *    cycling), each with a "قريباً · مع split." outline chip, the deal headline, and "shop · subtitle". Hidden when empty.
  * 5. "آخر الفواتير" + "السجل": last bills in one white card, or "إزاي بتشتغل؟" rows on a first run.
  * The tab bar (with the centre scan button) comes from [StepScaffold] via `tab = AppTab.Home`.
  *
@@ -18,6 +21,17 @@
 package com.billsplitter.app.feature.home.presentation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
+import com.billsplitter.app.feature.offers.domain.model.Offer
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -78,6 +92,7 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToGroups: () -> Unit,
     onNavigateToGroup: () -> Unit,
+    onNavigateToNotifications: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -87,6 +102,7 @@ fun HomeScreen(
             HomeUiEffect.Navigation.ToSettings -> onNavigateToSettings()
             HomeUiEffect.Navigation.ToGroups -> onNavigateToGroups()
             HomeUiEffect.Navigation.ToGroup -> onNavigateToGroup()
+            HomeUiEffect.Navigation.ToNotifications -> onNavigateToNotifications()
         }
     }
     // Balances change from other screens (new expense, settlement): refresh every time Home is shown.
@@ -103,12 +119,15 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
     val now = nowMs()
     StepScaffold(snackbar = snackbar, tab = AppTab.Home) {
         // 1. Header
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(friendlyDate(now), style = MaterialTheme.typography.bodySmall)
-            Text(
-                uiState.userName?.let { "${greeting(now)} ${tr("يا", "")} $it".replace("  ", " ") } ?: tr("أهلاً بيك", "Welcome"),
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),
-            )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(friendlyDate(now), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    uiState.userName?.let { "${greeting(now)} ${tr("يا", "")} $it".replace("  ", " ") } ?: tr("أهلاً بيك", "Welcome"),
+                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),
+                )
+            }
+            BellButton(hasDot = uiState.offers.isNotEmpty()) { onIntent(HomeIntent.NotificationsClicked) }
         }
 
         // 2. Hero
@@ -123,6 +142,17 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 uiState.groups.take(3).forEachIndexed { i, g -> GroupTile(g, i, Modifier.weight(1f)) { onIntent(HomeIntent.GroupClicked(g.group.id)) } }
                 repeat(3 - uiState.groups.size.coerceAtMost(3)) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+            }
+        }
+
+        // 4b. Upcoming offers
+        if (uiState.offers.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Text(tr("قريباً مع Split", "Coming soon with Split"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(tr("خصومات للي بيقسموا", "Deals for splitters"), style = MaterialTheme.typography.bodySmall)
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                uiState.offers.forEachIndexed { i, o -> OfferCard(o, i) }
             }
         }
 
@@ -191,6 +221,38 @@ private fun ScanCard(quota: String, onClick: () -> Unit) {
                 Text(tr("نقرا الأصناف ونقسّمها في ثواني · ", "We read and split it in seconds · ") + quota, style = MaterialTheme.typography.bodySmall, maxLines = 1)
             }
             AppIconView(AppIcon.ChevronLeft, size = 18.dp, tint = AppColors.Text2)
+        }
+    }
+}
+
+/** White 44dp circle with the bell; small coral dot at the top corner when there is something new. */
+@Composable
+private fun BellButton(hasDot: Boolean, onClick: () -> Unit) {
+    Box(Modifier.size(44.dp).clip(CircleShape).background(AppColors.Card).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        AppIconView(AppIcon.Bell, size = 20.dp, tint = AppColors.Text)
+        if (hasDot) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 11.dp).size(8.dp).clip(CircleShape).background(Color(0xFFC2462B)))
+    }
+}
+
+/** One 230×118 offer card; colours cycle forest → lime → peach like the canvas. Decorative circle in the bottom corner. */
+@Composable
+private fun OfferCard(offer: Offer, index: Int) {
+    val (bg, fg) = when (index % 3) {
+        0 -> AppColors.Hero to AppColors.Action
+        1 -> AppColors.Action to AppColors.OnAction
+        else -> AppColors.Peach to AppColors.OnPeach
+    }
+    Box(Modifier.width(230.dp).height(118.dp).clip(RoundedCornerShape(22.dp)).background(bg)) {
+        Box(Modifier.align(Alignment.BottomStart).offset(x = (-24).dp, y = 24.dp).size(90.dp).clip(CircleShape).background(fg.copy(alpha = 0.12f)))
+        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Text(
+                tr("قريباً · مع split.", "Soon · with split."),
+                style = MaterialTheme.typography.labelSmall.copy(color = fg, fontWeight = FontWeight.SemiBold),
+                modifier = Modifier.border(1.5.dp, fg, RoundedCornerShape(999.dp)).padding(horizontal = 9.dp, vertical = 2.dp),
+            )
+            Text(offer.title, style = MaterialTheme.typography.titleLarge.copy(color = fg, fontWeight = FontWeight.Bold, fontSize = 22.sp), maxLines = 1)
+            val sub = listOf(offer.shopName, offer.subtitle).filter { it.isNotBlank() }.joinToString(" · ")
+            Text(sub, style = MaterialTheme.typography.bodySmall.copy(color = fg.copy(alpha = 0.85f)), maxLines = 1)
         }
     }
 }

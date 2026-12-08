@@ -121,6 +121,8 @@ val authModule = module {
 val groupsModule = module {
     single { com.billsplitter.app.feature.groups.domain.GroupScanSession() }
     single<GroupsRepository> { GroupsRepositoryImpl(get(), get()) }
+    single<com.billsplitter.app.feature.offers.domain.repository.OffersRepository> { com.billsplitter.app.feature.offers.data.OffersRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.offers.domain.usecase.GetUpcomingOffersUseCase(get()) }
     factory { OpenGroupUseCase(get()) }
     factory { com.billsplitter.app.feature.groups.domain.usecase.GetGroupsOverviewUseCase(get()) }
     factory { ObserveActiveGroupIdUseCase(get()) }
@@ -207,6 +209,7 @@ val historyModule = module {
 
 val presentationModule = module {
     viewModelOf(::HomeViewModel)
+    viewModelOf(::com.billsplitter.app.feature.notifications.presentation.NotificationsViewModel)
     viewModelOf(::PeopleViewModel)
     viewModelOf(::AssignViewModel)
     viewModelOf(::SummaryViewModel)

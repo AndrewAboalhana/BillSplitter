@@ -202,3 +202,9 @@ Process (owner rule): one screen at a time against its canvas artboard; every Ko
 - [ ] Groups · [ ] New group · [ ] Join · [ ] Group detail · [ ] Group manage · [ ] Add expense · [ ] Group item split · [ ] Settle up · [ ] Invite
 - [ ] Settings · [ ] Auth · [ ] Onboarding · [ ] Splash
 Note: the 209 KDoc headers added earlier only carry the file name; each file gets its real handover description when its screen is done.
+
+## Phase 31 — Home bell + "قريباً مع Split" offers (rebrand branch)
+- [x] Canvas: Home bell links to new **Notifications** artboard; Home gets "قريباً مع Split" offers carousel.
+- [x] Backend: `supabase/migrations/20261208120000_offers.sql` — read-only `offers` table (RLS: active, not ended). Fill rows from the dashboard; section hidden while empty.
+- [x] Code: `feature/offers` (Offer, OffersRepository(+Impl), GetUpcomingOffersUseCase); Home bell (coral dot when offers exist) + offers carousel; new `Route.Notifications` + Notifications screen (offers list / empty state).
+- [ ] Group activity notifications (new expense, settle reminders) need push → BACKLOG. Not verified on device.

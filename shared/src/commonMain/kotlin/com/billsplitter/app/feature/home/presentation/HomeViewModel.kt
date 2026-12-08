@@ -3,6 +3,7 @@
  *
  * Observes local bill history (recent bills) and the auth user (greeting name). Whenever a user is signed in it loads
  * the groups overview (my balance per group) so the hero can show total owed / owe. Guests just see the scan hero.
+ * It also loads upcoming partner offers (public) for the "قريباً مع Split" carousel and the bell dot.
  * Group tiles call [OpenGroupUseCase] before navigating, so GroupDetail reads the right group from the repository.
  *
  * Created by Andrew Abo Alhana — AA
@@ -19,6 +20,8 @@ import com.billsplitter.app.feature.groups.domain.usecase.OpenGroupUseCase
 import com.billsplitter.app.feature.history.domain.usecase.ObserveHistoryUseCase
 import kotlinx.coroutines.launch
 
+import com.billsplitter.app.feature.offers.domain.usecase.GetUpcomingOffersUseCase
+
 class HomeViewModel(
     private val resetBill: ResetBillUseCase,
     private val enableManualEntry: EnableManualEntryUseCase,
@@ -26,6 +29,7 @@ class HomeViewModel(
     private val observeUser: ObserveAuthUserUseCase,
     private val getGroupsOverview: GetGroupsOverviewUseCase,
     private val openGroup: OpenGroupUseCase,
+    private val getOffers: GetUpcomingOffersUseCase,
 ) : BaseViewModel<HomeIntent, HomeUiState, HomeUiEffect>(HomeUiState()) {
 
     init {
@@ -49,8 +53,14 @@ class HomeViewModel(
                 val target = uiState.value.groups.firstOrNull { (it.myBalanceCents ?: 0L) != 0L } ?: uiState.value.groups.firstOrNull()
                 if (target != null) { openGroup(target.group.id); sendEffect(HomeUiEffect.Navigation.ToGroup) } else sendEffect(HomeUiEffect.Navigation.ToGroups)
             }
-            HomeIntent.Refresh -> if (uiState.value.userName != null) loadGroups()
+            HomeIntent.Refresh -> { if (uiState.value.userName != null) loadGroups(); loadOffers() }
+            HomeIntent.NotificationsClicked -> sendEffect(HomeUiEffect.Navigation.ToNotifications)
         }
+    }
+
+    /** Offers are public (RLS); failures just keep the section hidden. */
+    private fun loadOffers() {
+        viewModelScope.launch { getOffers().onSuccess { list -> setState { copy(offers = list) } } }
     }
 
     private fun loadGroups() {

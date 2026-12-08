@@ -5,6 +5,7 @@
  * - [recent]: last 3 bills from local history ("Recent bills" card).
  * - [groups]: groups with my balance ("Your groups" tiles). Empty for guests / no groups.
  * - [owedCents] / [oweCents]: sums over [groups] for the hero tiles; [netCents] = owed - owe (big number).
+ * - [offers]: upcoming partner offers ("قريباً مع Split"); empty → section hidden, bell has no dot.
  * Money is integer cents.
  *
  * Created by Andrew Abo Alhana — AA
@@ -15,12 +16,15 @@ import com.billsplitter.app.core.base.BaseUiState
 import com.billsplitter.app.feature.groups.domain.usecase.GroupOverview
 import com.billsplitter.app.feature.history.domain.model.HistoryEntry
 
+import com.billsplitter.app.feature.offers.domain.model.Offer
+
 data class HomeUiState(
     override val isLoading: Boolean = false,
     override val errorMessage: String? = null,
     val recent: List<HistoryEntry> = emptyList(),
     val userName: String? = null,
     val groups: List<GroupOverview> = emptyList(),
+    val offers: List<Offer> = emptyList(),
 ) : BaseUiState {
     val owedCents: Long get() = groups.sumOf { (it.myBalanceCents ?: 0L).coerceAtLeast(0L) }
     val oweCents: Long get() = groups.sumOf { -(it.myBalanceCents ?: 0L).coerceAtMost(0L) }
