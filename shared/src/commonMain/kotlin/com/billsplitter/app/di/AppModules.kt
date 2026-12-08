@@ -40,6 +40,7 @@ import com.billsplitter.app.feature.auth.domain.usecase.SignOutUseCase
 import com.billsplitter.app.feature.auth.domain.usecase.SignUpUseCase
 import com.billsplitter.app.feature.auth.presentation.AuthViewModel
 import com.billsplitter.app.feature.groups.data.GroupsRepositoryImpl
+import com.billsplitter.app.feature.notifications.presentation.NotificationsViewModel
 import com.billsplitter.app.feature.groups.domain.repository.GroupsRepository
 import com.billsplitter.app.feature.groups.domain.usecase.AddExpenseUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.AddGhostMemberUseCase
@@ -209,7 +210,7 @@ val historyModule = module {
 
 val presentationModule = module {
     viewModelOf(::HomeViewModel)
-    viewModelOf(::com.billsplitter.app.feature.notifications.presentation.NotificationsViewModel)
+    viewModelOf(::NotificationsViewModel)
     viewModelOf(::PeopleViewModel)
     viewModelOf(::AssignViewModel)
     viewModelOf(::SummaryViewModel)
