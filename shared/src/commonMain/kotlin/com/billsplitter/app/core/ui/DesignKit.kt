@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,6 +23,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -34,14 +37,26 @@ import androidx.compose.ui.unit.dp
  * Layout direction comes from the theme (RTL), so "start"/"end" order matches the RTL variants of the file.
  */
 
-/** Split hero card: forest surface, radius 28, decorative teal disc + lime bar (canvas "Split — New Identity"). */
+/**
+ * Split hero card: forest surface, radius 28, a teal disc and a lime bar drawn behind the content on the end side
+ * (left in RTL), so they never change the layout (canvas "Split — New Identity").
+ */
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Hero)) {
-        Box(Modifier.align(Alignment.TopEnd).offset(x = 34.dp, y = (-44).dp).size(140.dp).clip(CircleShape).background(Color(0xFF1F8A70).copy(alpha = 0.55f)))
-        Box(Modifier.align(Alignment.TopEnd).padding(end = 34.dp).offset(y = (-12).dp).width(22.dp).height(118.dp).clip(RoundedCornerShape(11.dp)).background(AppColors.Action))
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
-    }
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Hero)
+            .drawBehind {
+                val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+                val d = 130.dp.toPx()
+                val cx = if (rtl) d * 0.25f else size.width - d * 0.25f
+                drawCircle(Color(0xFF1F8A70).copy(alpha = 0.55f), radius = d / 2, center = Offset(cx, d * 0.12f))
+                val bw = 20.dp.toPx(); val bx = if (rtl) 36.dp.toPx() else size.width - 36.dp.toPx() - bw
+                drawRoundRect(Color(0xFFC6F24E), topLeft = Offset(bx, -12.dp.toPx()), size = Size(bw, 112.dp.toPx()), cornerRadius = CornerRadius(bw / 2))
+            }
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        content = content,
+    )
 }
 
 /** Hero card with label, big amount and caption. [accentAmount] paints the amount lime (money owed to you). */

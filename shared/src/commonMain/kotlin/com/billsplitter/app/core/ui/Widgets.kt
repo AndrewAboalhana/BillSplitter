@@ -90,16 +90,15 @@ private fun ConsentCard(onAccept: () -> Unit, onDismiss: () -> Unit) {
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(tr("إرسال صورة الفاتورة للمعالجة", "Send receipt photo for processing"), style = MaterialTheme.typography.titleLarge)
+        IconTile(AppIcon.Check, AppColors.Mint, AppColors.OnMint, size = 52.dp, iconSize = 26.dp)
+        Text(tr("نبعت صورة الفاتورة للمعالجة؟", "Send the receipt photo for processing?"), style = MaterialTheme.typography.titleLarge)
         Text(
             tr("عشان نستخرج الأصناف، صورة الفاتورة هتتبعت بشكل مشفّر لسيرفرنا، ومنه لخدمة Google Gemini للذكاء الاصطناعي. ", "To extract the items, the receipt photo is sent encrypted to our server, and from there to Google's Gemini AI service. ") +
                 tr("مابنخزنش الصورة ولا بنسجّلها. تقدر تسحب موافقتك في أي وقت من الإعدادات. موافق؟", "We don't store or log the photo. You can withdraw your consent anytime in Settings. Do you agree?"),
             style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2),
         )
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            GoldButton(tr("موافق", "Agree"), onAccept, Modifier.weight(1f))
-            SoftButton(tr("إلغاء", "Cancel"), onDismiss, Modifier.weight(1f))
-        }
+        PillButton(tr("موافق", "Agree"), onAccept, Modifier.fillMaxWidth())
+        TextLink(tr("مش دلوقتي", "Not now"), onDismiss, color = AppColors.Text2)
     }
 }
 
