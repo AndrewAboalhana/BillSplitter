@@ -30,6 +30,7 @@ class HomeViewModel(
     private val getGroupsOverview: GetGroupsOverviewUseCase,
     private val openGroup: OpenGroupUseCase,
     private val getOffers: GetUpcomingOffersUseCase,
+    private val getNotifications: com.billsplitter.app.feature.notifications.domain.usecase.GetNotificationsUseCase,
 ) : BaseViewModel<HomeIntent, HomeUiState, HomeUiEffect>(HomeUiState()) {
 
     init {
@@ -70,6 +71,7 @@ class HomeViewModel(
     private fun loadGroups() {
         viewModelScope.launch {
             getGroupsOverview().onSuccess { list -> setState { copy(groups = list) } }
+            getNotifications().onSuccess { list -> setState { copy(unreadCount = list.count { !it.read }) } }
             setState { copy(groupsDone = true) }
         }
     }

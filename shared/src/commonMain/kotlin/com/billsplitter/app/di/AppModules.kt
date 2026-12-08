@@ -124,6 +124,9 @@ val groupsModule = module {
     single<GroupsRepository> { GroupsRepositoryImpl(get(), get()) }
     single<com.billsplitter.app.feature.offers.domain.repository.OffersRepository> { com.billsplitter.app.feature.offers.data.OffersRepositoryImpl(get()) }
     factory { com.billsplitter.app.feature.offers.domain.usecase.GetUpcomingOffersUseCase(get()) }
+    single<com.billsplitter.app.feature.notifications.domain.repository.NotificationsRepository> { com.billsplitter.app.feature.notifications.data.NotificationsRepositoryImpl(get(), get()) }
+    factory { com.billsplitter.app.feature.notifications.domain.usecase.GetNotificationsUseCase(get()) }
+    factory { com.billsplitter.app.feature.notifications.domain.usecase.MarkNotificationsReadUseCase(get()) }
     factory { OpenGroupUseCase(get()) }
     factory { com.billsplitter.app.feature.groups.domain.usecase.GetGroupsOverviewUseCase(get()) }
     factory { ObserveActiveGroupIdUseCase(get()) }

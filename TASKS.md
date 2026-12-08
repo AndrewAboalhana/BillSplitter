@@ -222,4 +222,5 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 
 ## Phase 33 — Notifications A1 (DB feed)
 - [x] `20261208130000_notifications.sql`: `notifications` table (own rows via RLS), triggers on expenses/settlements, `notify_due_soon()` (pg_cron 07:00 UTC when the extension is enabled), `mark_notifications_read()`. Test `rpc_test_notifications.sql` passes on local Postgres 16; added to CI.
-- [ ] Apply on Supabase (SQL editor) + enable pg_cron. Next: A2 in-app feed.
+- [ ] Apply on Supabase (SQL editor) + enable pg_cron.
+- [x] A2 in-app feed: `feature/notifications` domain/data, Notifications screen (النهارده / قبل كده + offers), mark-all-read on open, Home bell dot = unread count, tap → group. Not compiled locally.

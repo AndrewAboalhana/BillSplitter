@@ -25,6 +25,8 @@ data class HomeUiState(
     val userName: String? = null,
     val groups: List<GroupOverview> = emptyList(),
     val offers: List<Offer> = emptyList(),
+    /** Unread feed rows → coral dot on the bell. */
+    val unreadCount: Int = 0,
     /** First load finished (user known, groups + offers fetched or failed). Splash waits on this so Home never jumps. */
     val groupsDone: Boolean = false,
     val offersDone: Boolean = false,

@@ -3,7 +3,7 @@
  *
  * Layout, top to bottom (RTL):
  * 1. Header: small date line (Cairo time) + big greeting with the user's name; at the end a white 44dp bell circle
- *    (coral dot when there are upcoming offers) → Notifications.
+ *    (coral dot when there are unread notifications) → Notifications.
  * 2. Hero (forest card):
  *    - signed in with groups → "إجمالي رصيدك" net balance, two tiles (ليك / عليك) and the lime "سوّي الحساب" pill;
  *    - otherwise → scan call-to-action (lime "صوّر فاتورة" + "أدخل يدوي" link) and today's scan quota.
@@ -127,7 +127,7 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
                     style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold),
                 )
             }
-            BellButton(hasDot = uiState.offers.isNotEmpty()) { onIntent(HomeIntent.NotificationsClicked) }
+            BellButton(hasDot = uiState.unreadCount > 0) { onIntent(HomeIntent.NotificationsClicked) }
         }
 
         // 2. Hero

@@ -1,5 +1,6 @@
 /**
- * NotificationsViewModel — loads upcoming offers once; a failed load just shows the empty state.
+ * NotificationsViewModel — loads the feed + offers; once shown, marks everything read (the Home bell dot clears).
+ * Tapping a row sets the group active and navigates to it.
  *
  * Created by Andrew Abo Alhana — AA
  */
@@ -7,23 +8,36 @@ package com.billsplitter.app.feature.notifications.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
+import com.billsplitter.app.feature.groups.domain.usecase.OpenGroupUseCase
+import com.billsplitter.app.feature.notifications.domain.usecase.GetNotificationsUseCase
+import com.billsplitter.app.feature.notifications.domain.usecase.MarkNotificationsReadUseCase
 import com.billsplitter.app.feature.offers.domain.usecase.GetUpcomingOffersUseCase
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 class NotificationsViewModel(
+    private val getNotifications: GetNotificationsUseCase,
+    private val markRead: MarkNotificationsReadUseCase,
     private val getOffers: GetUpcomingOffersUseCase,
+    private val openGroup: OpenGroupUseCase,
 ) : BaseViewModel<NotificationsIntent, NotificationsUiState, NotificationsUiEffect>(NotificationsUiState()) {
-
-    init {
-        viewModelScope.launch {
-            val list = getOffers().getOrDefault(emptyList())
-            setState { copy(isLoading = false, offers = list) }
-        }
-    }
 
     override fun onIntent(intent: NotificationsIntent) {
         when (intent) {
             NotificationsIntent.BackClicked -> sendEffect(NotificationsUiEffect.Navigation.Back)
+            NotificationsIntent.Refresh -> load()
+            is NotificationsIntent.ItemClicked -> intent.groupId?.let { openGroup(it); sendEffect(NotificationsUiEffect.Navigation.ToGroup) }
+        }
+    }
+
+    private fun load() {
+        viewModelScope.launch {
+            val feed = async { getNotifications().getOrDefault(emptyList()) }
+            val offers = async { getOffers().getOrDefault(emptyList()) }
+            val items = feed.await()
+            setState { copy(isLoading = false, items = items, offers = offers.await()) }
+            // Seen = read. The unread dots stay visible for this visit (state keeps read = false).
+            if (items.any { !it.read }) markRead(null)
         }
     }
 }
