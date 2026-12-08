@@ -225,3 +225,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [ ] Apply on Supabase (SQL editor) + enable pg_cron.
 - [x] A2 in-app feed: `feature/notifications` domain/data, Notifications screen (النهارده / قبل كده + offers), mark-all-read on open, Home bell dot = unread count, tap → group. Not compiled locally.
 - [x] A3 Android: `google-services.json` (com.aa.split), FCM (`FcmTokenSource`, `SplitMessagingService`, channel `split_activity`, Android 13 permission), shared `PushTokenSource`/`PushRegistrar` → `register_push_token` RPC (`20261208140000_push_tokens.sql`, test passes locally). iOS → `docs/IOS-PENDING.md`. Not compiled locally.
+- [x] A4 code: Edge Function `send-push` (FCM HTTP v1, RS256 grant via WebCrypto, deletes dead tokens), guarded by `x-push-secret`. Setup in chat: secrets `FCM_SERVICE_ACCOUNT_B64` + `PUSH_WEBHOOK_SECRET`, deploy with `--no-verify-jwt`, Database Webhook on notifications INSERT. Not run yet.
