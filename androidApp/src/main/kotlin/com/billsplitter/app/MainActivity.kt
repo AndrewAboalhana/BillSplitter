@@ -15,6 +15,10 @@ class MainActivity : ComponentActivity() {
         setAppContent()
         // Only on a fresh launch: a recreated activity must not replay an old invite link.
         if (savedInstanceState == null) handleInviteIntent(intent)
+        // Android 13+: ask once for notification permission (group activity pushes).
+        if (savedInstanceState == null && android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
     }
 
     /** Invite link tapped while the app is already open (launchMode=singleTask). */

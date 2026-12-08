@@ -58,6 +58,8 @@ fun AppRoot() {
     val themeMode by koinInject<com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase>()().collectAsStateWithLifecycle()
     AppTheme(themeMode.theme) {
         var showSplash by remember { mutableStateOf(true) }
+        val pushRegistrar = koinInject<com.billsplitter.app.core.push.PushRegistrar>()
+        LaunchedEffect(Unit) { pushRegistrar.start() }
         val homeVm: com.billsplitter.app.feature.home.presentation.HomeViewModel = org.koin.compose.viewmodel.koinViewModel()
         val onboardingSeen = koinInject<IsOnboardingSeenUseCase>()
         val startNavigator = koinInject<AppNavigator>()

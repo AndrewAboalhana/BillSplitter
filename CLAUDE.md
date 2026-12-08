@@ -40,6 +40,7 @@ No Mac? iOS builds run in GitHub Actions (`docs/RELEASE-IOS.md`).
 - The daily scan limit lives in ONE place: `scan_daily_limit()` in the migration.
 - New dependency → `gradle/libs.versions.toml` first. Never bump all versions at once (`/bump-versions`).
 - Secrets: never commit `.jks`, `.p8`, `play*.json`. CI secrets are listed in `docs/RELEASE-*.md`.
+- **iOS gaps go to `docs/IOS-PENDING.md`** in the same task (Android ships first; the Apple account comes later). Code stays shared and must still compile for iOS.
 - When something can't be verified in your environment (iOS, device camera), say so in `TASKS.md` instead of claiming it works.
 
 ## Slash commands
@@ -51,4 +52,5 @@ No Mac? iOS builds run in GitHub Actions (`docs/RELEASE-IOS.md`).
 3. `iosMain/ImageCompressor.ios.kt` is blind-written Kotlin/Native.
 4. Test task name `:shared:testAndroidHostTest` (AGP 9 KMP library).
 5. Default Gemini model `gemini-3.5-flash` is the Edge Function's `GEMINI_MODEL` secret/default (Google retires models; change the secret, no app update needed).
+7. Firebase: `firebase-bom 34.0.0` + `google-services 4.4.3` chosen without compiling against AGP 9 — bump if sync fails.
 6. Supabase: nothing deployed/verified yet (Edge Functions, auth settings); client Kotlin not compiled locally (CI only); iOS `PlatformShare`/deep links blind-written.

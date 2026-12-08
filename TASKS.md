@@ -224,3 +224,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [x] `20261208130000_notifications.sql`: `notifications` table (own rows via RLS), triggers on expenses/settlements, `notify_due_soon()` (pg_cron 07:00 UTC when the extension is enabled), `mark_notifications_read()`. Test `rpc_test_notifications.sql` passes on local Postgres 16; added to CI.
 - [ ] Apply on Supabase (SQL editor) + enable pg_cron.
 - [x] A2 in-app feed: `feature/notifications` domain/data, Notifications screen (النهارده / قبل كده + offers), mark-all-read on open, Home bell dot = unread count, tap → group. Not compiled locally.
+- [x] A3 Android: `google-services.json` (com.aa.split), FCM (`FcmTokenSource`, `SplitMessagingService`, channel `split_activity`, Android 13 permission), shared `PushTokenSource`/`PushRegistrar` → `register_push_token` RPC (`20261208140000_push_tokens.sql`, test passes locally). iOS → `docs/IOS-PENDING.md`. Not compiled locally.

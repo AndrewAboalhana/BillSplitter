@@ -104,6 +104,9 @@ val coreModule = module {
     single { createHttpClient() }
     single { SessionStore(get()) }
     single { SupabaseClient(get(), get(), get()) }
+    // Push: Android overrides PushTokenSource with FCM at startup; iOS keeps NoPushTokenSource for now.
+    single<com.billsplitter.app.core.push.PushTokenSource> { com.billsplitter.app.core.push.NoPushTokenSource }
+    single { com.billsplitter.app.core.push.PushRegistrar(get(), get(), get(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)) }
     single { PendingInvite() }
 }
 

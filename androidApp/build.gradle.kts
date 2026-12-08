@@ -1,5 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
+    // FCM push (Android only). Needs androidApp/google-services.json whose package_name = APP_ID.
+    alias(libs.plugins.google.services)
 }
 
 // applicationId is the ONE thing to change before first publish. Use scripts/set-app-id.sh
@@ -61,5 +63,10 @@ dependencies {
     implementation(project(":shared"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
+    implementation(libs.coroutines.core)
     debugImplementation(libs.compose.ui.tooling)
 }
