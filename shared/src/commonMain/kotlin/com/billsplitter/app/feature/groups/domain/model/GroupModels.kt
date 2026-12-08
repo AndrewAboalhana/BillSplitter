@@ -6,7 +6,11 @@
 package com.billsplitter.app.feature.groups.domain.model
 
 /** [icon] = backend key ("sparkle" / "home" / "receipt" / "activity"), see core/ui/GroupIcons. */
-data class GroupSummary(val id: String, val name: String, val currency: String, val memberCount: Int, val icon: String = "sparkle")
+data class GroupSummary(
+    val id: String, val name: String, val currency: String, val memberCount: Int, val icon: String = "sparkle",
+    /** Expenses in the group (null = backend didn't return it). */
+    val expenseCount: Int? = null,
+)
 
 data class Member(
     val id: String,
@@ -56,4 +60,6 @@ data class InvitePreview(
     /** Set when the invite is for a specific name-only member ("you are Mina"). */
     val ghostName: String?,
     val alreadyMember: Boolean,
+    /** Who created the invite ("كريم عازمك"); null on older backends. */
+    val inviterName: String? = null,
 )

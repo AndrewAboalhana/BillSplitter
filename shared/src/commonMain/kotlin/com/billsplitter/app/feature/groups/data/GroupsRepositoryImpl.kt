@@ -45,7 +45,7 @@ class GroupsRepositoryImpl(
     override fun openGroup(id: String) { _active.value = id }
 
     override suspend fun listGroups(): Result<List<GroupSummary>> = call {
-        (runCatching { client.get("groups?select=id,name,currency,icon,group_members(count)&order=created_at.desc") }
+        (runCatching { client.get("groups?select=id,name,currency,icon,group_members(count),expenses(count)&order=created_at.desc") }
             // Backend without the icon column yet (migration not applied) → load without it instead of failing.
             .getOrElse { client.get("groups?select=id,name,currency,group_members(count)&order=created_at.desc") }).rows().map { g ->
             GroupSummary(
@@ -54,6 +54,7 @@ class GroupsRepositoryImpl(
                 currency = g.str("currency").ifBlank { "EGP" },
                 memberCount = g["group_members"]?.jsonArray?.firstOrNull()?.jsonObject?.get("count")?.jsonPrimitive?.intOrNull ?: 0,
                 icon = g.str("icon").ifBlank { "sparkle" },
+                expenseCount = g["expenses"]?.jsonArray?.firstOrNull()?.jsonObject?.get("count")?.jsonPrimitive?.intOrNull,
             )
         }
     }
@@ -140,6 +141,7 @@ class GroupsRepositoryImpl(
             memberCount = r["member_count"]?.jsonPrimitive?.intOrNull ?: 0,
             ghostName = r["ghost_name"]?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull,
             alreadyMember = r["already_member"]?.jsonPrimitive?.booleanOrNull ?: false,
+            inviterName = r["inviter_name"]?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull?.ifBlank { null },
         )
     }
 

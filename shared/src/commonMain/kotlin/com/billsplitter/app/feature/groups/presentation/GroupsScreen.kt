@@ -173,7 +173,11 @@ private fun GroupRow(group: GroupSummary, @Suppress("UNUSED_PARAMETER") index: I
             com.billsplitter.app.core.ui.GroupIconTile(com.billsplitter.app.core.ui.GroupIcon.of(group.icon))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                Text(tr("${group.memberCount} أعضاء", "${group.memberCount} members"), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    tr("${group.memberCount} أعضاء", "${group.memberCount} members") +
+                        (group.expenseCount?.let { n -> " · " + if (n == 1) tr("مصروف واحد", "1 expense") else tr("$n مصروفات", "$n expenses") } ?: ""),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             // Balance chip: mint "+ x" owed to me, peach "− x" I owe, grey "متسوّي" settled; nothing while loading.
             when {

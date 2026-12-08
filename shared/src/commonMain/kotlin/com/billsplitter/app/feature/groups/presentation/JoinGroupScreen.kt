@@ -139,7 +139,7 @@ private fun PreviewCard(p: InvitePreview) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             com.billsplitter.app.core.ui.IconTile(AppIcon.Users, AppColors.Action, AppColors.OnAction, size = 64.dp, iconSize = 30.dp)
             Text(p.groupName, style = MaterialTheme.typography.titleLarge.copy(color = AppColors.OnHero), textAlign = TextAlign.Center)
-            Text(tr("${p.memberCount} أعضاء", "${p.memberCount} members"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f)))
+            Text(tr("${p.memberCount} أعضاء", "${p.memberCount} members") + (p.inviterName?.let { tr(" · $it عازمك", " · $it invited you") } ?: ""), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f)))
             val note = when {
                 p.alreadyMember -> tr("انت بالفعل عضو في الجروب ده.", "You're already a member of this group.")
                 p.ghostName != null -> tr("الدعوة دي محجوزة لـ \"${p.ghostName}\" — هتاخد مكانه بكل مصاريفه.", "This invite is reserved for \"${p.ghostName}\" — you'll take their place with all their expenses.")
