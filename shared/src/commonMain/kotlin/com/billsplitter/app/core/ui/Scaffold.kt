@@ -156,7 +156,7 @@ fun StepScaffold(
             }
             if (tab != null) {
                 val onTab = LocalTabAction.current
-                AppTabBar(tab, onTab, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
+                AppTabBar(tab, onTab)
             }
         }
     }

@@ -33,11 +33,12 @@ class HomeViewModel(
 ) : BaseViewModel<HomeIntent, HomeUiState, HomeUiEffect>(HomeUiState()) {
 
     init {
+        loadOffers()
         viewModelScope.launch { observeHistory().collect { list -> setState { copy(recent = list.take(3)) } } }
         viewModelScope.launch {
             observeUser().collect { user ->
                 setState { copy(userName = user?.displayName?.takeIf { it.isNotBlank() }, groups = if (user == null) emptyList() else groups) }
-                if (user != null) loadGroups()
+                if (user != null) loadGroups() else setState { copy(groupsDone = true) }
             }
         }
     }
@@ -60,12 +61,16 @@ class HomeViewModel(
 
     /** Offers are public (RLS); failures just keep the section hidden. */
     private fun loadOffers() {
-        viewModelScope.launch { getOffers().onSuccess { list -> setState { copy(offers = list) } } }
+        viewModelScope.launch {
+            getOffers().onSuccess { list -> setState { copy(offers = list) } }
+            setState { copy(offersDone = true) }
+        }
     }
 
     private fun loadGroups() {
         viewModelScope.launch {
             getGroupsOverview().onSuccess { list -> setState { copy(groups = list) } }
+            setState { copy(groupsDone = true) }
         }
     }
 }

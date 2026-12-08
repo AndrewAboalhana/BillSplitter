@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app
 
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -57,11 +58,16 @@ fun AppRoot() {
     val themeMode by koinInject<com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase>()().collectAsStateWithLifecycle()
     AppTheme(themeMode.theme) {
         var showSplash by remember { mutableStateOf(true) }
+        val homeVm: com.billsplitter.app.feature.home.presentation.HomeViewModel = org.koin.compose.viewmodel.koinViewModel()
         val onboardingSeen = koinInject<IsOnboardingSeenUseCase>()
         val startNavigator = koinInject<AppNavigator>()
         LaunchedEffect(Unit) {
             if (!onboardingSeen()) startNavigator.resetTo(Route.Onboarding)
-            delay(1200); showSplash = false
+            // Keep the splash until Home's first data (groups, balances, offers) is in, so Home doesn't jump.
+            // Same root-scoped instance HomeScreen gets later; capped at 4 s for slow networks.
+            delay(900)
+            kotlinx.coroutines.withTimeoutOrNull(3_100) { homeVm.uiState.first { it.ready } }
+            showSplash = false
         }
         if (showSplash) { SplashScreen(); return@AppTheme }
 

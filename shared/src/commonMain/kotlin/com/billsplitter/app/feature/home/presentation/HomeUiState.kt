@@ -25,10 +25,14 @@ data class HomeUiState(
     val userName: String? = null,
     val groups: List<GroupOverview> = emptyList(),
     val offers: List<Offer> = emptyList(),
+    /** First load finished (user known, groups + offers fetched or failed). Splash waits on this so Home never jumps. */
+    val groupsDone: Boolean = false,
+    val offersDone: Boolean = false,
 ) : BaseUiState {
     val owedCents: Long get() = groups.sumOf { (it.myBalanceCents ?: 0L).coerceAtLeast(0L) }
     val oweCents: Long get() = groups.sumOf { -(it.myBalanceCents ?: 0L).coerceAtMost(0L) }
     val netCents: Long get() = owedCents - oweCents
     /** Show the balance hero only when the user is in at least one group; otherwise the scan hero leads. */
     val hasBalances: Boolean get() = groups.isNotEmpty()
+    val ready: Boolean get() = groupsDone && offersDone
 }

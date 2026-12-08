@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.core.ui
 
+import androidx.compose.foundation.layout.windowInsetsPadding
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -280,6 +281,8 @@ fun AppTabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier =
     Box(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(top = 26.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(AppColors.Card)
+                // White sheet runs under the system navigation bar; only its content is inset.
+                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.navigationBars)
                 .padding(horizontal = 8.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically,

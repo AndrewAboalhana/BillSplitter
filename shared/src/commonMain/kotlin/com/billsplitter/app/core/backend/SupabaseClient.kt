@@ -81,6 +81,19 @@ class SupabaseClient(
     suspend fun get(pathAndQuery: String): JsonElement =
         parse(authed(HttpMethod.Get, "${base()}/rest/v1/$pathAndQuery", null))
 
+    /** PostgREST read for public tables (RLS open to anon): uses the session when there is one, else the anon key. */
+    suspend fun publicGet(pathAndQuery: String): JsonElement {
+        val token = sessions.session.value?.accessToken
+        val (status, text) = send(HttpMethod.Get, "${base()}/rest/v1/$pathAndQuery", null, token)
+        if (status == 401 && token != null) {
+            val (s2, t2) = send(HttpMethod.Get, "${base()}/rest/v1/$pathAndQuery", null, null)
+            if (s2 !in 200..299) throw errorFrom(s2, t2)
+            return parse(t2)
+        }
+        if (status !in 200..299) throw errorFrom(status, text)
+        return parse(text)
+    }
+
     /** Invokes an Edge Function. Non-2xx responses throw [BackendException] carrying the JSON body. */
     suspend fun callFunction(name: String, body: JsonObject): JsonObject =
         parseObject(authed(HttpMethod.Post, "${base()}/functions/v1/$name", body))

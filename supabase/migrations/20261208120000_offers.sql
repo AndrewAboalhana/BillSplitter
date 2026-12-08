@@ -17,3 +17,4 @@ drop policy if exists offers_read on public.offers;
 create policy offers_read on public.offers for select to anon, authenticated
   using (active and (ends_at is null or ends_at > now()));
 create index if not exists offers_starts_idx on public.offers (starts_at);
+grant select on public.offers to anon, authenticated;
