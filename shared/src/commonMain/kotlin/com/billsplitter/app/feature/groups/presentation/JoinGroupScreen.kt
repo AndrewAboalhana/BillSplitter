@@ -1,5 +1,12 @@
 /**
- * JoinGroupScreen
+ * JoinGroupScreen — "انضم لجروب" (canvas "Split — New Identity" › Join group).
+ *
+ * - Top bar: back circle + title.
+ * - Forest preview card (after the code resolves): lime users tile, group name, "N أعضاء", and a lime-tinted note
+ *   when the invite is reserved for a name-only member ("هتاخد مكانه بكل مصروفاته") or you're already a member.
+ * - "كود الدعوة" field (centred) + hint "بتاخد الكود من صاحب الجروب…".
+ * - Bottom: "تحقق من الكود" → "انضم للجروب" / "افتح الجروب".
+ * - Signed out → sign-in state; invalid/expired code → warning state with the field to try another code.
  *
  * Created by Andrew Abo Alhana — AA
  */
@@ -112,12 +119,13 @@ private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostSt
         ) {
             when {
                 uiState.isLoading -> LoadingBlock(tr("بدوّر على الدعوة...", "Looking for the invite..."))
-                preview != null -> PreviewCard(preview)
                 else -> {
-                    LabeledField(tr("كود الجروب", "Group code")) {
-                        AppField(uiState.code, { onIntent(JoinGroupIntent.CodeChanged(it)) }, tr("مثال: K7M2-9QXP4A", "e.g. K7M2-9QXP4A"), Modifier.fillMaxWidth())
+                    // Canvas: forest preview card (when the code resolved) above the code field and hint.
+                    if (preview != null) PreviewCard(preview)
+                    LabeledField(tr("كود الدعوة", "Invite code")) {
+                        AppField(uiState.code, { onIntent(JoinGroupIntent.CodeChanged(it)) }, "K7M2-9QXP4A", Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                     }
-                    Text(tr("الكود بتاخده من صاحب الجروب، أو بيتفتح تلقائي لو دوست على لينك الدعوة.", "You get the code from the group owner, or it opens automatically if you tap the invite link."), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    Text(tr("بتاخد الكود من صاحب الجروب، أو بيتفتح لوحده من اللينك.", "Get the code from the group owner, or it opens by itself from the link."), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
             }
             if (preview != null && uiState.errorMessage != null) Banner(BannerKind.Error, uiState.errorMessage)
