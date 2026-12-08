@@ -7,7 +7,7 @@
  *      lime "سوّي الحساب" + outline "فكّر الكل".
  *    - Member strip: initial avatars + name + balance chip (ليه / عليه / متسوّي); tap → Manage.
  *    - "آخر المصروفات": white card, receipt tile, title, "دفع X · date", amount (trash for the creator).
- *    - Bottom row: lime "صوّر فاتورة" (opens the expense form straight into the scanner) + forest "مصروف".
+ *    - Bottom row (owner only): lime "صوّر فاتورة" (opens the expense form straight into the scanner) + forest "مصروف".
  * 2. Manage ("أعضاء وإعدادات الجروب"): members card (avatar, name, balance/owner/name-only caption, "ادعيه" chip,
  *    remove for the owner), invite / add-by-name buttons, settings card (due date, settlements, revoke links, leave).
  * 3. Settle: remaining total, who pays whom cards (InstaPay button when available), record/remind actions.
@@ -403,7 +403,11 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
 
                     Text(tr("آخر المصروفات", "Recent expenses"), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
                     if (d.expenses.isEmpty()) {
-                        com.billsplitter.app.core.ui.InfoStrip(tr("لسه مفيش مصروفات. دوس \"ضيف مصروف\" وحدد مين دفع ومين شارك.", "No expenses yet. Tap \"Add expense\" and choose who paid and who shared."), com.billsplitter.app.core.ui.StripKind.Info)
+                        com.billsplitter.app.core.ui.InfoStrip(
+                            if (d.iAmOwner) tr("لسه مفيش مصروفات. دوس «مصروف» أو «صوّر فاتورة» تحت.", "No expenses yet. Tap «Expense» or «Scan receipt» below.")
+                            else tr("لسه مفيش مصروفات. صاحب الجروب بس هو اللي بيضيف المصروفات.", "No expenses yet. Only the group owner adds expenses."),
+                            com.billsplitter.app.core.ui.StripKind.Info,
+                        )
                     } else {
                         com.billsplitter.app.core.ui.SplitCard(gap = 0.dp) {
                             d.expenses.forEachIndexed { i, e ->
@@ -417,8 +421,8 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                             }
                         }
                     }
-                    // Bottom actions: lime "صوّر فاتورة" (opens the scanner for this group) + forest "مصروف".
-                    Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Bottom actions (owner only — only the owner can add expenses): lime "صوّر فاتورة" + forest "مصروف".
+                    if (d.iAmOwner) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         com.billsplitter.app.core.ui.PillButton(tr("صوّر فاتورة", "Scan receipt"), { onIntent(GroupDetailIntent.ScanClicked) }, Modifier.weight(1f), icon = AppIcon.Camera)
                         Row(
                             Modifier.weight(1f).height(54.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)).background(AppColors.Hero)

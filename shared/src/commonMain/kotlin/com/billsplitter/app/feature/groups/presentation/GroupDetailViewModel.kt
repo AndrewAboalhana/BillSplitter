@@ -83,7 +83,13 @@ class GroupDetailViewModel(
             GroupDetailIntent.RemoveMemberConfirmed -> {
                 val member = uiState.value.confirmRemoveMemberId ?: return
                 setState { copy(confirmRemoveMemberId = null) }
-                act(tr("اتشال من الجروب", "Removed from the group")) { id -> removeMember(id, member) }
+                var deleted = true
+                act(null, onSuccess = {
+                    sendEffect(GroupDetailUiEffect.Ui.ShowMessage(
+                        if (deleted) tr("اتشال من الجروب", "Removed from the group")
+                        else tr("خرج من الجروب، واسمه فاضل علشان عليه/ليه مصروفات في الحساب", "Removed; their name stays because the balances include their expenses"),
+                    ))
+                }) { id -> removeMember(id, member).map { deleted = it } }
             }
             is GroupDetailIntent.DeleteExpenseClicked -> setState { copy(confirmDeleteExpenseId = intent.expenseId) }
             GroupDetailIntent.DeleteExpenseConfirmed -> {

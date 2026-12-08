@@ -25,7 +25,8 @@ interface GroupsRepository {
     suspend fun previewInvite(code: String): Result<InvitePreview>
     suspend fun joinGroup(code: String): Result<String>
     suspend fun leaveGroup(groupId: String): Result<Unit>
-    suspend fun removeMember(groupId: String, memberId: String): Result<Unit>
+    /** true = deleted, false = kept as a name-only member because the balances still need their history. */
+    suspend fun removeMember(groupId: String, memberId: String): Result<Boolean>
     suspend fun createExpense(groupId: String, title: String, amountCents: Long, payers: Map<String, Long>, splits: Map<String, Long>): Result<Unit>
     suspend fun deleteExpense(expenseId: String): Result<Unit>
     suspend fun setGroupDueDate(groupId: String, isoDate: String?): Result<Unit>

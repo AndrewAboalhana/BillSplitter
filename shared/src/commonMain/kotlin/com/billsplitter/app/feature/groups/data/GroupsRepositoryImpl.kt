@@ -145,8 +145,10 @@ class GroupsRepositoryImpl(
         client.rpc("leave_group", buildJsonObject { put("p_group", groupId) }); Unit
     }
 
-    override suspend fun removeMember(groupId: String, memberId: String): Result<Unit> = call {
-        client.rpc("remove_member", buildJsonObject { put("p_group", groupId); put("p_member", memberId) }); Unit
+    override suspend fun removeMember(groupId: String, memberId: String): Result<Boolean> = call {
+        // Older backend returned void (null) → treat as deleted; new one returns 'deleted' / 'kept_as_name'.
+        val r = client.rpc("remove_member", buildJsonObject { put("p_group", groupId); put("p_member", memberId) })
+        (r as? JsonPrimitive)?.contentOrNull != "kept_as_name"
     }
 
     override suspend fun createExpense(
