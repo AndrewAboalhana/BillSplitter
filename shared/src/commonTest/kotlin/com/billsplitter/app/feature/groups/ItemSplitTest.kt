@@ -1,3 +1,8 @@
+/**
+ * ItemSplitTest
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.groups
 
 import com.billsplitter.app.feature.bill.domain.model.Bill

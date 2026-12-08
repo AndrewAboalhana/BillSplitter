@@ -1,3 +1,8 @@
+/**
+ * GroupScanSession
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.groups.domain
 
 import kotlinx.coroutines.flow.MutableStateFlow

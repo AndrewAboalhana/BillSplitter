@@ -1,3 +1,8 @@
+/**
+ * ReceiptScanRepository
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan.domain.repository
 
 import com.billsplitter.app.feature.scan.domain.model.ScanResult

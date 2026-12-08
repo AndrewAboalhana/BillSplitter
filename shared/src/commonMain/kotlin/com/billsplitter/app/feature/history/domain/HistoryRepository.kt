@@ -1,3 +1,8 @@
+/**
+ * HistoryRepository
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.history.domain
 
 import com.billsplitter.app.feature.history.domain.model.HistoryEntry

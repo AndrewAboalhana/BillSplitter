@@ -1,3 +1,8 @@
+/**
+ * PlatformClipboard.android
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.platform
 
 import android.content.ClipData

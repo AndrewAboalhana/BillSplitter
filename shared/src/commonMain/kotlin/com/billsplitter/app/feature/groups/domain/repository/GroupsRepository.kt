@@ -1,3 +1,8 @@
+/**
+ * GroupsRepository
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.groups.domain.repository
 
 import com.billsplitter.app.feature.groups.domain.model.GroupDetail

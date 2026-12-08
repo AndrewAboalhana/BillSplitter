@@ -1,3 +1,8 @@
+/**
+ * AppLogo
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.ui
 
 import androidx.compose.foundation.Canvas

@@ -1,3 +1,8 @@
+/**
+ * PeopleViewModel
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.people.presentation
 
 import com.billsplitter.app.core.i18n.tr

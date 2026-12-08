@@ -1,3 +1,8 @@
+/**
+ * AddExpenseScreen
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.billsplitter.app.feature.groups.presentation
 

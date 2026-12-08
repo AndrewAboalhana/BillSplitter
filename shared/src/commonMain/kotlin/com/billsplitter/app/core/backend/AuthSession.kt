@@ -1,3 +1,8 @@
+/**
+ * AuthSession
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.backend
 
 import com.billsplitter.app.core.platform.KeyValueStore

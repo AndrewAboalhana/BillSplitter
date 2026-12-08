@@ -1,3 +1,8 @@
+/**
+ * PlatformModule.android
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.di
 
 import com.billsplitter.app.core.platform.KeyValueStore

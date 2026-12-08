@@ -1,3 +1,8 @@
+/**
+ * ReceiptPrompt
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan.data.source
 
 // Identical to the PWA prompt and now ALSO mirrored server-side in supabase/functions/scan-receipt/index.ts (the one that runs).

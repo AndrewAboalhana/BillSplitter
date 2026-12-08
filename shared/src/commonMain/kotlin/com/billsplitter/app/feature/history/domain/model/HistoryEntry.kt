@@ -1,3 +1,8 @@
+/**
+ * HistoryEntry
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.history.domain.model
 
 data class HistoryPerson(val name: String, val total: Double)

@@ -1,3 +1,8 @@
+/**
+ * AppNavigator
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.navigation
 
 import kotlinx.coroutines.flow.MutableStateFlow

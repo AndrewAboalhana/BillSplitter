@@ -1,3 +1,8 @@
+/**
+ * ParseScanJsonTest
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan
 
 import com.billsplitter.app.feature.scan.data.repository.parseScanJson

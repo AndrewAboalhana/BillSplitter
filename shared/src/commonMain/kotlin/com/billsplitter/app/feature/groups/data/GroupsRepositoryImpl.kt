@@ -1,3 +1,8 @@
+/**
+ * GroupsRepositoryImpl
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.groups.data
 
 import com.billsplitter.app.core.backend.BackendException

@@ -1,3 +1,8 @@
+/**
+ * ScanIntent
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan.presentation
 
 import com.billsplitter.app.feature.bill.domain.model.AdjustmentKind

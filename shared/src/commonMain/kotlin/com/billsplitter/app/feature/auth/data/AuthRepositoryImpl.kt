@@ -1,3 +1,8 @@
+/**
+ * AuthRepositoryImpl
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.auth.data
 
 import com.billsplitter.app.core.backend.AuthSession

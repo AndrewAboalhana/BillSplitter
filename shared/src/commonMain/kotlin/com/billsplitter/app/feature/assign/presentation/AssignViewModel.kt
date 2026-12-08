@@ -1,3 +1,8 @@
+/**
+ * AssignViewModel
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.assign.presentation
 
 import androidx.lifecycle.viewModelScope

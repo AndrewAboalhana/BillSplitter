@@ -1,3 +1,8 @@
+/**
+ * SuggestSettlementsUseCase
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.groups.domain.usecase
 
 import com.billsplitter.app.feature.groups.domain.model.Member

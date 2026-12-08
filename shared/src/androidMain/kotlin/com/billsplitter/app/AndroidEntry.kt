@@ -1,3 +1,8 @@
+/**
+ * AndroidEntry
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app
 
 import android.app.Application

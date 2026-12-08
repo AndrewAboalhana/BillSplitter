@@ -1,3 +1,8 @@
+/**
+ * ScanQuota
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan.domain.model
 
 /** Receipt scans used today (server-enforced, resets at Cairo midnight). */

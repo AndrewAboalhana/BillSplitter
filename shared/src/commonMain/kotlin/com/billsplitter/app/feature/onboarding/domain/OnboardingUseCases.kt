@@ -1,3 +1,8 @@
+/**
+ * OnboardingUseCases
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.onboarding.domain
 
 class IsOnboardingSeenUseCase(private val repository: OnboardingRepository) {

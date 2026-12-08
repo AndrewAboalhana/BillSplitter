@@ -1,3 +1,8 @@
+/**
+ * AssignIntent
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.assign.presentation
 
 sealed interface AssignIntent {

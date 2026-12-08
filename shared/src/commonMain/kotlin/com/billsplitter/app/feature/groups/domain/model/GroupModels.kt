@@ -1,3 +1,8 @@
+/**
+ * GroupModels
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.groups.domain.model
 
 data class GroupSummary(val id: String, val name: String, val currency: String, val memberCount: Int)

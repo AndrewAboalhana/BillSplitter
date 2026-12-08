@@ -1,3 +1,8 @@
+/**
+ * ScanResult
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan.domain.model
 
 data class ScannedItem(val name: String, val price: Double)
