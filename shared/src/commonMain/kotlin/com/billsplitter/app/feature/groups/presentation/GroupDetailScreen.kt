@@ -13,13 +13,14 @@
  *    coral ✕ remove, inline "أضف واحد بالاسم" field + forest plus); actions card (شارك ملخص الجروب, التسويات اللي حصلت,
  *    إلغاء كل لينكات الدعوة, coral اطلع من الجروب).
  * 3. Settle: remaining total, who pays whom cards (InstaPay button when available), record/remind actions.
- * 4. Invite: group code card, checks, share link.
+ * 4. Invite: QR of the invite link (white 200dp tile, forest modules), big code, checks, share link + تمام.
  * Dialogs: due date choice/calendar, leave, remove member, delete expense, confirm settlement.
  *
  * Created by Andrew Abo Alhana — AA
  */
 package com.billsplitter.app.feature.groups.presentation
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.size
@@ -207,8 +208,27 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
             secondaryLabel = tr("تمام", "Done"), onBack = { onIntent(GroupDetailIntent.CloseInviteClicked) }, secondaryBeside = true,
             topBack = { onIntent(GroupDetailIntent.CloseInviteClicked) },
         ) {
-            // Code block (the canvas QR placeholder is not drawn: no QR encoder in the app yet).
-            Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // QR of the invite link in a white 200dp tile (forest modules, rounded), then the code.
+            val qr = io.github.alexzhirkevich.qrose.rememberQrCodePainter(
+                data = InviteLinks.webLink(uiState.inviteCode.orEmpty()),
+                shapes = io.github.alexzhirkevich.qrose.options.QrShapes(
+                    darkPixel = io.github.alexzhirkevich.qrose.options.QrPixelShape.roundCorners(),
+                    ball = io.github.alexzhirkevich.qrose.options.QrBallShape.roundCorners(.25f),
+                    frame = io.github.alexzhirkevich.qrose.options.QrFrameShape.roundCorners(.25f),
+                ),
+                colors = io.github.alexzhirkevich.qrose.options.QrColors(
+                    dark = io.github.alexzhirkevich.qrose.options.QrBrush.solid(AppColors.Hero),
+                ),
+            )
+            Box(
+                Modifier.fillMaxWidth().padding(top = 16.dp),
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) {
+                Box(Modifier.size(200.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(32.dp)).background(androidx.compose.ui.graphics.Color.White).padding(20.dp)) {
+                    androidx.compose.foundation.Image(qr, contentDescription = tr("كود QR للدعوة", "Invite QR code"), modifier = Modifier.fillMaxSize())
+                }
+            }
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (uiState.inviteForName != null) Text(tr("الكود ده مخصوص لـ ${uiState.inviteForName}", "This code is reserved for ${uiState.inviteForName}"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnMint))
                 Text(tr("كود الجروب", "Group code"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp))
                 Text(InviteLinks.display(uiState.inviteCode.orEmpty()), style = MaterialTheme.typography.headlineLarge.copy(fontSize = 32.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 4.sp))
