@@ -1,11 +1,21 @@
 /**
- * AddExpenseScreen
+ * AddExpenseScreen — "مصروف جديد" in a group (canvas "Split — New Identity" › Add expense).
+ *
+ * - Top bar: back circle, title, lime camera circle (scan the receipt → amount, or items with "بالأصناف").
+ * - Big centred amount: "المبلغ", 44sp editable number + "ج.م".
+ * - "الوصف" field.
+ * - Segmented "بالتساوي / بالأصناف" (by items opens the scanner + item assignment for the group members).
+ * - "مين دفع؟" white card: lime "أكتر من شخص" chip toggles several payers. Single payer = lime check circle per
+ *   row; several = 110dp amount field per row and a mint "تمام — المدفوع = X" strip (yellow when short/over).
+ * - "اتقسم بين": lime chips "name · share" (tap to include/exclude), "تحديد الكل", and an explanation line.
+ * - Bottom: lime "احفظ المصروف". Money is integer cents; equal shares via SplitEquallyUseCase.
  *
  * Created by Andrew Abo Alhana — AA
  */
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.billsplitter.app.feature.groups.presentation
 
+import androidx.compose.ui.unit.sp
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
@@ -86,6 +96,13 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
         bottomEnabled = !uiState.isSaving && !uiState.isLoading && uiState.members.isNotEmpty(),
         onBottomClick = { onIntent(AddExpenseIntent.SaveClicked) },
         topBack = { onIntent(AddExpenseIntent.BackClicked) },
+        // Canvas: lime scan circle at the end of the top bar.
+        topAction = {
+            Box(
+                Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AppColors.Action).clickableNoRipple { onIntent(AddExpenseIntent.ScanClicked) },
+                contentAlignment = androidx.compose.ui.Alignment.Center,
+            ) { com.billsplitter.app.core.ui.AppIconView(AppIcon.Camera, size = 20.dp, tint = AppColors.OnAction) }
+        },
     ) {
         when {
             uiState.isLoading -> LoadingBlock()
@@ -98,18 +115,20 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                 val chosen = uiState.members.map { it.id }.filter { it in uiState.participantIds }
                 val shares = uiState.itemSplits ?: if (cents > 0 && chosen.isNotEmpty()) SplitEquallyUseCase()(cents, chosen) else emptyMap()
 
-                // Scan the receipt (canvas: lime tile card).
-                com.billsplitter.app.core.ui.SplitCard(modifier = Modifier.clickableNoRipple { onIntent(AddExpenseIntent.ScanClicked) }, padding = 14.dp) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        com.billsplitter.app.core.ui.IconTile(AppIcon.Camera, AppColors.Action, AppColors.OnAction)
-                        Column(Modifier.weight(1f)) {
-                            Text(tr("صوّر فاتورة", "Scan a receipt"), style = MaterialTheme.typography.titleMedium)
-                            Text(tr("نطلّع المبلغ والأصناف تلقائي", "We fill in the amount and items for you"), style = MaterialTheme.typography.bodySmall)
-                        }
+                // Big centred amount ("المبلغ" + 44sp number + currency).
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(tr("المبلغ", "Amount"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp))
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                        androidx.compose.foundation.text.BasicTextField(
+                            value = uiState.amountText, onValueChange = { onIntent(AddExpenseIntent.AmountChanged(it)) }, singleLine = true,
+                            textStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = AppColors.Text, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Hero),
+                            modifier = Modifier.width(androidx.compose.ui.unit.max(80.dp, (uiState.amountText.length * 26).dp)),
+                            decorationBox = { inner -> Box(contentAlignment = androidx.compose.ui.Alignment.Center) { if (uiState.amountText.isEmpty()) Text("0", style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, color = AppColors.Text2.copy(alpha = 0.5f))); inner() } },
+                        )
+                        Text(" " + tr("ج.م", "EGP"), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, color = AppColors.Text2), modifier = Modifier.padding(bottom = 8.dp))
                     }
-                }
-                LabeledField(tr("المبلغ", "Amount")) {
-                    AppField(uiState.amountText, { onIntent(AddExpenseIntent.AmountChanged(it)) }, "0.00", Modifier.fillMaxWidth(), keyboardType = KeyboardType.Decimal, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 }
                 LabeledField(tr("الوصف", "Description")) { AppField(uiState.title, { onIntent(AddExpenseIntent.TitleChanged(it)) }, tr("عشا السمك", "Fish dinner"), Modifier.fillMaxWidth()) }
                 Segmented(
@@ -117,56 +136,45 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                     selected = if (uiState.itemSplits != null) 1 else 0,
                 ) { i -> if (i == 1) onIntent(AddExpenseIntent.ItemSplitClicked) else onIntent(AddExpenseIntent.SelectAllClicked) }
 
-                // Who paid (canvas: forest card, single / several payers).
-                Column(
-                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(AppColors.Hero).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
+                // Who paid (canvas: white card; lime "أكتر من شخص" chip toggles several payers).
+                com.billsplitter.app.core.ui.SplitCard(gap = 4.dp) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(tr("مين دفع؟", "Who paid?"), style = MaterialTheme.typography.titleMedium.copy(color = AppColors.OnHero), modifier = Modifier.weight(1f))
-                        Segmented(listOf(tr("شخص واحد", "One person"), tr("أكتر من شخص", "Several")), selected = if (uiState.multiPayer) 1 else 0, dark = true) { i ->
-                            if ((i == 1) != uiState.multiPayer) onIntent(AddExpenseIntent.MultiPayerToggled)
-                        }
+                        Text(tr("مين دفع؟", "Who paid?"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                        com.billsplitter.app.core.ui.StatusChip(
+                            tr("أكتر من شخص", "Several people"),
+                            if (uiState.multiPayer) com.billsplitter.app.core.ui.ChipKind.Lime else com.billsplitter.app.core.ui.ChipKind.Neutral,
+                            Modifier.clickableNoRipple { onIntent(AddExpenseIntent.MultiPayerToggled) },
+                        )
                     }
-                    Column(
-                        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(AppColors.Card).padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        uiState.members.forEach { m ->
-                            val idx = m.id.hashCode().let { if (it < 0) -it else it }
-                            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                com.billsplitter.app.core.ui.Avatar(m.name.take(1).ifBlank { "👤" }, idx, 34)
-                                Text(m.name + if (m.isMe) tr(" (أنت)", " (you)") else "", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f), maxLines = 1)
-                                if (uiState.multiPayer) {
-                                    AppField(uiState.payerAmounts[m.id].orEmpty(), { onIntent(AddExpenseIntent.PayerAmountChanged(m.id, it)) }, "0", Modifier.width(104.dp), keyboardType = KeyboardType.Decimal, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                                } else {
-                                    val on = m.id == uiState.paidById
-                                    Box(
-                                        Modifier.size(26.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (on) AppColors.Action else AppColors.Bg3).clickableNoRipple { onIntent(AddExpenseIntent.PayerSelected(m.id)) },
-                                        contentAlignment = androidx.compose.ui.Alignment.Center,
-                                    ) { if (on) com.billsplitter.app.core.ui.AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.OnAction) }
-                                }
+                    uiState.members.forEachIndexed { mi, m ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            PayerAvatar(m.name, mi)
+                            Text(m.name + if (m.isMe) tr(" (انت)", " (you)") else "", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp), modifier = Modifier.weight(1f), maxLines = 1)
+                            if (uiState.multiPayer) {
+                                AppField(uiState.payerAmounts[m.id].orEmpty(), { onIntent(AddExpenseIntent.PayerAmountChanged(m.id, it)) }, "0", Modifier.width(110.dp), keyboardType = KeyboardType.Decimal, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            } else {
+                                val on = m.id == uiState.paidById
+                                Box(
+                                    Modifier.size(26.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (on) AppColors.Action else AppColors.Bg3).clickableNoRipple { onIntent(AddExpenseIntent.PayerSelected(m.id)) },
+                                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                                ) { if (on) com.billsplitter.app.core.ui.AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.OnAction) }
                             }
                         }
                     }
                     if (uiState.multiPayer) {
                         val paidSum = uiState.payerAmounts.values.sumOf { it.toCentsOrZero() }
                         val diff = cents - paidSum
-                        val frac = if (cents <= 0) 0f else (paidSum.toFloat() / cents).coerceIn(0f, 1f)
-                        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f).height(6.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp)).background(AppColors.OnHero.copy(alpha = 0.15f))) {
-                                Box(Modifier.fillMaxWidth(frac).height(6.dp).background(if (diff == 0L && cents > 0) AppColors.Action else androidx.compose.ui.graphics.Color(0xFFFFB59F)))
-                            }
-                            Text(
-                                when {
-                                    cents <= 0 -> tr("اكتب المبلغ الأول", "Enter the amount first")
-                                    diff == 0L -> "${paidSum.formatCents()} / ${cents.formatCents()} ✓"
-                                    diff > 0 -> tr("ناقص ${diff.formatCents()}", "${diff.formatCents()} short")
-                                    else -> tr("زيادة ${(-diff).formatCents()}", "${(-diff).formatCents()} over")
-                                },
-                                style = MaterialTheme.typography.bodySmall.copy(color = if (diff == 0L && cents > 0) AppColors.Action else androidx.compose.ui.graphics.Color(0xFFFFB59F), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
-                            )
-                        }
+                        val ok = diff == 0L && cents > 0
+                        com.billsplitter.app.core.ui.InfoStrip(
+                            when {
+                                cents <= 0 -> tr("اكتب المبلغ الأول", "Enter the amount first")
+                                ok -> tr("تمام — المدفوع = ${cents.formatCents()}", "All good — paid = ${cents.formatCents()}")
+                                diff > 0 -> tr("ناقص ${diff.formatCents()}", "${diff.formatCents()} short")
+                                else -> tr("زيادة ${(-diff).formatCents()}", "${(-diff).formatCents()} over")
+                            },
+                            if (ok) com.billsplitter.app.core.ui.StripKind.Success else com.billsplitter.app.core.ui.StripKind.Warning,
+                            icon = if (ok) AppIcon.Check else null,
+                        )
                     }
                 }
 
@@ -198,6 +206,20 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                 if (uiState.formError != null) com.billsplitter.app.core.ui.InfoStrip(uiState.formError, com.billsplitter.app.core.ui.StripKind.Error)
             }
         }
+    }
+}
+
+/** 36dp initial avatar (lime, mint, peach, blue cycle) for the payer rows. */
+@Composable
+private fun PayerAvatar(name: String, index: Int) {
+    val (bg, fg) = when (index % 4) {
+        0 -> AppColors.Action to AppColors.OnAction
+        1 -> AppColors.Mint to AppColors.OnMint
+        2 -> AppColors.Peach to AppColors.OnPeach
+        else -> androidx.compose.ui.graphics.Color(0xFFE6ECF7) to androidx.compose.ui.graphics.Color(0xFF2B4C7E)
+    }
+    Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(bg), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Text(name.trim().take(1).ifBlank { "؟" }, style = MaterialTheme.typography.titleSmall.copy(color = fg))
     }
 }
 

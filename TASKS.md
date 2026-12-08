@@ -205,7 +205,7 @@ Process (owner rule): one screen at a time against its canvas artboard; every Ko
 - [x] Groups (header join pill, balance chips) + New group (full screen; icon picker not stored yet)
 - [x] Join (preview card above code field)
 - [x] Group detail (invite circle, initial strip → Manage view, scan + expense buttons) + Group manage view
-- [ ] Add expense · [ ] Group item split · [ ] Settle up · [ ] Invite
+- [x] Add expense (scan circle, big amount, white who-paid card) · [ ] Group item split · [ ] Settle up · [ ] Invite
 - [ ] Settings · [ ] Auth · [ ] Onboarding · [ ] Splash
 Note: the 209 KDoc headers added earlier only carry the file name; each file gets its real handover description when its screen is done.
 
