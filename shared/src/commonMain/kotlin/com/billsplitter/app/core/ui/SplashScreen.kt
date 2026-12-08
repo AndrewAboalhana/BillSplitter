@@ -1,5 +1,6 @@
 /**
- * SplashScreen
+ * SplashScreen — in-app splash after the OS launch screen (canvas › Splash): full forest background,
+ * centred torn-receipt logo (lime tile), "split." wordmark (lime dot, 44sp) and the tagline at 70% opacity.
  *
  * Created by Andrew Abo Alhana — AA
  */
@@ -30,9 +31,9 @@ fun SplashScreen() {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
             AppLogo(112.dp, background = AppColors.Action, left = AppColors.OnAction, right = Color(0xFF1F8A70))
             Spacer(Modifier.height(18.dp))
-            Text("split.", style = MaterialTheme.typography.headlineMedium.copy(fontSize = 40.sp, color = AppColors.OnHero))
+            Wordmark(44.sp, AppColors.OnHero, AppColors.Action)
             Spacer(Modifier.height(10.dp))
-            Text(tr("قسّم الحساب، من غير وجع دماغ", "Split the bill, no headaches"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.75f)))
+            Text(tr("قسّم الحساب، من غير وجع دماغ", "Split the bill, no headaches"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.OnHero.copy(alpha = 0.7f), fontSize = 14.sp))
         }
     }
 }

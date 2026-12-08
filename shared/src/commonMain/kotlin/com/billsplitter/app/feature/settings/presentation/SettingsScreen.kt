@@ -1,10 +1,21 @@
 /**
- * SettingsScreen
+ * SettingsScreen — "حسابي" tab (canvas "Split — New Identity" › Settings).
+ *
+ * - Signed in: header row (58dp lime initial avatar, name 20sp, email); forest scan strip "مسحات الفواتير النهارده"
+ *   with "x من y" and a lime progress bar (peach + reset note when exhausted). Signed out: sign-in empty state.
+ * - Language card: "اللغة · Language" segmented العربية / English.
+ * - Theme card: "المظهر" segmented تلقائي / فاتح / غامق.
+ * - InstaPay address card (signed in) so group members can pay you.
+ * - List card: AI consent (tap to withdraw), privacy policy.
+ * - Bottom row: ghost "خروج" + peach "امسح الحساب", each behind a confirm dialog.
+ * The canvas "Pro" badge on the header is Pro-branch only.
  *
  * Created by Andrew Abo Alhana — AA
  */
 package com.billsplitter.app.feature.settings.presentation
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
@@ -121,7 +132,7 @@ private fun InstapayCard(uiState: SettingsUiState, onIntent: (SettingsIntent) ->
 
 @Composable
 private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostState, onIntent: (SettingsIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, title = tr("حسابي", "Account"), tab = com.billsplitter.app.core.ui.AppTab.Settings) {
+    StepScaffold(snackbar = snackbar, title = if (uiState.user == null) tr("حسابي", "Account") else null, tab = com.billsplitter.app.core.ui.AppTab.Settings) {
         when {
             uiState.isLoading -> LoadingBlock(tr("جاري حذف الحساب...", "Deleting account..."))
             uiState.user == null -> EmptyState(
@@ -169,9 +180,11 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
 @Composable
 private fun SignedInHeader(user: AuthUser, quota: ScanQuota?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Avatar(user.displayName.take(1).ifBlank { "👤" }, 0, 58)
+        Box(Modifier.size(58.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AppColors.Action), contentAlignment = Alignment.Center) {
+            Text(user.displayName.trim().take(1).ifBlank { "؟" }, style = MaterialTheme.typography.titleLarge.copy(color = AppColors.OnAction, fontSize = 23.sp))
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(user.displayName, style = MaterialTheme.typography.titleLarge)
+            Text(user.displayName, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
             Text(user.email, style = MaterialTheme.typography.bodySmall)
         }
     }

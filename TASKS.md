@@ -206,7 +206,7 @@ Process (owner rule): one screen at a time against its canvas artboard; every Ko
 - [x] Join (preview card above code field)
 - [x] Group detail (invite circle, initial strip → Manage view, scan + expense buttons) + Group manage view
 - [x] Add expense (scan circle, big amount, white who-paid card) · [ ] Group item split · [x] Settle up (cards with اتدفع/فكّره, InstaPay row) · [x] Invite (big code, checks, share + تمام; no QR yet)
-- [ ] Settings · [ ] Auth · [ ] Onboarding · [ ] Splash
+- [x] Settings (lime initial header) · [x] Auth (brand block, guest link) · [x] Onboarding (forest hero + sample card) · [x] Splash (wordmark) — new `Wordmark` composable
 Note: the 209 KDoc headers added earlier only carry the file name; each file gets its real handover description when its screen is done.
 
 ## Phase 31 — Home bell + "قريباً مع Split" offers (rebrand branch)
@@ -217,3 +217,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 
 ## Phase 32 — Scan accuracy regression fix
 - Reverted the "thinking off" part of 0c3fc82: gemini-3.x uses default thinking, 2.5 gets 1024 budget; maxOutputTokens 16384 (thinking counted against 4096 truncated long receipts). Attempt timeout 40 s, chain budget 110 s; app HTTP timeout 130 s so it outlives the server. Needs `supabase functions deploy scan-receipt` (shared by both branches). Not verified against real receipts here.
+- All Phase 30 screens restyled without waiting for CI (owner asked); compile errors, if any, get fixed from the owner's Android build.
