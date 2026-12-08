@@ -10,4 +10,7 @@ sealed interface SummaryUiEffect {
         data object NavigateBack : Navigation
         data object ToNewBill : Navigation
     }
+    sealed interface Ui : SummaryUiEffect {
+        data class ShareText(val text: String) : Ui
+    }
 }

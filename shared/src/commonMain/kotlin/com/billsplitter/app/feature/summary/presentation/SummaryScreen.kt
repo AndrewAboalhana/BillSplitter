@@ -1,10 +1,19 @@
 /**
- * SummaryScreen
+ * SummaryScreen — "نصيب كل واحد" (canvas "Split — New Identity" › Summary).
+ *
+ * - Top bar: back circle + title.
+ * - Forest hero: "إجمالي الفاتورة", big total, then lines: المجموع, خدمة x٪, ضريبة x٪, توصيل/بقشيش, and lime
+ *   "− " lines for خصم / عربون.
+ * - Warning strip (yellow) when items are still unassigned.
+ * - People card: initial avatar (lime / mint / peach / blue), name, "صنف واحد" / "N أصناف", bold share.
+ *   Tapping a row expands that person's breakdown (items ÷ sharers, service, VAT, extras).
+ * - Bottom: ghost "شارك الفاتورة" (system share sheet, plain text) beside lime "تمام" (saves to history, new bill).
  *
  * Created by Andrew Abo Alhana — AA
  */
 package com.billsplitter.app.feature.summary.presentation
 
+import androidx.compose.foundation.layout.size
 import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.core.ui.HeroLine
 import com.billsplitter.app.core.ui.InfoStrip
@@ -71,11 +80,13 @@ fun SummaryScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val share = org.koin.compose.koinInject<com.billsplitter.app.core.platform.PlatformShare>()
 
     CollectEffects(viewModel.effect) { effect ->
         when (effect) {
             SummaryUiEffect.Navigation.NavigateBack -> onNavigateBack()
             SummaryUiEffect.Navigation.ToNewBill -> onNewBill()
+            is SummaryUiEffect.Ui.ShareText -> share.shareText(effect.text)
         }
     }
 
@@ -92,9 +103,12 @@ private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState,
     StepScaffold(
         snackbar = snackbar,
         title = tr("نصيب كل واحد", "Each person's share"),
-        onBack = { onIntent(SummaryIntent.BackClicked) },
-        bottomLabel = tr("تم", "Done"),
+        topBack = { onIntent(SummaryIntent.BackClicked) },
+        bottomLabel = tr("تمام", "Done"),
         onBottomClick = { onIntent(SummaryIntent.NewBillClicked) },
+        onBack = { onIntent(SummaryIntent.ShareClicked) },
+        secondaryLabel = tr("شارك الفاتورة", "Share the bill"),
+        secondaryBeside = true,
     ) {
         com.billsplitter.app.core.ui.HeroCard {
             Text(tr("إجمالي الفاتورة", "Bill total"), style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero.copy(alpha = 0.8f)))
@@ -110,19 +124,23 @@ private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState,
             }
         }
         if (uiState.unassignedCount > 0) {
-            InfoStrip(tr("في ${uiState.unassignedCount} أصناف مش متوزّعة. ارجع وراجع التوزيع.", "${uiState.unassignedCount} items aren't assigned. Go back and check the split."), StripKind.Warning, icon = AppIcon.Warning)
+            InfoStrip(
+                if (uiState.unassignedCount == 1) tr("صنف واحد لسه مش متوزّع — ارجع راجع التقسيم.", "One item isn't assigned yet — go back and check the split.")
+                else tr("${uiState.unassignedCount} أصناف لسه مش متوزّعة — ارجع راجع التقسيم.", "${uiState.unassignedCount} items aren't assigned yet — go back and check the split."),
+                StripKind.Warning, icon = AppIcon.Warning,
+            )
         }
         if (uiState.shares.isEmpty()) {
             EmptyState(AppIcon.Users, tr("مفيش أشخاص", "No people"), tr("ضيف أشخاص ووزّع الأصناف.", "Add people and assign the items."))
         } else {
-            Text(tr("نصيب كل واحد", "Each person's share"), style = MaterialTheme.typography.titleMedium)
             SplitCard(gap = 0.dp) {
                 uiState.shares.forEachIndexed { i, share ->
                     if (i > 0) RowDivider()
                     val expanded = share.person.id in uiState.expandedIds
                     ListRow(
-                        title = share.person.name, caption = tr("${share.lines.size} أصناف", "${share.lines.size} items"),
-                        leading = { com.billsplitter.app.core.ui.Avatar(share.person.emoji, share.person.colorIndex, 42) },
+                        title = share.person.name,
+                        caption = if (share.lines.size == 1) tr("صنف واحد", "1 item") else tr("${share.lines.size} أصناف", "${share.lines.size} items"),
+                        leading = { InitialAvatar(share.person.name, i) },
                         trailing = "${share.total.format2()} $cur",
                         onClick = { onIntent(SummaryIntent.ToggleExpanded(share.person.id)) },
                     )
@@ -141,6 +159,21 @@ private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState,
             }
         }
     }
+}
+
+/** 42dp initial avatar; tint cycles lime / mint / peach / blue like the canvas. */
+@Composable
+private fun InitialAvatar(name: String, index: Int) {
+    val (bg, fg) = when (index % 4) {
+        0 -> com.billsplitter.app.core.ui.AppColors.Action to com.billsplitter.app.core.ui.AppColors.OnAction
+        1 -> com.billsplitter.app.core.ui.AppColors.Mint to com.billsplitter.app.core.ui.AppColors.OnMint
+        2 -> com.billsplitter.app.core.ui.AppColors.Peach to com.billsplitter.app.core.ui.AppColors.OnPeach
+        else -> androidx.compose.ui.graphics.Color(0xFFE6ECF7) to androidx.compose.ui.graphics.Color(0xFF2B4C7E)
+    }
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(42.dp).clip(androidx.compose.foundation.shape.CircleShape).background(bg),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) { Text(name.trim().take(1), style = MaterialTheme.typography.titleMedium.copy(color = fg)) }
 }
 
 private val ahmed = Person("p0", tr("أحمد", "Ahmed"), "😊", 0)

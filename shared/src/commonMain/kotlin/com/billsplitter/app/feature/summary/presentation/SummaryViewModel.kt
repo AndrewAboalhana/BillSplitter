@@ -5,6 +5,8 @@
  */
 package com.billsplitter.app.feature.summary.presentation
 
+import com.billsplitter.app.core.ui.format2
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.feature.bill.domain.usecase.CalculateSharesUseCase
@@ -53,6 +55,16 @@ class SummaryViewModel(
                 sendEffect(SummaryUiEffect.Navigation.ToNewBill)
             }
             SummaryIntent.BackClicked -> sendEffect(SummaryUiEffect.Navigation.NavigateBack)
+            SummaryIntent.ShareClicked -> sendEffect(SummaryUiEffect.Ui.ShareText(shareText()))
         }
+    }
+
+    /** "نصيب كل واحد" as plain text: one line per person, then the total, signed with the app name. */
+    private fun shareText(): String {
+        val s = uiState.value
+        val cur = com.billsplitter.app.core.ui.currencyLabel(s.currency)
+        val lines = s.shares.joinToString("\n") { "${it.person.name}: ${it.total.format2()} $cur" }
+        return tr("نصيب كل واحد 🧾", "Each person's share 🧾") + "\n" + lines + "\n" +
+            tr("الإجمالي: ", "Total: ") + "${s.totals.total.format2()} $cur\n— Split"
     }
 }
