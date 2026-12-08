@@ -3,7 +3,7 @@
  *
  * Created by Andrew Abo Alhana — AA
  */
-﻿package com.billsplitter.app.feature.scan.presentation
+package com.billsplitter.app.feature.scan.presentation
 
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.WindowInsets

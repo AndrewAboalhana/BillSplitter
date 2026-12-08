@@ -3,7 +3,7 @@
  *
  * Created by Andrew Abo Alhana — AA
  */
-﻿package com.billsplitter.app.core.ui
+package com.billsplitter.app.core.ui
 
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.animation.core.LinearEasing

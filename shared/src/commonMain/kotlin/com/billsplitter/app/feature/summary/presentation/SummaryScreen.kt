@@ -3,7 +3,7 @@
  *
  * Created by Andrew Abo Alhana — AA
  */
-﻿package com.billsplitter.app.feature.summary.presentation
+package com.billsplitter.app.feature.summary.presentation
 
 import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.core.ui.HeroLine

@@ -3,7 +3,7 @@
  *
  * Created by Andrew Abo Alhana — AA
  */
-﻿package com.billsplitter.app.feature.assign.presentation
+package com.billsplitter.app.feature.assign.presentation
 
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
