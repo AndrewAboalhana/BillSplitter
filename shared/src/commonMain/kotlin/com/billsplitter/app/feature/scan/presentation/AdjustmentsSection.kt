@@ -1,5 +1,10 @@
 /**
- * AdjustmentsSection
+ * AdjustmentsSection — the "ظبط الفاتورة" card of the Review step (canvas › Review items + adjustments).
+ *
+ * - One white card titled "ظبط الفاتورة"; rows in canvas order: خدمة, ضريبة, توصيل, خصم (+ بقشيش, عربون).
+ * - Each row: name, value caption (teal when on, "—" muted when empty), forest/lime switch. Tap the row to edit.
+ * - Turning a row on while its value is 0 opens the editor dialog (the ViewModel shows the "value 0" hint).
+ * - [AdjustmentDialog]: percent/amount mode (discount, tip), value field, Save / Cancel.
  *
  * Created by Andrew Abo Alhana — AA
  */
@@ -48,23 +53,23 @@ import com.billsplitter.app.feature.bill.domain.model.Bill
 private data class AdjInfo(val kind: AdjustmentKind, val emoji: String, val title: String)
 
 private val ADJUSTMENTS = listOf(
-    AdjInfo(AdjustmentKind.Tax, "🧾", tr("الضريبة", "VAT")),
-    AdjInfo(AdjustmentKind.Service, "🛎️", tr("الخدمة", "Service")),
-    AdjInfo(AdjustmentKind.Delivery, "🛵", tr("التوصيل", "Delivery")),
-    AdjInfo(AdjustmentKind.Discount, "🏷️", tr("الخصم", "Discount")),
-    AdjInfo(AdjustmentKind.Tip, "💛", tr("البقشيش", "Tip")),
-    AdjInfo(AdjustmentKind.Deposit, "💵", tr("العربون", "Deposit")),
+    AdjInfo(AdjustmentKind.Service, "🛎️", tr("خدمة", "Service")),
+    AdjInfo(AdjustmentKind.Tax, "🧾", tr("ضريبة", "VAT")),
+    AdjInfo(AdjustmentKind.Delivery, "🛵", tr("توصيل", "Delivery")),
+    AdjInfo(AdjustmentKind.Discount, "🏷️", tr("خصم", "Discount")),
+    AdjInfo(AdjustmentKind.Tip, "💛", tr("بقشيش", "Tip")),
+    AdjInfo(AdjustmentKind.Deposit, "💵", tr("عربون", "Deposit")),
 )
 
 private fun Bill.caption(kind: AdjustmentKind, cur: String): String {
     fun Adjustment.text() = if (percent) "${value.toInputText()}%" else "${value.format2()} $cur"
     return when (kind) {
-        AdjustmentKind.Tax -> if (vatRate > 0.0) "${vatRate.toInputText()}%" else tr("غير مضافة", "Not added")
-        AdjustmentKind.Service -> if (serviceRate > 0.0) "${serviceRate.toInputText()}%" else tr("غير مضافة", "Not added")
-        AdjustmentKind.Discount -> if (discount.value > 0.0) discount.text() else tr("غير مضاف", "Not added")
-        AdjustmentKind.Delivery -> if (delivery.value > 0.0) delivery.text() else tr("غير مضاف", "Not added")
-        AdjustmentKind.Tip -> if (tip.value > 0.0) tip.text() else tr("غير مضاف", "Not added")
-        AdjustmentKind.Deposit -> if (deposit.value > 0.0) deposit.text() else tr("غير مضاف", "Not added")
+        AdjustmentKind.Tax -> if (vatRate > 0.0) "${vatRate.toInputText()}%" else "—"
+        AdjustmentKind.Service -> if (serviceRate > 0.0) "${serviceRate.toInputText()}%" else "—"
+        AdjustmentKind.Discount -> if (discount.value > 0.0) discount.text() else "—"
+        AdjustmentKind.Delivery -> if (delivery.value > 0.0) delivery.text() else "—"
+        AdjustmentKind.Tip -> if (tip.value > 0.0) tip.text() else "—"
+        AdjustmentKind.Deposit -> if (deposit.value > 0.0) deposit.text() else "—"
     }
 }
 
@@ -101,7 +106,6 @@ private fun AdjustmentRow(title: String, caption: String, on: Boolean, onToggle:
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Text(caption, style = MaterialTheme.typography.bodySmall.copy(color = if (on) AppColors.Green else AppColors.Text2, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
-        AppIconView(AppIcon.Sliders, size = 16.dp, tint = AppColors.Text2)
         Switch(
             checked = on, onCheckedChange = onToggle,
             colors = SwitchDefaults.colors(

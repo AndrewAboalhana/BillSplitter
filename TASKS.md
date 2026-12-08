@@ -197,7 +197,7 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 Process (owner rule): one screen at a time against its canvas artboard; every Kotlin file has a handover KDoc (what each section does) signed `Created by Andrew Abo Alhana — AA`.
 - [x] Home — greeting + date, balance hero (net, ليك/عليك, سوّي الحساب) when in groups else scan hero, scan card, group tiles (`GetGroupsOverviewUseCase`, my balance per group), recent bills card. CI android green.
 - [x] Scan / consent (bottom sheet) / scanning / failed + daily-limit card (Pro link omitted on rebrand)
-- [ ] Review items + adjustments
+- [x] Review (top back, found strip, "+ صنف جديد" row, canvas adjustment order, total line)
 - [ ] People · [ ] Assign · [ ] Summary · [ ] History
 - [ ] Groups · [ ] New group · [ ] Join · [ ] Group detail · [ ] Group manage · [ ] Add expense · [ ] Group item split · [ ] Settle up · [ ] Invite
 - [ ] Settings · [ ] Auth · [ ] Onboarding · [ ] Splash

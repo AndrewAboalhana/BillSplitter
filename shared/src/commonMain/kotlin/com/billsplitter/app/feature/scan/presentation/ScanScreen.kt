@@ -12,7 +12,9 @@
  *      + "نصايح لصورة أحسن" tips card;
  *    - daily limit ([ScanUiState.limitReached]) → forest card "خلّصت مسحات النهارده" with the "n / n" peach chip,
  *      reset note (midnight Cairo) and a lime "أدخّل يدوي" pill. (The canvas Pro link is Pro-branch only.)
- * 4. Items (review): see [ItemsSection] — found strip, items card with add row, adjustments, totals; "التالي" at the bottom.
+ * 4. Review ("راجع الأصناف"): mint strip "استخرجنا N أصناف + اكتشفنا الخدمة والضريبة"; white items card (name, price,
+ *    muted trash) ending with a "+ صنف جديد" link that reveals name/price fields; "ظبط الفاتورة" card
+ *    ([AdjustmentsSection]); a "الإجمالي" line; lime "التالي" at the bottom.
  *
  * State: [ScanUiState]; actions: [ScanIntent]; navigation/pickers: [ScanUiEffect].
  *
@@ -20,6 +22,7 @@
  */
 package com.billsplitter.app.feature.scan.presentation
 
+import androidx.compose.foundation.clickable
 import com.billsplitter.app.core.ui.ChipKind
 import com.billsplitter.app.core.ui.StatusChip
 import com.billsplitter.app.core.i18n.tr
@@ -161,8 +164,7 @@ private fun ScanContent(uiState: ScanUiState, snackbar: SnackbarHostState, onInt
         snackbar = snackbar,
         title = title,
         // Upload/failed use the top back circle only (canvas); review keeps the bottom "رجوع" + "التالي" bar.
-        onBack = if (uiState.phase == ScanPhase.Items) ({ onIntent(ScanIntent.BackClicked) }) else null,
-        topBack = if (uiState.phase == ScanPhase.Items) null else ({ onIntent(ScanIntent.BackClicked) }),
+        topBack = { onIntent(ScanIntent.BackClicked) },
         bottomLabel = if (uiState.phase == ScanPhase.Items) tr("التالي", "Next") else null,
         onBottomClick = { onIntent(ScanIntent.NextClicked) },
     ) {
@@ -282,7 +284,12 @@ private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
     if (uiState.items.isEmpty()) {
         InfoStrip(tr("مفيش أصناف لسه. ضيف من تحت.", "No items yet. Add some below."), StripKind.Info)
     } else {
-        InfoStrip(tr("عندك ${uiState.items.size} أصناف — اتأكد إن الأسعار مظبوطة", "${uiState.items.size} items — make sure the prices are right"), StripKind.Success, icon = AppIcon.Check)
+        val found = buildList {
+            if (uiState.bill.serviceRate > 0.0) add(tr("الخدمة", "service"))
+            if (uiState.bill.vatRate > 0.0) add(tr("الضريبة", "VAT"))
+        }
+        val extra = if (found.isEmpty()) "" else tr(" + اكتشفنا ", " + found ") + found.joinToString(tr(" و", " and "))
+        InfoStrip(tr("استخرجنا ${uiState.items.size} أصناف", "Found ${uiState.items.size} items") + extra, StripKind.Success, icon = AppIcon.Check)
     }
     SplitCard(padding = 16.dp, gap = 0.dp) {
         uiState.items.forEachIndexed { i, item ->
@@ -290,10 +297,9 @@ private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
             Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(item.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Text(item.price.format2(), style = MaterialTheme.typography.titleMedium)
-                DelButton { onIntent(ScanIntent.ItemRemoved(item.id)) }
+                com.billsplitter.app.core.ui.AppIconView(AppIcon.Trash, size = 18.dp, tint = AppColors.Text3, modifier = Modifier.clip(CircleShape).clickable { onIntent(ScanIntent.ItemRemoved(item.id)) })
             }
         }
-        if (uiState.items.isNotEmpty()) RowDivider()
         AddItemRow(onIntent)
     }
     AdjustmentsSection(uiState, cur, onIntent)
@@ -304,6 +310,18 @@ private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
 private fun AddItemRow(onIntent: (ScanIntent) -> Unit) {
     var name by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
+    var open by remember { mutableStateOf(false) }
+    // Canvas: a "+ صنف جديد" link row; tapping it reveals the name/price fields.
+    if (!open) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = true }.padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            com.billsplitter.app.core.ui.AppIconView(AppIcon.Plus, size = 18.dp, tint = AppColors.Gold)
+            Text(tr("صنف جديد", "New item"), style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold, fontSize = 14.sp))
+        }
+        return
+    }
     Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
         AppField(name, { name = it }, tr("صنف جديد...", "New item..."), Modifier.weight(1f))
         AppField(price, { price = it }, tr("السعر", "Price"), Modifier.width(90.dp), KeyboardType.Decimal, textAlign = TextAlign.Center)
@@ -314,21 +332,13 @@ private fun AddItemRow(onIntent: (ScanIntent) -> Unit) {
     }
 }
 
-/** Figma BreakdownCard under the items. */
+/** Canvas: a single "الإجمالي" line above the "التالي" button (the full breakdown lives on Summary). */
 @Composable
 private fun Totals(uiState: ScanUiState, cur: String) {
-    val t = uiState.totals
-    val bill = uiState.bill
-    val rows = buildList {
-        add(tr("المجموع الفرعي", "Subtotal") to t.net.format2())
-        if (t.discount > 0) add(tr("الخصم", "Discount") to "-${t.discount.format2()}")
-        if (t.service > 0) add(tr("الخدمة ${bill.effectiveServiceRate.toInputText()}%", "Service ${bill.effectiveServiceRate.toInputText()}%") to t.service.format2())
-        if (t.vat > 0) add(tr("الضريبة ${bill.effectiveVatRate.toInputText()}%", "VAT ${bill.effectiveVatRate.toInputText()}%") to t.vat.format2())
-        if (t.delivery > 0) add(tr("التوصيل", "Delivery") to t.delivery.format2())
-        if (t.tip > 0) add(tr("البقشيش", "Tip") to t.tip.format2())
-        if (t.deposit > 0) add(tr("العربون", "Deposit") to "-${t.deposit.format2()}")
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(tr("الإجمالي", "Total"), style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.Text2), modifier = Modifier.weight(1f))
+        Text("${uiState.totals.total.format2()} $cur", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
     }
-    BreakdownCard(rows, tr("الإجمالي", "Total"), "${t.total.format2()} $cur")
 }
 
 private val previewItems = listOf(BillItem("i0", tr("برجر كلاسيك", "Classic burger"), 185.0), BillItem("i1", tr("بيتزا مارجريتا", "Margherita pizza"), 160.0), BillItem("i2", tr("عصير برتقال", "Orange juice"), 45.0))
