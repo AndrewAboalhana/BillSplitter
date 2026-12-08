@@ -198,7 +198,7 @@ Process (owner rule): one screen at a time against its canvas artboard; every Ko
 - [x] Home — greeting + date, balance hero (net, ليك/عليك, سوّي الحساب) when in groups else scan hero, scan card, group tiles (`GetGroupsOverviewUseCase`, my balance per group), recent bills card. CI android green.
 - [x] Scan / consent (bottom sheet) / scanning / failed + daily-limit card (Pro link omitted on rebrand)
 - [x] Review (top back, found strip, "+ صنف جديد" row, canvas adjustment order, total line)
-- [ ] People · [ ] Assign · [ ] Summary · [ ] History
+- [x] People ("مين معاك؟", initial avatars, ✕ remove, top back; saved names = Pro only)
 - [ ] Groups · [ ] New group · [ ] Join · [ ] Group detail · [ ] Group manage · [ ] Add expense · [ ] Group item split · [ ] Settle up · [ ] Invite
 - [ ] Settings · [ ] Auth · [ ] Onboarding · [ ] Splash
 Note: the 209 KDoc headers added earlier only carry the file name; each file gets its real handover description when its screen is done.
