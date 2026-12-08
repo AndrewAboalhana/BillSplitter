@@ -55,7 +55,9 @@ Deno.serve(async (req) => {
   if (payload?.type !== "INSERT" || !row?.user_id) return new Response("ignored");
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: tokens } = await admin.from("device_tokens").select("token, platform").eq("user_id", row.user_id);
+  // Preferred: tokens sent by the DB trigger. Fallback: read them (needs a working service-role key).
+  let tokens: { token: string; platform: string }[] | null = Array.isArray(payload.tokens) ? payload.tokens : null;
+  if (!tokens) tokens = (await admin.from("device_tokens").select("token, platform").eq("user_id", row.user_id)).data;
   if (!tokens?.length) return new Response("no_tokens");
 
   const sa = serviceAccount();
