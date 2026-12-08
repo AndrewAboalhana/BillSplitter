@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -84,26 +85,34 @@ fun UploadZone(onGallery: () -> Unit, onCamera: () -> Unit, modifier: Modifier =
 /** Figma "ConsentDialog": explicit consent before a receipt photo is sent to a third-party AI (Apple 5.1.2(i)). */
 @Composable
 fun ConsentDialog(onAccept: () -> Unit, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) { ConsentCard(onAccept, onDismiss) }
+    // Canvas "New bill + AI consent": bottom sheet over a 45% ink scrim, not a centred dialog.
+    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        Box(
+            Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0x730E1A14)).clickable(onClick = onDismiss),
+            contentAlignment = Alignment.BottomCenter,
+        ) { ConsentCard(onAccept, onDismiss) }
+    }
 }
 
 @Composable
 private fun ConsentCard(onAccept: () -> Unit, onDismiss: () -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
     Column(
-        Modifier.widthIn(max = 340.dp).fillMaxWidth().clip(shape).background(AppColors.Card)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)).background(AppColors.Card)
+            .clickable(enabled = false) {}.padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
+        Box(Modifier.align(Alignment.CenterHorizontally).size(width = 40.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(AppColors.Border))
         IconTile(AppIcon.Check, AppColors.Mint, AppColors.OnMint, size = 52.dp, iconSize = 26.dp)
-        Text(tr("نبعت صورة الفاتورة للمعالجة؟", "Send the receipt photo for processing?"), style = MaterialTheme.typography.titleLarge)
+        Text(tr("نبعت صورة الفاتورة للمعالجة؟", "Send the receipt photo for processing?"), style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp))
         Text(
-            tr("عشان نستخرج الأصناف، صورة الفاتورة هتتبعت بشكل مشفّر لسيرفرنا، ومنه لخدمة Google Gemini للذكاء الاصطناعي. ", "To extract the items, the receipt photo is sent encrypted to our server, and from there to Google's Gemini AI service. ") +
-                tr("مابنخزنش الصورة ولا بنسجّلها. تقدر تسحب موافقتك في أي وقت من الإعدادات. موافق؟", "We don't store or log the photo. You can withdraw your consent anytime in Settings. Do you agree?"),
-            style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2),
+            tr(
+                "علشان نطلع الأصناف، الصورة بتتبعت مشفّرة لسيرفرنا ومنه لخدمة Gemini من Google. مش بنحفظ الصورة ولا بنسجّلها، وتقدر تسحب موافقتك من الإعدادات.",
+                "To read the items, the photo is sent encrypted to our server and from there to Google's Gemini. We don't store or log the photo, and you can withdraw consent in Settings.",
+            ),
+            style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2, lineHeight = 24.sp),
         )
         PillButton(tr("موافق", "Agree"), onAccept, Modifier.fillMaxWidth())
-        TextLink(tr("مش دلوقتي", "Not now"), onDismiss, color = AppColors.Text2)
+        TextLink(tr("مش دلوقتي", "Not now"), onDismiss, color = AppColors.Text2, modifier = Modifier.align(Alignment.CenterHorizontally))
     }
 }
 

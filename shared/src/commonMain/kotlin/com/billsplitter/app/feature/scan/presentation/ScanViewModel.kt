@@ -67,8 +67,8 @@ class ScanViewModel(
         when (intent) {
             ScanIntent.CameraClicked, ScanIntent.GalleryClicked -> requestPicker(intent)
             is ScanIntent.ImagePicked -> scan(intent.bytes)
-            ScanIntent.EnterManuallyClicked -> { setState { copy(errorMessage = null) }; enableManualEntry() }
-            ScanIntent.RetryClicked -> setState { copy(errorMessage = null) }
+            ScanIntent.EnterManuallyClicked -> { setState { copy(errorMessage = null, limitReached = false) }; enableManualEntry() }
+            ScanIntent.RetryClicked -> setState { copy(errorMessage = null, limitReached = false) }
             is ScanIntent.AddItem -> add(intent.name, intent.priceText)
             is ScanIntent.ItemRemoved -> removeItem(intent.id)
             is ScanIntent.AdjustmentToggled -> toggleAdjustment(intent.kind, intent.on)
@@ -119,7 +119,7 @@ class ScanViewModel(
             setState { copy(isLoading = false) }
             val fresh = observeQuota().value
             if (fresh?.exhausted == true) setState {
-                copy(errorMessage = tr("خلّصت الـ ${fresh.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي", "You've used today's ${fresh.limit} scans — they reset at midnight (Cairo time). You can enter items manually"))
+                copy(limitReached = true, quotaLimit = fresh.limit, errorMessage = tr("خلّصت الـ ${fresh.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي", "You've used today's ${fresh.limit} scans — they reset at midnight (Cairo time). You can enter items manually"))
             } else requestPicker(source)
         }
     }

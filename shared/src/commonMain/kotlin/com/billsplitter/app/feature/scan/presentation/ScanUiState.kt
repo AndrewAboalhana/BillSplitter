@@ -23,6 +23,9 @@ data class ScanUiState(
     val showConsentDialog: Boolean = false,
     val manualEntry: Boolean = false,
     val currency: String = "",
+    /** Today's scans are used up: the failed view shows the forest "daily limit" card instead of "couldn't read". */
+    val limitReached: Boolean = false,
+    val quotaLimit: Int = 3,
 ) : BaseUiState {
     val phase: ScanPhase
         get() = when {

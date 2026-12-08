@@ -1,10 +1,27 @@
 /**
- * ScanScreen
+ * ScanScreen — "New bill" step 1 (canvas "Split — New Identity" › Scan / Scanning / Scan failed + Review).
+ *
+ * One screen, four phases driven by [ScanUiState.phase]:
+ * 1. Upload ("فاتورة جديدة"): top bar with the back circle (no bottom bar). A tall forest viewfinder (tilted mock
+ *    receipt + lime frame), then two pills: lime "الكاميرا" and ghost "المعرض", and the "أدخّل الأصناف يدوي" link.
+ *    First scan → AI-consent bottom sheet ([ConsentDialog]): mint check tile, title, privacy copy, "موافق" / "مش دلوقتي".
+ * 2. Scanning: full forest screen — breathing discs + logo, "بنقرا الفاتورة…", three progress steps
+ *    (photo read → items & prices → service/VAT/delivery).
+ * 3. Failed:
+ *    - read error → white card (peach receipt tile, "مقدرناش نقرا الفاتورة", the reason, "جرّب تاني" / "أدخّل يدوي")
+ *      + "نصايح لصورة أحسن" tips card;
+ *    - daily limit ([ScanUiState.limitReached]) → forest card "خلّصت مسحات النهارده" with the "n / n" peach chip,
+ *      reset note (midnight Cairo) and a lime "أدخّل يدوي" pill. (The canvas Pro link is Pro-branch only.)
+ * 4. Items (review): see [ItemsSection] — found strip, items card with add row, adjustments, totals; "التالي" at the bottom.
+ *
+ * State: [ScanUiState]; actions: [ScanIntent]; navigation/pickers: [ScanUiEffect].
  *
  * Created by Andrew Abo Alhana — AA
  */
 package com.billsplitter.app.feature.scan.presentation
 
+import com.billsplitter.app.core.ui.ChipKind
+import com.billsplitter.app.core.ui.StatusChip
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -143,11 +160,14 @@ private fun ScanContent(uiState: ScanUiState, snackbar: SnackbarHostState, onInt
     StepScaffold(
         snackbar = snackbar,
         title = title,
-        onBack = { onIntent(ScanIntent.BackClicked) },
+        // Upload/failed use the top back circle only (canvas); review keeps the bottom "رجوع" + "التالي" bar.
+        onBack = if (uiState.phase == ScanPhase.Items) ({ onIntent(ScanIntent.BackClicked) }) else null,
+        topBack = if (uiState.phase == ScanPhase.Items) null else ({ onIntent(ScanIntent.BackClicked) }),
         bottomLabel = if (uiState.phase == ScanPhase.Items) tr("التالي", "Next") else null,
         onBottomClick = { onIntent(ScanIntent.NextClicked) },
     ) {
         when {
+            failed && uiState.limitReached -> LimitSection(uiState.quotaLimit, onIntent)
             failed -> FailedSection(uiState.errorMessage.orEmpty(), onIntent)
             uiState.phase == ScanPhase.Upload -> UploadSection(onIntent)
             else -> ItemsSection(uiState, onIntent)
@@ -160,12 +180,12 @@ private fun ScanContent(uiState: ScanUiState, snackbar: SnackbarHostState, onInt
 /** Canvas "New bill": viewfinder, camera (lime) + gallery (ghost), manual link. */
 @Composable
 private fun UploadSection(onIntent: (ScanIntent) -> Unit) {
-    Viewfinder(height = 380.dp)
+    Viewfinder(height = 540.dp)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         PillButton(tr("الكاميرا", "Camera"), { onIntent(ScanIntent.CameraClicked) }, Modifier.weight(1f), icon = AppIcon.Camera)
-        PillButton(tr("المعرض", "Gallery"), { onIntent(ScanIntent.GalleryClicked) }, Modifier.weight(1f), style = PillStyle.Ghost, icon = AppIcon.Receipt)
+        PillButton(tr("المعرض", "Gallery"), { onIntent(ScanIntent.GalleryClicked) }, Modifier.weight(1f), style = PillStyle.Ghost, icon = AppIcon.Image)
     }
-    TextLink(tr("أدخل الأصناف يدوي", "Enter items manually"), { onIntent(ScanIntent.EnterManuallyClicked) })
+    TextLink(tr("أدخّل الأصناف يدوي", "Enter items manually"), { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.fillMaxWidth())
 }
 
 /** Canvas "Scan failed + daily limit". */
@@ -174,11 +194,11 @@ private fun FailedSection(error: String, onIntent: (ScanIntent) -> Unit) {
     SplitCard(padding = 22.dp) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(AppIcon.Receipt, AppColors.Peach, AppColors.OnPeach, size = 64.dp, iconSize = 30.dp)
-            Text(tr("مقدرناش نقرأ الفاتورة", "We couldn't read the receipt"), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(tr("مقدرناش نقرا الفاتورة", "We couldn't read the receipt"), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             Text(error, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2), textAlign = TextAlign.Center)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 PillButton(tr("جرّب تاني", "Try again"), { onIntent(ScanIntent.RetryClicked) }, Modifier.weight(1f))
-                PillButton(tr("أدخل يدوي", "Enter manually"), { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.weight(1f), style = PillStyle.Ghost)
+                PillButton(tr("أدخّل يدوي", "Enter manually"), { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.weight(1f), style = PillStyle.Ghost)
             }
         }
     }
@@ -186,6 +206,25 @@ private fun FailedSection(error: String, onIntent: (ScanIntent) -> Unit) {
         Text(tr("نصايح لصورة أحسن", "Tips for a better photo"), style = MaterialTheme.typography.titleMedium)
         TipLine(tr("إضاءة كويسة", "Good lighting"), tr("صوّر في مكان منوّر", "Somewhere well lit"))
         TipLine(tr("الفاتورة كاملة", "The whole receipt"), tr("مفرودة وباينة كلها", "Flat and fully visible"))
+    }
+}
+
+/** Canvas "Scan failed + daily limit" forest card (Pro link removed on this branch). */
+@Composable
+private fun LimitSection(limit: Int, onIntent: (ScanIntent) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AppColors.Hero).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("خلّصت مسحات النهارده", "Today's scans are used up"), style = MaterialTheme.typography.titleMedium.copy(color = AppColors.OnHero), modifier = Modifier.weight(1f))
+            StatusChip("$limit / $limit", ChipKind.Owe)
+        }
+        Text(
+            tr("بتتجدد ١٢ بالليل بتوقيت القاهرة. تقدر تدخّل الأصناف يدوي.", "They reset at midnight Cairo time. You can enter the items manually."),
+            style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f), lineHeight = 21.sp),
+        )
+        PillButton(tr("أدخّل يدوي", "Enter manually"), { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.fillMaxWidth())
     }
 }
 
@@ -211,8 +250,8 @@ private fun ScanningScreen() {
                 AppLogo(80.dp, background = AppColors.Action, left = AppColors.OnAction, right = AppColors.Accent)
             }
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(tr("بنقرأ الفاتورة…", "Reading the receipt…"), style = MaterialTheme.typography.headlineMedium.copy(color = AppColors.OnHero))
-                Text(tr("ثواني وهنجهّز كل حاجة", "A few seconds and we'll have everything ready"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.OnHero.copy(alpha = 0.75f)))
+                Text(tr("بنقرا الفاتورة…", "Reading the receipt…"), style = MaterialTheme.typography.headlineMedium.copy(color = AppColors.OnHero))
+                Text(tr("ثواني وكل حاجة تبقى جاهزة", "A few seconds and everything is ready"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.OnHero.copy(alpha = 0.75f)))
             }
             var step by remember { mutableIntStateOf(0) }
             LaunchedEffect(Unit) { while (step < 2) { delay(1800); step++ } }
@@ -221,7 +260,7 @@ private fun ScanningScreen() {
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 listOf(
-                    tr("بنقرأ الصورة", "Reading the photo"),
+                    if (step > 0) tr("قرينا الصورة", "Photo read") else tr("بنقرا الصورة", "Reading the photo"),
                     tr("بنطلّع الأصناف والأسعار", "Finding items and prices"),
                     tr("الخدمة والضريبة والتوصيل", "Service, VAT and delivery"),
                 ).forEachIndexed { i, t ->
