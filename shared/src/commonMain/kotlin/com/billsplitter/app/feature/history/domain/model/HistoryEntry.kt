@@ -17,4 +17,6 @@ data class HistoryEntry(
     val people: List<HistoryPerson>,
     /** Shop name from the scan ("" = unknown → the row shows the time instead). */
     val merchant: String = "",
+    /** The signed-in user was one of the people on the bill (name match) → "فيها أنا" filter. */
+    val includesMe: Boolean = false,
 )

@@ -26,6 +26,8 @@ data class ScanUiState(
     /** Today's scans are used up: the failed view shows the forest "daily limit" card instead of "couldn't read". */
     val limitReached: Boolean = false,
     val quotaLimit: Int = 3,
+    /** Canvas yellow strip under "ظبط الفاتورة" ("القيمة ٠ — التوصيل مقفول…"); cleared on the next adjustment action. */
+    val adjustmentHint: String? = null,
 ) : BaseUiState {
     val phase: ScanPhase
         get() = when {

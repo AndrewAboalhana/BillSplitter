@@ -15,5 +15,8 @@ data class HistoryUiState(
     val expandedId: Long? = null,
     val confirmClear: Boolean = false,
     /** "الشهر ده" chip selected. */
-    val thisMonthOnly: Boolean = false,
+    val filter: HistoryFilter = HistoryFilter.All,
 ) : BaseUiState
+
+/** History chips: الكل / الشهر ده / فيها أنا. */
+enum class HistoryFilter { All, ThisMonth, Mine }

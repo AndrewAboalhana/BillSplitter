@@ -3,13 +3,14 @@
  *
  * - One white card titled "ظبط الفاتورة"; rows in canvas order: خدمة, ضريبة, توصيل, خصم (+ بقشيش, عربون).
  * - Each row: name, value caption (teal when on, "—" muted when empty), forest/lime switch. Tap the row to edit.
- * - Turning a row on while its value is 0 opens the editor dialog (the ViewModel shows the "value 0" hint).
+ * - Turning a row on while its value is 0 opens the editor; saving 0 shows the yellow "القيمة ٠ …" strip under the card.
  * - [AdjustmentDialog]: percent/amount mode (discount, tip), value field, Save / Cancel.
  *
  * Created by Andrew Abo Alhana — AA
  */
 package com.billsplitter.app.feature.scan.presentation
 
+import androidx.compose.ui.unit.sp
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -88,6 +89,14 @@ internal fun AdjustmentsSection(uiState: ScanUiState, cur: String, onIntent: (Sc
                 onCustomize = { onIntent(ScanIntent.AdjustmentEditClicked(info.kind)) },
             )
         }
+    }
+    // Canvas: soft yellow note right under the card (instead of a snackbar).
+    uiState.adjustmentHint?.let { hint ->
+        Text(
+            hint,
+            style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF6B5310), lineHeight = 19.sp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFBF3D6)).padding(horizontal = 14.dp, vertical = 10.dp),
+        )
     }
     uiState.editing?.let { kind ->
         AdjustmentDialog(

@@ -2,8 +2,8 @@
  * HistoryScreen — "السجل" tab (canvas "Split — New Identity" › History).
  *
  * - Title "السجل" + "الفواتير اللي قسمتها".
- * - Filter chips: "الكل" / "الشهر ده" (lime when selected). The canvas "فيها أنا" chip is left out: local bills
- *   don't know which person is you.
+ * - Filter chips: "الكل" / "الشهر ده" / "فيها أنا" (lime when selected). "فيها أنا" = bills saved while signed in
+ *   where one person has your account name.
  * - One white card of bills: tinted receipt tile (mint / peach / blue / grey), shop name from the scan (or "فاتورة الساعة hh:mm"),
  *   "N أشخاص · N أصناف · النهارده/امبارح/date", total. Tap → per-person breakdown.
  * - Forest month card: "قسمت N فواتير الشهر ده بإجمالي X ج.م".
@@ -77,19 +77,24 @@ fun HistoryScreen(viewModel: HistoryViewModel = koinViewModel()) {
 private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState, onIntent: (HistoryIntent) -> Unit) {
     val now = nowMs()
     val monthEntries = uiState.entries.filter { sameMonth(it.createdAtMs, now) }
-    val shown = if (uiState.thisMonthOnly) monthEntries else uiState.entries
+    val shown = when (uiState.filter) {
+        HistoryFilter.All -> uiState.entries
+        HistoryFilter.ThisMonth -> monthEntries
+        HistoryFilter.Mine -> uiState.entries.filter { it.includesMe }
+    }
     StepScaffold(snackbar = snackbar, title = tr("السجل", "History"), subtitle = tr("الفواتير اللي قسمتها", "Bills you've split"), tab = AppTab.History) {
         if (uiState.entries.isEmpty()) {
             EmptyState(AppIcon.Receipt, tr("لسه مفيش فواتير", "No bills yet"), tr("الفاتورة بتظهر هنا لما تدوس \"تمام\" في الملخص.", "A bill shows up here when you tap \"Done\" in the summary."))
         } else {
             // 1. Filter chips (lime = selected, grey = idle).
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(tr("الكل", "All"), !uiState.thisMonthOnly) { onIntent(HistoryIntent.FilterChanged(false)) }
-                FilterChip(tr("الشهر ده", "This month"), uiState.thisMonthOnly) { onIntent(HistoryIntent.FilterChanged(true)) }
+                FilterChip(tr("الكل", "All"), uiState.filter == HistoryFilter.All) { onIntent(HistoryIntent.FilterChanged(HistoryFilter.All)) }
+                FilterChip(tr("الشهر ده", "This month"), uiState.filter == HistoryFilter.ThisMonth) { onIntent(HistoryIntent.FilterChanged(HistoryFilter.ThisMonth)) }
+                FilterChip(tr("فيها أنا", "With me"), uiState.filter == HistoryFilter.Mine) { onIntent(HistoryIntent.FilterChanged(HistoryFilter.Mine)) }
             }
             // 2. Bills card.
             if (shown.isEmpty()) {
-                Text(tr("مفيش فواتير الشهر ده", "No bills this month"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
+                Text(if (uiState.filter == HistoryFilter.Mine) tr("مفيش فواتير باسمك — اكتب اسم حسابك في الأشخاص", "No bills with your name — add your account name in People") else tr("مفيش فواتير الشهر ده", "No bills this month"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
             } else com.billsplitter.app.core.ui.SplitCard(gap = 0.dp) {
                 shown.forEachIndexed { i, e ->
                     if (i > 0) com.billsplitter.app.core.ui.RowDivider()

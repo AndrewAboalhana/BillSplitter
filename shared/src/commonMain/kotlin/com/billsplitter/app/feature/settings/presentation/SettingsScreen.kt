@@ -5,8 +5,7 @@
  *   with "x من y" and a lime progress bar (peach + reset note when exhausted). Signed out: sign-in empty state.
  * - Language card: "اللغة · Language" segmented العربية / English.
  * - Theme card: "المظهر" segmented تلقائي / فاتح / غامق.
- * - InstaPay address card (signed in) so group members can pay you.
- * - List card: AI consent (tap to withdraw), privacy policy.
+ * - List card: InstaPay address row (signed in; tap → editor dialog), AI consent (tap to withdraw), privacy policy.
  * - Bottom row: ghost "خروج" + peach "امسح الحساب", each behind a confirm dialog.
  * The canvas "Pro" badge on the header is Pro-branch only.
  *
@@ -14,6 +13,7 @@
  */
 package com.billsplitter.app.feature.settings.presentation
 
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.size
 import com.billsplitter.app.core.i18n.tr
@@ -114,18 +114,23 @@ private fun ThemeCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Un
 }
 
 /** Address shared with group mates so they can pay you through InstaPay. */
+/** Canvas: InstaPay is a row in the list card; tapping opens this small editor (save closes it). */
 @Composable
-private fun InstapayCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit) {
-    com.billsplitter.app.core.ui.SplitCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tr("عنوان إنستاباي", "InstaPay address"), style = MaterialTheme.typography.titleMedium)
+private fun InstapayDialog(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit, onClose: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Card).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(tr("عنوان إنستاباي", "InstaPay address"), style = MaterialTheme.typography.titleLarge)
             Text(tr("بيظهر لأعضاء جروباتك عشان يدفعولك بسهولة. سيبه فاضي لو مش عايز تشاركه.", "Shown to your group members so they can pay you easily. Leave it empty if you don't want to share it."), style = MaterialTheme.typography.bodySmall)
             AppField(uiState.instapayText, { onIntent(SettingsIntent.InstapayChanged(it)) }, tr("مثال: name@instapay", "e.g. name@instapay"), Modifier.fillMaxWidth())
             com.billsplitter.app.core.ui.PillButton(
                 if (uiState.isSavingInstapay) tr("جاري الحفظ...", "Saving...") else tr("احفظ", "Save"),
-                { if (uiState.instapayText.trim() != uiState.instapaySaved) onIntent(SettingsIntent.InstapaySaveClicked) },
-                Modifier.fillMaxWidth(), style = com.billsplitter.app.core.ui.PillStyle.Ghost,
+                { if (uiState.instapayText.trim() != uiState.instapaySaved) onIntent(SettingsIntent.InstapaySaveClicked); onClose() },
+                Modifier.fillMaxWidth(),
             )
+            com.billsplitter.app.core.ui.TextLink(tr("إلغاء", "Cancel"), onClose, Modifier.fillMaxWidth(), color = AppColors.Text2)
         }
     }
 }
@@ -145,10 +150,18 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
         }
         LanguageCard(uiState, onIntent)
         ThemeCard(uiState, onIntent)
-        if (uiState.user != null) InstapayCard(uiState, onIntent)
+        var editInstapay by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        if (editInstapay) InstapayDialog(uiState, onIntent) { editInstapay = false }
         if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
 
         com.billsplitter.app.core.ui.SplitCard(gap = 0.dp, padding = 16.dp) {
+            if (uiState.user != null) {
+                com.billsplitter.app.core.ui.SettingsRow(
+                    com.billsplitter.app.core.ui.AppIcon.Calc, tr("عنوان إنستاباي", "InstaPay address"),
+                    uiState.instapaySaved.ifBlank { tr("ضيف عنوانك علشان صحابك يدفعولك", "Add yours so friends can pay you") },
+                ) { editInstapay = true }
+                com.billsplitter.app.core.ui.RowDivider()
+            }
             if (uiState.aiConsentGiven) {
                 com.billsplitter.app.core.ui.SettingsRow(com.billsplitter.app.core.ui.AppIcon.Check, tr("موافقة الذكاء الاصطناعي", "AI consent"), tr("مفعّلة · دوس علشان تسحبها", "On · tap to withdraw")) { onIntent(SettingsIntent.RevokeConsentClicked) }
                 com.billsplitter.app.core.ui.RowDivider()

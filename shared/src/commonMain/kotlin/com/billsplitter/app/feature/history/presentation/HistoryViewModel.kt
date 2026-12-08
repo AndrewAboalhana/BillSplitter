@@ -27,7 +27,7 @@ class HistoryViewModel(
             HistoryIntent.ClearClicked -> setState { copy(confirmClear = true) }
             HistoryIntent.ClearConfirmed -> { clearHistory(); setState { copy(confirmClear = false, expandedId = null) }; sendEffect(HistoryUiEffect.ShowMessage(tr("اتمسح السجل", "History cleared"))) }
             HistoryIntent.DialogDismissed -> setState { copy(confirmClear = false) }
-            is HistoryIntent.FilterChanged -> setState { copy(thisMonthOnly = intent.thisMonth, expandedId = null) }
+            is HistoryIntent.FilterChanged -> setState { copy(filter = intent.filter, expandedId = null) }
         }
     }
 }
