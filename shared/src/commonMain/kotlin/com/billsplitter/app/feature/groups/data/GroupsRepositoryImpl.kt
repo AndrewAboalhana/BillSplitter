@@ -45,7 +45,9 @@ class GroupsRepositoryImpl(
     override fun openGroup(id: String) { _active.value = id }
 
     override suspend fun listGroups(): Result<List<GroupSummary>> = call {
-        client.get("groups?select=id,name,currency,icon,group_members(count)&order=created_at.desc").rows().map { g ->
+        (runCatching { client.get("groups?select=id,name,currency,icon,group_members(count)&order=created_at.desc") }
+            // Backend without the icon column yet (migration not applied) → load without it instead of failing.
+            .getOrElse { client.get("groups?select=id,name,currency,group_members(count)&order=created_at.desc") }).rows().map { g ->
             GroupSummary(
                 id = g.str("id"),
                 name = g.str("name"),
