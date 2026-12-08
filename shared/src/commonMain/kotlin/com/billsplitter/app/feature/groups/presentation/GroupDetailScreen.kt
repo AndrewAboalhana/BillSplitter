@@ -20,6 +20,8 @@
  */
 package com.billsplitter.app.feature.groups.presentation
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.size
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.ui.draw.clip
