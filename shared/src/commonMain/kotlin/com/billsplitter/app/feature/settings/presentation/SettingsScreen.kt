@@ -1,6 +1,7 @@
 package com.billsplitter.app.feature.settings.presentation
 
 import com.billsplitter.app.core.i18n.tr
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

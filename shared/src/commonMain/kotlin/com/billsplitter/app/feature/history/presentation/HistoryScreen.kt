@@ -1,6 +1,8 @@
 package com.billsplitter.app.feature.history.presentation
 
 import com.billsplitter.app.core.i18n.tr
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import com.billsplitter.app.core.ui.AppColors
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
