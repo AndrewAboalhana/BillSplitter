@@ -91,8 +91,7 @@ fun AppRoot() {
             val target = when (tab) { AppTab.Home -> Route.Home; AppTab.Groups -> Route.Groups; AppTab.History -> Route.History; AppTab.Settings -> Route.Settings }
             if (navigator.current != target) navigator.resetTo(target)
         }
-        val resetBill = koinInject<com.billsplitter.app.feature.bill.domain.usecase.ResetBillUseCase>()
-        val startScan = { resetBill(); navigator.navigate(Route.Scan) }
+        val startScan = { resetBillForScan(); navigator.navigate(Route.Scan) }
         CompositionLocalProvider(LocalAccountBadge provides badge, LocalSettingsAction provides openSettings, LocalTabAction provides openTab, com.billsplitter.app.core.ui.LocalScanAction provides startScan) {
             when (stack.last()) {
                 Route.Onboarding -> OnboardingScreen(
