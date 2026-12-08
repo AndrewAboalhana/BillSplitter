@@ -12,3 +12,7 @@ minimum_password_length = 8
 
 [auth.email]
 enable_confirmations = false
+
+[functions.send-push]
+# Called by the Database Webhook; protected by the x-push-secret header instead of a user JWT.
+verify_jwt = false
