@@ -22,6 +22,14 @@ class ParseScanJsonTest {
     }
 
     @Test
+    fun readsMerchantAndIgnoresBlank() {
+        val r = parseScanJson("""{"merchant":"  Zooba  ","items":[{"name":"a","price":5}]}""")
+        assertEquals("Zooba", r.merchant)
+        assertEquals(null, parseScanJson("""{"merchant":"","items":[]}""").merchant)
+        assertEquals(null, parseScanJson("""{"items":[]}""").merchant)
+    }
+
+    @Test
     fun stripsMarkdownFencesAndChatter() {
         val raw = "Here you go:\n```json\n{\"items\":[{\"name\":\"a\",\"price\":\"10\"}]}\n```"
         val r = parseScanJson(raw)

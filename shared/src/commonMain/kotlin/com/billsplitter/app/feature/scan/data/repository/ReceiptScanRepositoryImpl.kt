@@ -90,6 +90,7 @@ internal fun parseScanJson(raw: String): ScanResult {
         tip = obj["tip"]?.num(),
         tipPercent = obj["tipPercent"]?.flag() ?: false,
         deposit = obj["deposit"]?.num(),
+        merchant = obj["merchant"]?.jsonPrimitive?.contentOrNull?.trim()?.take(40)?.takeIf { it.isNotBlank() },
     )
 }
 

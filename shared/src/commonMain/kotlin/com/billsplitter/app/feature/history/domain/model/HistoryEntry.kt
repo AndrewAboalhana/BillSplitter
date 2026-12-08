@@ -15,4 +15,6 @@ data class HistoryEntry(
     val total: Double,
     val itemCount: Int,
     val people: List<HistoryPerson>,
+    /** Shop name from the scan ("" = unknown → the row shows the time instead). */
+    val merchant: String = "",
 )

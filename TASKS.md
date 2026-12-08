@@ -234,3 +234,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [x] B2 expense count in the groups list (`expenses(count)`, fallback when not available). B3 inviter name (`20261208190000_invite_inviter.sql`, test passes). B4 manage view per canvas: date card with quick chips, inline add-by-name, lime "ادعيه", actions card (share summary / settlements / revoke / leave).
 - [x] B5 invite QR via qrose 1.0.1 (forest rounded modules, white tile).
 - [x] B6 group item split: Assign in group mode = canvas "وزّع الأصناف" (per-item member toggles, "كل واحد عليه" with service/VAT, تمام). Canvas "فاتورة للجروب" (method chooser) is covered by the AddExpense segmented control.
+- [x] C1 merchant: prompt asks for "merchant" (ReceiptPrompt.kt + index.ts together), parsed + test, stored on Bill/History (old entries default ""), History/Home show the shop name + its first letter. Needs `supabase functions deploy scan-receipt`. Not tried on real receipts.

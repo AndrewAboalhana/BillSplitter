@@ -39,6 +39,7 @@ class SaveBillToHistoryUseCase(
                 total = calculateShares.totals(bill).total,
                 itemCount = bill.items.size,
                 people = shares.map { HistoryPerson(it.person.name, it.total) },
+                merchant = bill.merchant,
             ),
         )
     }

@@ -4,7 +4,7 @@
  * - Title "السجل" + "الفواتير اللي قسمتها".
  * - Filter chips: "الكل" / "الشهر ده" (lime when selected). The canvas "فيها أنا" chip is left out: local bills
  *   don't know which person is you.
- * - One white card of bills: tinted receipt tile (mint / peach / blue / grey), "فاتورة الساعة hh:mm",
+ * - One white card of bills: tinted receipt tile (mint / peach / blue / grey), shop name from the scan (or "فاتورة الساعة hh:mm"),
  *   "N أشخاص · N أصناف · النهارده/امبارح/date", total. Tap → per-person breakdown.
  * - Forest month card: "قسمت N فواتير الشهر ده بإجمالي X ج.م".
  * - Coral "امسح السجل" → confirm dialog. Bills live on this device only. Tab bar from [StepScaffold].
@@ -13,6 +13,7 @@
  */
 package com.billsplitter.app.feature.history.presentation
 
+import androidx.compose.foundation.layout.size
 import com.billsplitter.app.core.ui.sameMonth
 import com.billsplitter.app.core.ui.dayLabel
 import com.billsplitter.app.core.ui.nowMs
@@ -94,9 +95,15 @@ private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState,
                     if (i > 0) com.billsplitter.app.core.ui.RowDivider()
                     val (bg, fg) = tint(i)
                     com.billsplitter.app.core.ui.ListRow(
-                        title = formatDateTime(e.createdAtMs + 2 * 3_600_000L).takeLast(5).let { tr("فاتورة الساعة $it", "Bill at $it") },
+                        title = e.merchant.ifBlank { formatDateTime(e.createdAtMs + 2 * 3_600_000L).takeLast(5).let { tr("فاتورة الساعة $it", "Bill at $it") } },
                         caption = tr("${e.people.size} أشخاص · ${e.itemCount} أصناف · ", "${e.people.size} people · ${e.itemCount} items · ") + dayLabel(e.createdAtMs, now),
-                        leading = { com.billsplitter.app.core.ui.IconTile(AppIcon.Receipt, bg, fg, size = 42.dp, iconSize = 20.dp) },
+                        // Canvas: round avatar with the shop's first letter; receipt icon when the name is unknown.
+                        leading = {
+                            if (e.merchant.isNotBlank()) androidx.compose.foundation.layout.Box(
+                                Modifier.size(42.dp).clip(androidx.compose.foundation.shape.CircleShape).background(bg), contentAlignment = Alignment.Center,
+                            ) { Text(e.merchant.trim().take(1), style = MaterialTheme.typography.titleMedium.copy(color = fg)) }
+                            else com.billsplitter.app.core.ui.IconTile(AppIcon.Receipt, bg, fg, size = 42.dp, iconSize = 20.dp)
+                        },
                         trailing = e.total.format2(),
                         onClick = { onIntent(HistoryIntent.ToggleExpanded(e.id)) },
                     )

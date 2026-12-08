@@ -29,6 +29,7 @@ private data class PersonDto(val name: String, val total: Double)
 @Serializable
 private data class EntryDto(
     val id: Long, val createdAtMs: Long, val currency: String, val total: Double, val itemCount: Int, val people: List<PersonDto>,
+    val merchant: String = "", // added later; old saved entries decode with "" (default)
 )
 
 /** Local-only history in the key-value store (JSON). Bill photos are never stored, only names and totals. Capped at 100 entries. */
@@ -66,12 +67,12 @@ class HistoryRepositoryImpl(
 
     private fun load(): List<HistoryEntry> = runCatching {
         json.decodeFromString<List<EntryDto>>(store.getString(key).orEmpty().ifBlank { "[]" }).map { d ->
-            HistoryEntry(d.id, d.createdAtMs, d.currency, d.total, d.itemCount, d.people.map { HistoryPerson(it.name, it.total) })
+            HistoryEntry(d.id, d.createdAtMs, d.currency, d.total, d.itemCount, d.people.map { HistoryPerson(it.name, it.total) }, d.merchant)
         }
     }.getOrDefault(emptyList())
 
     private fun save() {
-        val dtos = _entries.value.map { e -> EntryDto(e.id, e.createdAtMs, e.currency, e.total, e.itemCount, e.people.map { PersonDto(it.name, it.total) }) }
+        val dtos = _entries.value.map { e -> EntryDto(e.id, e.createdAtMs, e.currency, e.total, e.itemCount, e.people.map { PersonDto(it.name, it.total) }, e.merchant) }
         store.putString(key, json.encodeToString(dtos))
     }
 

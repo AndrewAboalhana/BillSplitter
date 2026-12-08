@@ -163,7 +163,7 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
                 uiState.recent.forEachIndexed { i, e ->
                     if (i > 0) RowDivider()
                     ListRow(
-                        title = formatDateTime(e.createdAtMs),
+                        title = e.merchant.ifBlank { formatDateTime(e.createdAtMs + 2 * 3_600_000L) },
                         caption = tr("${e.people.size} أشخاص · ${e.itemCount} أصناف", "${e.people.size} people · ${e.itemCount} items"),
                         leading = { IconTile(AppIcon.Receipt, if (i % 2 == 0) AppColors.Mint else AppColors.Peach, if (i % 2 == 0) AppColors.OnMint else AppColors.OnPeach, size = 42.dp, iconSize = 20.dp) },
                         trailing = "${e.total.format2()} ${currencyLabel(e.currency)}",

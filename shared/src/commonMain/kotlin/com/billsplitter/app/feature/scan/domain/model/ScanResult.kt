@@ -18,9 +18,11 @@ data class ScanResult(
     val tip: Double? = null,
     val tipPercent: Boolean = false,
     val deposit: Double? = null,
+    /** Shop / restaurant name from the receipt header (null = not printed). */
+    val merchant: String? = null,
 ) {
     fun toDetected() = com.billsplitter.app.feature.bill.domain.model.DetectedAdjustments(
-        currency, serviceRate, vatRate, delivery, discount, discountPercent, tip, tipPercent, deposit,
+        currency, serviceRate, vatRate, delivery, discount, discountPercent, tip, tipPercent, deposit, merchant,
     )
 }
 

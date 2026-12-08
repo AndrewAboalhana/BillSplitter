@@ -8,6 +8,7 @@ import { buildAttempts, runVision } from "../_shared/vision.ts";
 const EXTRACT_PROMPT = `You are a receipt OCR assistant. Extract all items from this receipt image.
 Return ONLY valid JSON (no explanation, no markdown, no code blocks):
 {
+  "merchant": "shop or restaurant name",
   "currency": "EGP",
   "items": [{"name": "item name", "price": 25.50}],
   "serviceRate": 12,
@@ -20,6 +21,7 @@ Return ONLY valid JSON (no explanation, no markdown, no code blocks):
   "deposit": 0
 }
 Rules:
+- merchant is the shop/restaurant name printed on the receipt (short, as printed), "" if not printed
 - price is a number (no currency symbols)
 - if qty > 1, multiply price × qty to get total per line
 - serviceRate and vatRate as percentage numbers (12 not 0.12), 0 if not found
