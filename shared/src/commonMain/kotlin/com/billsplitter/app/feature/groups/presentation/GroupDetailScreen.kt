@@ -201,6 +201,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         tr("رصيدك في الجروب", "Your balance in the group"),
                         when { bal > 0 -> tr("لك ${money(bal, d.currency)}", "You're owed ${money(bal, d.currency)}"); bal < 0 -> tr("عليك ${money(-bal, d.currency)}", "You owe ${money(-bal, d.currency)}"); else -> tr("متسوّي", "Settled") },
                         tr("من ${d.expenses.size} مصاريف", "From ${d.expenses.size} expenses"),
+                        accentAmount = bal > 0,
                     )
                     PersonRow(
                         avatar = "⚖️", colorIndex = 0, name = tr("تسوية الحسابات", "Settle up"),

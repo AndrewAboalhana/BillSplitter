@@ -68,7 +68,7 @@ fun PersonRow(
 ) {
     val shape = RoundedCornerShape(24.dp)
     Row(
-        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape)
+        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.CardBorder), shape)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -159,7 +159,7 @@ fun ToastPill(text: String, modifier: Modifier = Modifier) {
 fun FeatureRow(icon: AppIcon, title: String, caption: String, modifier: Modifier = Modifier, tint: Color = AppColors.Mint) {
     val shape = RoundedCornerShape(24.dp)
     Row(
-        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape).padding(16.dp),
+        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.CardBorder), shape).padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -204,7 +204,7 @@ fun BreakdownRow(label: String, value: String, modifier: Modifier = Modifier) {
 fun BreakdownCard(rows: List<Pair<String, String>>, totalLabel: String, totalValue: String, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(24.dp)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape).padding(20.dp),
+        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.CardBorder), shape).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         rows.forEach { (l, v) -> BreakdownRow(l, v) }

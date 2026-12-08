@@ -28,6 +28,8 @@ object AppColors {
     val CardHover get() = pick(0xFFEEF0EB, 0xFF1C2E25)
     val Border get() = pick(0xFFDDE2D9, 0xFF24372D)
     val Border2 get() = pick(0xFFDDE2D9, 0xFF24372D)
+    /** Card outline: none on the light mist ground (cards are white), hairline in dark. */
+    val CardBorder get() = pick(0x00000000, 0xFF24372D)
 
     // Brand. Gold = brand ink (forest on light, lime on dark): text, icons, borders, selection.
     val Gold get() = pick(0xFF0F3D2E, 0xFFC6F24E)

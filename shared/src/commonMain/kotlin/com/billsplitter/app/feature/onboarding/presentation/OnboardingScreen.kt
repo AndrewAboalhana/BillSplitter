@@ -58,9 +58,11 @@ private fun OnboardingContent(onIntent: (OnboardingIntent) -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                AppLogo(96.dp)
-                Text(tr("قسّم الحساب من غير وجع دماغ", "Split the bill, no headaches"), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-                Text(tr("صوّر الفاتورة، وزّع الأصناف، وكل واحد يعرف حسابه.", "Snap the receipt, assign the items, and everyone knows their share."), style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.Text2, fontSize = 17.sp, lineHeight = 28.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                com.billsplitter.app.core.ui.HeroCard {
+                    AppLogo(64.dp, background = AppColors.Action, left = AppColors.OnAction, right = androidx.compose.ui.graphics.Color(0xFF1F8A70))
+                    Text(tr("قسّم الحساب، من غير وجع دماغ", "Split the bill, no headaches"), style = MaterialTheme.typography.headlineMedium.copy(color = AppColors.OnHero))
+                    Text(tr("صوّر الفاتورة، وزّع الأصناف، وكل واحد يعرف حسابه.", "Snap the receipt, assign the items, and everyone knows their share."), style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.OnHero.copy(alpha = 0.85f), fontSize = 16.sp, lineHeight = 26.sp))
+                }
                 Text(tr("إزاي بتشتغل؟", "How does it work?"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 FeatureRow(AppIcon.Camera, tr("صوّر الفاتورة", "Snap the receipt"), tr("بنقرأ الأصناف والأسعار لوحدنا", "We read the items and prices for you"))
                 FeatureRow(AppIcon.Users, tr("ضيف صحابك", "Add your friends"), tr("وكل واحد يختار اللي أكله", "and everyone picks what they ate"))
