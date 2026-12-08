@@ -10,4 +10,6 @@ sealed interface HistoryIntent {
     data object ClearClicked : HistoryIntent
     data object ClearConfirmed : HistoryIntent
     data object DialogDismissed : HistoryIntent
+    /** Filter chip: false = "الكل", true = "الشهر ده". */
+    data class FilterChanged(val thisMonth: Boolean) : HistoryIntent
 }

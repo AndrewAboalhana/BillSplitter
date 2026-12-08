@@ -14,4 +14,6 @@ data class HistoryUiState(
     val entries: List<HistoryEntry> = emptyList(),
     val expandedId: Long? = null,
     val confirmClear: Boolean = false,
+    /** "الشهر ده" chip selected. */
+    val thisMonthOnly: Boolean = false,
 ) : BaseUiState

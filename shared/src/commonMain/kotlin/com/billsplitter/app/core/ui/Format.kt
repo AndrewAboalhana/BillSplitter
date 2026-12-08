@@ -125,6 +125,18 @@ fun friendlyDate(epochMs: Long): String {
     return tr("${arDays[weekday]}، $day ${arMonths[month - 1]}", "${enDays[weekday]}, $day ${enMonths[month - 1]}")
 }
 
+/** "النهارده" / "امبارح" / "3 ديسمبر" in Cairo time — the day caption on history rows. */
+fun dayLabel(epochMs: Long, nowMs: Long): String {
+    val day = (epochMs + 2 * 3_600_000L).floorDiv(86_400_000L)
+    val today = (nowMs + 2 * 3_600_000L).floorDiv(86_400_000L)
+    if (day == today) return tr("النهارده", "Today")
+    if (day == today - 1) return tr("امبارح", "Yesterday")
+    return friendlyDate(epochMs).substringAfter(tr("، ", ", "))
+}
+
+/** True when both instants fall in the same calendar month, Cairo time. */
+fun sameMonth(aMs: Long, bMs: Long): Boolean = formatDateTime(aMs + 2 * 3_600_000L).take(7) == formatDateTime(bMs + 2 * 3_600_000L).take(7)
+
 /** Morning/evening greeting by Cairo hour. */
 fun greeting(epochMs: Long): String {
     val hour = ((epochMs + 2 * 3_600_000L).mod(86_400_000L) / 3_600_000L).toInt()

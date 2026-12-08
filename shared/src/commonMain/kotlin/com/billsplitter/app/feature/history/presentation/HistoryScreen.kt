@@ -1,10 +1,29 @@
 /**
- * HistoryScreen
+ * HistoryScreen — "السجل" tab (canvas "Split — New Identity" › History).
+ *
+ * - Title "السجل" + "الفواتير اللي قسمتها".
+ * - Filter chips: "الكل" / "الشهر ده" (lime when selected). The canvas "فيها أنا" chip is left out: local bills
+ *   don't know which person is you.
+ * - One white card of bills: tinted receipt tile (mint / peach / blue / grey), "فاتورة الساعة hh:mm",
+ *   "N أشخاص · N أصناف · النهارده/امبارح/date", total. Tap → per-person breakdown.
+ * - Forest month card: "قسمت N فواتير الشهر ده بإجمالي X ج.م".
+ * - Coral "امسح السجل" → confirm dialog. Bills live on this device only. Tab bar from [StepScaffold].
  *
  * Created by Andrew Abo Alhana — AA
  */
 package com.billsplitter.app.feature.history.presentation
 
+import com.billsplitter.app.core.ui.sameMonth
+import com.billsplitter.app.core.ui.dayLabel
+import com.billsplitter.app.core.ui.nowMs
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme
@@ -55,30 +74,56 @@ fun HistoryScreen(viewModel: HistoryViewModel = koinViewModel()) {
 
 @Composable
 private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState, onIntent: (HistoryIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, title = tr("السجل", "History"), subtitle = if (uiState.entries.isEmpty()) null else tr("فواتيرك اللي قسّمتها", "Bills you've split"), tab = AppTab.History) {
+    val now = nowMs()
+    val monthEntries = uiState.entries.filter { sameMonth(it.createdAtMs, now) }
+    val shown = if (uiState.thisMonthOnly) monthEntries else uiState.entries
+    StepScaffold(snackbar = snackbar, title = tr("السجل", "History"), subtitle = tr("الفواتير اللي قسمتها", "Bills you've split"), tab = AppTab.History) {
         if (uiState.entries.isEmpty()) {
-            EmptyState(AppIcon.Receipt, tr("لسه مفيش فواتير", "No bills yet"), tr("الفاتورة بتظهر هنا لما تدوس \"تم\" في الملخص.", "A bill shows up here when you tap \"Done\" in the summary."))
+            EmptyState(AppIcon.Receipt, tr("لسه مفيش فواتير", "No bills yet"), tr("الفاتورة بتظهر هنا لما تدوس \"تمام\" في الملخص.", "A bill shows up here when you tap \"Done\" in the summary."))
         } else {
-            com.billsplitter.app.core.ui.SplitCard(gap = 0.dp) {
-                uiState.entries.forEachIndexed { i, e ->
+            // 1. Filter chips (lime = selected, grey = idle).
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(tr("الكل", "All"), !uiState.thisMonthOnly) { onIntent(HistoryIntent.FilterChanged(false)) }
+                FilterChip(tr("الشهر ده", "This month"), uiState.thisMonthOnly) { onIntent(HistoryIntent.FilterChanged(true)) }
+            }
+            // 2. Bills card.
+            if (shown.isEmpty()) {
+                Text(tr("مفيش فواتير الشهر ده", "No bills this month"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
+            } else com.billsplitter.app.core.ui.SplitCard(gap = 0.dp) {
+                shown.forEachIndexed { i, e ->
                     if (i > 0) com.billsplitter.app.core.ui.RowDivider()
-                    val cur = currencyLabel(e.currency)
+                    val (bg, fg) = tint(i)
                     com.billsplitter.app.core.ui.ListRow(
-                        title = formatDateTime(e.createdAtMs),
-                        caption = tr("${e.people.size} أشخاص · ${e.itemCount} أصناف", "${e.people.size} people · ${e.itemCount} items"),
-                        leading = { com.billsplitter.app.core.ui.IconTile(com.billsplitter.app.core.ui.AppIcon.Receipt, if (i % 2 == 0) AppColors.Mint else AppColors.Peach, if (i % 2 == 0) AppColors.OnMint else AppColors.OnPeach, size = 42.dp, iconSize = 20.dp) },
-                        trailing = "${e.total.format2()} $cur",
+                        title = formatDateTime(e.createdAtMs + 2 * 3_600_000L).takeLast(5).let { tr("فاتورة الساعة $it", "Bill at $it") },
+                        caption = tr("${e.people.size} أشخاص · ${e.itemCount} أصناف · ", "${e.people.size} people · ${e.itemCount} items · ") + dayLabel(e.createdAtMs, now),
+                        leading = { com.billsplitter.app.core.ui.IconTile(AppIcon.Receipt, bg, fg, size = 42.dp, iconSize = 20.dp) },
+                        trailing = e.total.format2(),
                         onClick = { onIntent(HistoryIntent.ToggleExpanded(e.id)) },
                     )
                     if (uiState.expandedId == e.id) {
                         Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            e.people.forEach { p -> com.billsplitter.app.core.ui.BreakdownRow(p.name, p.total.format2()) }
+                            e.people.forEach { p -> com.billsplitter.app.core.ui.BreakdownRow(p.name, "${p.total.format2()} ${currencyLabel(e.currency)}") }
                         }
                     }
                 }
             }
+            // 3. Forest month summary.
+            if (monthEntries.isNotEmpty()) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AppColors.Hero).padding(16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    com.billsplitter.app.core.ui.AppIconView(AppIcon.Calc, size = 20.dp, tint = AppColors.Action)
+                    val sum = monthEntries.sumOf { it.total }
+                    Text(
+                        tr("قسمت ${monthEntries.size} فواتير الشهر ده بإجمالي ${sum.format2()} ج.م", "You split ${monthEntries.size} bills this month, ${sum.format2()} in total"),
+                        style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero, lineHeight = 21.sp), modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            // 4. Clear (coral text).
             Text(
-                tr("امسح السجل", "Clear history"), style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Red),
+                tr("امسح السجل", "Clear history"), style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnPeach, fontSize = 13.sp),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().clickable { onIntent(HistoryIntent.ClearClicked) }.padding(vertical = 8.dp),
             )
@@ -87,6 +132,23 @@ private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState,
     if (uiState.confirmClear) {
         ConfirmDialog(tr("تمسح السجل؟", "Clear history?"), tr("الفواتير المحفوظة على الجهاز هتتمسح ومينفعش ترجع.", "Bills saved on this device will be deleted and can't be recovered."), tr("امسح", "Delete"), { onIntent(HistoryIntent.ClearConfirmed) }, { onIntent(HistoryIntent.DialogDismissed) }, danger = true)
     }
+}
+
+private fun tint(i: Int) = when (i % 4) {
+    0 -> AppColors.Mint to AppColors.OnMint
+    1 -> AppColors.Peach to AppColors.OnPeach
+    2 -> Color(0xFFE6ECF7) to Color(0xFF2B4C7E)
+    else -> AppColors.Border.copy(alpha = 0.5f) to AppColors.Text2
+}
+
+@Composable
+private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        label,
+        style = MaterialTheme.typography.labelSmall.copy(color = if (selected) AppColors.OnAction else AppColors.Text2, fontWeight = FontWeight.SemiBold, fontSize = 12.sp),
+        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (selected) AppColors.Action else AppColors.Border.copy(alpha = 0.5f))
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
+    )
 }
 
 @Preview
