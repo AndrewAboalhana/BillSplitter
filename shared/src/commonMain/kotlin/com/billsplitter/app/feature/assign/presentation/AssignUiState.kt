@@ -13,4 +13,6 @@ data class AssignUiState(
     override val errorMessage: String? = null,
     val bill: Bill = Bill(),
     val activePersonId: String? = null,
+    /** Each person's total incl. service/VAT (group item split "كل واحد عليه"). */
+    val shares: Map<String, Double> = emptyMap(),
 ) : BaseUiState

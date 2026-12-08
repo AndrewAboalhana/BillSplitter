@@ -151,6 +151,7 @@ fun AppRoot() {
                     onNavigateToAssign = { navigator.navigate(Route.Assign) },
                 )
                 Route.Assign -> AssignScreen(
+                    groupMode = groupScan.active.value && groupScan.splitByItems.value,
                     onNavigateBack = navigator::back,
                     onNavigateToSummary = {
                         if (groupScan.active.value && groupScan.splitByItems.value) {

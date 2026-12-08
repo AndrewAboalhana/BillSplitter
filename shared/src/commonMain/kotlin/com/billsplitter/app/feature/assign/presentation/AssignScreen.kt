@@ -8,6 +8,7 @@
  *   The selected person's items get a 2dp forest border. Tap toggles the item for the selected person.
  * - Progress bar + "اتوزّع X من Y".
  * - Bottom: ghost "قسّم الكل على الكل" beside lime "التالي".
+ * Group mode (expense "بالأصناف"): [GroupItemSplitContent] — canvas "Group: split by items".
  *
  * Created by Andrew Abo Alhana — AA
  */
@@ -73,6 +74,8 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun AssignScreen(
+    /** Opened from a group expense "بالأصناف": canvas "Group: split by items" layout. */
+    groupMode: Boolean = false,
     onNavigateBack: () -> Unit,
     onNavigateToSummary: () -> Unit,
     viewModel: AssignViewModel = koinViewModel(),
@@ -88,7 +91,7 @@ fun AssignScreen(
         }
     }
 
-    AssignContent(uiState, snackbar, viewModel::onIntent)
+    if (groupMode) GroupItemSplitContent(uiState, snackbar, viewModel::onIntent) else AssignContent(uiState, snackbar, viewModel::onIntent)
 }
 
 @Composable
@@ -161,6 +164,71 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
         }
         // 3. Progress: teal bar + "اتوزّع X من Y".
         StepProgress(tr("اتوزّع $done من $total", "Assigned $done of $total"), if (total == 0) 0f else done.toFloat() / total)
+    }
+}
+
+/**
+ * Canvas "Group: split by items" ("وزّع الأصناف"): one white card of items — name, price, and a row of 28dp member
+ * initials that toggle that member on the item (tinted = on, grey = off); a "كل واحد عليه" card with each member's
+ * total (service/VAT included, caption shows the rates); bottom "تمام" returns the per-member amounts to the form.
+ */
+@Composable
+private fun GroupItemSplitContent(uiState: AssignUiState, snackbar: SnackbarHostState, onIntent: (AssignIntent) -> Unit) {
+    val bill = uiState.bill
+    val done = bill.assignedCount
+    StepScaffold(
+        snackbar = snackbar,
+        title = tr("وزّع الأصناف", "Split the items"),
+        topBack = { onIntent(AssignIntent.BackClicked) },
+        bottomLabel = tr("تمام", "Done"),
+        bottomEnabled = bill.items.isNotEmpty() && done == bill.items.size,
+        onBottomClick = { onIntent(AssignIntent.NextClicked) },
+    ) {
+        com.billsplitter.app.core.ui.SplitCard(gap = 0.dp, padding = 16.dp) {
+            bill.items.forEachIndexed { i, item ->
+                if (i > 0) com.billsplitter.app.core.ui.RowDivider()
+                val who = bill.assignments[item.id].orEmpty()
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(item.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, fontSize = 14.sp))
+                        Text("${item.price.formatShort()} ${com.billsplitter.app.core.ui.currencyLabel(bill.currency)}", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        bill.people.forEachIndexed { pi, p ->
+                            val on = p.id in who
+                            Box(Modifier.clip(CircleShape).clickable { onIntent(AssignIntent.ItemPersonToggled(item.id, p.id)) }) {
+                                if (on) Initial(p.name, pi, 28.dp, 12.sp)
+                                else Box(Modifier.size(28.dp).clip(CircleShape).background(AppColors.Bg3), contentAlignment = Alignment.Center) {
+                                    Text(p.name.trim().take(1), style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFA4ADA7), fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        com.billsplitter.app.core.ui.SplitCard(gap = 10.dp) {
+            Row(Modifier.fillMaxWidth()) {
+                Text(tr("كل واحد عليه", "Each owes"), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+                val rates = buildList {
+                    if (bill.effectiveServiceRate > 0) add(tr("خدمة ${bill.effectiveServiceRate.formatShort()}٪", "service ${bill.effectiveServiceRate.formatShort()}%"))
+                    if (bill.effectiveVatRate > 0) add(tr("ضريبة ${bill.effectiveVatRate.formatShort()}٪", "VAT ${bill.effectiveVatRate.formatShort()}%"))
+                }
+                if (rates.isNotEmpty()) Text(tr("شامل ", "Incl. ") + rates.joinToString(tr(" و", " & ")), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
+                bill.people.forEachIndexed { pi, p ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Initial(p.name, pi, 36.dp, 14.sp)
+                        Text((uiState.shares[p.id] ?: 0.0).formatShort(), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
+                    }
+                }
+            }
+        }
+        if (done < bill.items.size) com.billsplitter.app.core.ui.InfoStrip(
+            tr("فاضل ${bill.items.size - done} أصناف من غير ناس", "${bill.items.size - done} items still have nobody"),
+            com.billsplitter.app.core.ui.StripKind.Warning,
+        )
     }
 }
 
