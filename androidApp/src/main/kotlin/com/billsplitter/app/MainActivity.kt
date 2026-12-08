@@ -14,7 +14,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setAppContent()
         // Only on a fresh launch: a recreated activity must not replay an old invite link.
-        if (savedInstanceState == null) handleInviteIntent(intent)
+        if (savedInstanceState == null) { handleInviteIntent(intent); handlePushIntent(intent) }
         // Android 13+: ask once for notification permission (group activity pushes).
         if (savedInstanceState == null && android.os.Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -26,5 +26,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleInviteIntent(intent)
+        handlePushIntent(intent)
     }
 }

@@ -94,6 +94,16 @@ fun AppRoot() {
         val calculateShares = koinInject<CalculateSharesUseCase>()
         val membersToPeople = koinInject<com.billsplitter.app.feature.groups.domain.usecase.MembersToBillPeopleUseCase>()
         val buildItemSplit = koinInject<com.billsplitter.app.feature.groups.domain.usecase.BuildItemSplitUseCase>()
+        // Push tap → open that group (after the splash; ignored when signed out).
+        val pendingGroup = koinInject<com.billsplitter.app.core.deeplink.PendingGroupOpen>()
+        val openGroupUseCase = koinInject<com.billsplitter.app.feature.groups.domain.usecase.OpenGroupUseCase>()
+        val pushGroupId by pendingGroup.groupId.collectAsStateWithLifecycle()
+        LaunchedEffect(pushGroupId) {
+            val id = pushGroupId ?: return@LaunchedEffect
+            pendingGroup.consume()
+            openGroupUseCase(id)
+            navigator.navigate(Route.GroupDetail)
+        }
         val pendingCode by pendingInvite.code.collectAsStateWithLifecycle()
         LaunchedEffect(pendingCode) {
             if (pendingCode != null && navigator.current != Route.JoinGroup && navigator.current != Route.Auth) navigator.navigate(Route.JoinGroup)

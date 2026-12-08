@@ -104,6 +104,7 @@ val coreModule = module {
     single { createHttpClient() }
     single { SessionStore(get()) }
     single { SupabaseClient(get(), get(), get()) }
+    single { com.billsplitter.app.core.deeplink.PendingGroupOpen() }
     // Push: Android overrides PushTokenSource with FCM at startup; iOS keeps NoPushTokenSource for now.
     single<com.billsplitter.app.core.push.PushTokenSource> { com.billsplitter.app.core.push.NoPushTokenSource }
     single { com.billsplitter.app.core.push.PushRegistrar(get(), get(), get(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)) }
@@ -132,6 +133,7 @@ val groupsModule = module {
     factory { com.billsplitter.app.feature.notifications.domain.usecase.MarkNotificationsReadUseCase(get()) }
     factory { OpenGroupUseCase(get()) }
     factory { com.billsplitter.app.feature.groups.domain.usecase.GetGroupsOverviewUseCase(get()) }
+    factory { com.billsplitter.app.feature.groups.domain.usecase.SendRemindersUseCase(get()) }
     factory { ObserveActiveGroupIdUseCase(get()) }
     factory { ListGroupsUseCase(get()) }
     factory { SetGroupDueDateUseCase(get()) }

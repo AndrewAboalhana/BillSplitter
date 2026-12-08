@@ -145,6 +145,11 @@ class GroupsRepositoryImpl(
         client.rpc("leave_group", buildJsonObject { put("p_group", groupId) }); Unit
     }
 
+    override suspend fun sendReminders(groupId: String, memberId: String?): Result<Int> = call {
+        val r = client.rpc("send_reminders", buildJsonObject { put("p_group", groupId); if (memberId != null) put("p_member", memberId) })
+        (r as? JsonPrimitive)?.intOrNull ?: 0
+    }
+
     override suspend fun removeMember(groupId: String, memberId: String): Result<Boolean> = call {
         // Older backend returned void (null) → treat as deleted; new one returns 'deleted' / 'kept_as_name'.
         val r = client.rpc("remove_member", buildJsonObject { put("p_group", groupId); put("p_member", memberId) })

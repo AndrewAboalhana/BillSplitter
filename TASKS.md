@@ -228,3 +228,5 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [x] A4 code: Edge Function `send-push` (FCM HTTP v1, RS256 grant via WebCrypto, deletes dead tokens), guarded by `x-push-secret`. Setup in chat: secrets `FCM_SERVICE_ACCOUNT_B64` + `PUSH_WEBHOOK_SECRET`, deploy with `--no-verify-jwt`, Database Webhook on notifications INSERT. Not run yet.
 - [x] Owner-only expenses: trigger `expense_owner_only` (all expense RPCs), add/scan buttons hidden for members. `remove_member` now returns 'deleted' | 'kept_as_name' and the app says which (member with history stays as a name so balances stay right). Migration `20261208150000_owner_expenses_remove_result.sql`, test passes locally.
 - [x] A4 hook as SQL (pg_net + Vault) instead of the Dashboard webhook: `20261208160000_push_trigger.sql`. Not in CI.
+- [x] Push tap opens the group (Android: `group_id` extra → `PendingGroupOpen` → AppRoot). iOS tap → IOS-PENDING.
+- [x] A5 reminders: `send_reminders(p_group, p_member)` (1/day per sender→receiver, migration `20261208170000_reminders.sql`, test passes locally). "فكّره"/"فكّر الكل" send push; name-only members fall back to the share sheet.

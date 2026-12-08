@@ -35,6 +35,7 @@ class GroupDetailViewModel(
     private val createInvite: CreateInviteUseCase,
     private val revokeInvites: RevokeInvitesUseCase,
     private val removeMember: RemoveMemberUseCase,
+    private val sendReminders: com.billsplitter.app.feature.groups.domain.usecase.SendRemindersUseCase,
     private val deleteExpense: DeleteExpenseUseCase,
     private val leaveGroup: LeaveGroupUseCase,
     private val recordSettlement: RecordSettlementUseCase,
@@ -185,26 +186,41 @@ class GroupDetailViewModel(
         act(tr("اتحدد موعد التسوية", "Settlement date set")) { id -> setDueDate(id, iso) }
     }
 
+    /** Push reminder to the payer; name-only members (no account) or already reminded today → share-sheet text. */
     private fun remind(t: Transfer) {
         val d = uiState.value.detail ?: return
-        val from = d.members.firstOrNull { it.id == t.fromId }?.name.orEmpty()
+        val from = d.members.firstOrNull { it.id == t.fromId }
         val cur = if (d.currency == "EGP") tr("ج.م", "EGP") else d.currency
-        sendEffect(GroupDetailUiEffect.Ui.ShareText(tr("تذكير بسيط: عليك ${t.amountCents.formatCents()} $cur في جروب \"${d.name}\" يا $from 🙏", "Friendly reminder: you owe ${t.amountCents.formatCents()} $cur in the group \"${d.name}\", $from 🙏")))
+        val text = tr("تذكير بسيط: عليك ${t.amountCents.formatCents()} $cur في جروب \"${d.name}\" يا ${from?.name.orEmpty()} 🙏", "Friendly reminder: you owe ${t.amountCents.formatCents()} $cur in the group \"${d.name}\", ${from?.name.orEmpty()} 🙏")
+        if (from == null || from.isGhost) { sendEffect(GroupDetailUiEffect.Ui.ShareText(text)); return }
+        viewModelScope.launch {
+            val sent = sendReminders(d.id, from.id).getOrDefault(0)
+            if (sent > 0) sendEffect(GroupDetailUiEffect.Ui.ShowMessage(tr("اتبعت تذكير لـ${from.name}", "Reminder sent to ${from.name}")))
+            else sendEffect(GroupDetailUiEffect.Ui.ShowMessage(tr("فكّرته النهارده قبل كده", "Already reminded today")))
+        }
     }
 
-    /** One message listing everything still owed; goes through the share sheet (WhatsApp etc). In-app push comes later (BACKLOG). */
+    /** Push reminders to everyone who owes; name-only debtors still get the share-sheet summary. */
     private fun remindAll() {
         val s = uiState.value
         val d = s.detail ?: return
         if (s.transfers.isEmpty()) return
-        val cur = if (d.currency == "EGP") tr("ج.م", "EGP") else d.currency
-        val lines = s.transfers.joinToString("\n") { t ->
-            val from = d.members.firstOrNull { it.id == t.fromId }?.name.orEmpty()
-            val to = d.members.firstOrNull { it.id == t.toId }?.name.orEmpty()
-            "• $from ← $to: ${t.amountCents.formatCents()} $cur"
+        viewModelScope.launch {
+            val sent = sendReminders(d.id, null).getOrDefault(0)
+            sendEffect(GroupDetailUiEffect.Ui.ShowMessage(
+                if (sent > 0) tr("اتبعت تذكير لـ$sent", "Sent $sent reminder(s)") else tr("مفيش حد جديد يتفكّر النهارده", "Nobody new to remind today"),
+            ))
+            val ghosts = s.transfers.filter { t -> d.members.firstOrNull { it.id == t.fromId }?.isGhost == true }
+            if (ghosts.isNotEmpty()) {
+                val cur = if (d.currency == "EGP") tr("ج.م", "EGP") else d.currency
+                val lines = ghosts.joinToString("\n") { t ->
+                    val from = d.members.firstOrNull { it.id == t.fromId }?.name.orEmpty()
+                    val to = d.members.firstOrNull { it.id == t.toId }?.name.orEmpty()
+                    "• $from ← $to: ${t.amountCents.formatCents()} $cur"
+                }
+                sendEffect(GroupDetailUiEffect.Ui.ShareText(tr("تذكير بسيط من جروب \"${d.name}\" 🙏\n$lines", "Friendly reminder from the group \"${d.name}\" 🙏\n$lines")))
+            }
         }
-        val due = d.dueDate?.let { tr("\nموعد التسوية: $it", "\nSettlement date: $it") }.orEmpty()
-        sendEffect(GroupDetailUiEffect.Ui.ShareText(tr("تذكير بسيط من جروب \"${d.name}\" 🙏\n$lines$due", "Friendly reminder from the group \"${d.name}\" 🙏\n$lines$due")))
     }
 
     private fun shareInvite() {
