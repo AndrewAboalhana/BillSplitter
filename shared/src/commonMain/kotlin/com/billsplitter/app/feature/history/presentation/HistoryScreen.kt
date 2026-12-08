@@ -1,6 +1,9 @@
 package com.billsplitter.app.feature.history.presentation
 
 import com.billsplitter.app.core.i18n.tr
+import com.billsplitter.app.core.ui.AppColors
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,20 +52,29 @@ private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState,
         if (uiState.entries.isEmpty()) {
             EmptyState(AppIcon.Receipt, tr("لسه مفيش فواتير", "No bills yet"), tr("الفاتورة بتظهر هنا لما تدوس \"تم\" في الملخص.", "A bill shows up here when you tap \"Done\" in the summary."))
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                uiState.entries.forEach { e ->
+            com.billsplitter.app.core.ui.SplitCard(gap = 0.dp) {
+                uiState.entries.forEachIndexed { i, e ->
+                    if (i > 0) com.billsplitter.app.core.ui.RowDivider()
                     val cur = currencyLabel(e.currency)
-                    PersonRow(
-                        avatar = "🧾", colorIndex = 0, name = formatDateTime(e.createdAtMs),
-                        caption = tr("${e.people.size} أشخاص · ${e.itemCount} أصناف", "${e.people.size} people · ${e.itemCount} items"), trailing = "${e.total.format2()} $cur",
+                    com.billsplitter.app.core.ui.ListRow(
+                        title = formatDateTime(e.createdAtMs),
+                        caption = tr("${e.people.size} أشخاص · ${e.itemCount} أصناف", "${e.people.size} people · ${e.itemCount} items"),
+                        leading = { com.billsplitter.app.core.ui.IconTile(com.billsplitter.app.core.ui.AppIcon.Receipt, if (i % 2 == 0) AppColors.Mint else AppColors.Peach, if (i % 2 == 0) AppColors.OnMint else AppColors.OnPeach, size = 42.dp, iconSize = 20.dp) },
+                        trailing = "${e.total.format2()} $cur",
                         onClick = { onIntent(HistoryIntent.ToggleExpanded(e.id)) },
                     )
                     if (uiState.expandedId == e.id) {
-                        BreakdownCard(e.people.map { it.name to it.total.format2() }, tr("الإجمالي", "Total"), e.total.format2())
+                        Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            e.people.forEach { p -> com.billsplitter.app.core.ui.BreakdownRow(p.name, p.total.format2()) }
+                        }
                     }
                 }
             }
-            SoftButton(tr("مسح السجل", "Clear history"), { onIntent(HistoryIntent.ClearClicked) }, Modifier.fillMaxWidth())
+            Text(
+                tr("امسح السجل", "Clear history"), style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Red),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clickable { onIntent(HistoryIntent.ClearClicked) }.padding(vertical = 8.dp),
+            )
         }
     }
     if (uiState.confirmClear) {

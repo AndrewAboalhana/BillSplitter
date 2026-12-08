@@ -1,6 +1,9 @@
 package com.billsplitter.app.feature.groups.presentation
 
 import com.billsplitter.app.core.i18n.tr
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -62,7 +65,7 @@ private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostSt
     val invalid = uiState.signedIn && preview == null && !uiState.isLoading && uiState.errorMessage != null
     when {
         !uiState.signedIn -> StepScaffold(
-            snackbar = snackbar, title = tr("الانضمام لجروب", "Join a group"),
+            snackbar = snackbar, title = tr("انضم لجروب", "Join a group"),
             subtitle = if (uiState.code.isNotEmpty()) tr("جاتلك دعوة بالكود ${InviteLinks.display(uiState.code)}", "You got an invite with the code ${InviteLinks.display(uiState.code)}") else tr("سجّل دخولك الأول عشان تكمّل", "Sign in first to continue"),
             bottomLabel = tr("سجّل دخول / اعمل حساب", "Sign in / create account"), onBottomClick = { onIntent(JoinGroupIntent.SignInClicked) },
             secondaryLabel = tr("رجوع", "Back"), onBack = { onIntent(JoinGroupIntent.BackClicked) },
@@ -85,7 +88,7 @@ private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostSt
         else -> StepScaffold(
             snackbar = snackbar,
             topBack = { onIntent(JoinGroupIntent.BackClicked) },
-            title = tr("الانضمام لجروب", "Join a group"),
+            title = tr("انضم لجروب", "Join a group"),
             subtitle = if (preview == null) tr("اكتب كود الدعوة اللي جالك", "Enter the invite code you received") else null,
             bottomLabel = when {
                 preview == null -> tr("تحقق من الكود", "Check the code")
@@ -101,7 +104,6 @@ private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostSt
                     else -> onIntent(JoinGroupIntent.JoinClicked)
                 }
             },
-            secondaryLabel = tr("رجوع", "Back"), onBack = { onIntent(JoinGroupIntent.BackClicked) },
         ) {
             when {
                 uiState.isLoading -> LoadingBlock(tr("بدوّر على الدعوة...", "Looking for the invite..."))
@@ -110,7 +112,7 @@ private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostSt
                     LabeledField(tr("كود الجروب", "Group code")) {
                         AppField(uiState.code, { onIntent(JoinGroupIntent.CodeChanged(it)) }, tr("مثال: K7M2-9QXP4A", "e.g. K7M2-9QXP4A"), Modifier.fillMaxWidth())
                     }
-                    Banner(BannerKind.Info, tr("الكود بتاخده من صاحب الجروب، أو بيتفتح تلقائي لو دوست على لينك الدعوة.", "You get the code from the group owner, or it opens automatically if you tap the invite link."))
+                    Text(tr("الكود بتاخده من صاحب الجروب، أو بيتفتح تلقائي لو دوست على لينك الدعوة.", "You get the code from the group owner, or it opens automatically if you tap the invite link."), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 }
             }
             if (preview != null && uiState.errorMessage != null) Banner(BannerKind.Error, uiState.errorMessage)
@@ -120,17 +122,20 @@ private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostSt
 
 @Composable
 private fun PreviewCard(p: InvitePreview) {
-    GoldPanel(strong = true) {
-        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(p.groupName, style = MaterialTheme.typography.titleLarge.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero), textAlign = TextAlign.Center)
-            Text(tr("${p.memberCount} أعضاء", "${p.memberCount} members"), style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero))
-            when {
-                p.alreadyMember -> Text(tr("انت بالفعل عضو في الجروب ده.", "You're already a member of this group."), style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero))
-                p.ghostName != null -> Text(
-                    tr("الدعوة دي مخصوصة لـ \"${p.ghostName}\" — هتاخد مكانه بكل مصاريفه.", "This invite is reserved for \"${p.ghostName}\" — you'll take their place with all their expenses."),
-                    style = MaterialTheme.typography.bodySmall.copy(color = com.billsplitter.app.core.ui.AppColors.OnHero), textAlign = TextAlign.Center,
-                )
+    com.billsplitter.app.core.ui.HeroCard {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            com.billsplitter.app.core.ui.IconTile(AppIcon.Users, AppColors.Action, AppColors.OnAction, size = 64.dp, iconSize = 30.dp)
+            Text(p.groupName, style = MaterialTheme.typography.titleLarge.copy(color = AppColors.OnHero), textAlign = TextAlign.Center)
+            Text(tr("${p.memberCount} أعضاء", "${p.memberCount} members"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f)))
+            val note = when {
+                p.alreadyMember -> tr("انت بالفعل عضو في الجروب ده.", "You're already a member of this group.")
+                p.ghostName != null -> tr("الدعوة دي محجوزة لـ \"${p.ghostName}\" — هتاخد مكانه بكل مصاريفه.", "This invite is reserved for \"${p.ghostName}\" — you'll take their place with all their expenses.")
+                else -> null
             }
+            if (note != null) Text(
+                note, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Action), textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(AppColors.Action.copy(alpha = 0.12f)).padding(10.dp),
+            )
         }
     }
 }

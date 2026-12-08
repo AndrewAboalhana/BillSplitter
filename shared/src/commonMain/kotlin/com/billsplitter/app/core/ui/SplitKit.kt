@@ -242,3 +242,35 @@ fun SquareAddButton(onClick: () -> Unit, size: Dp = 54.dp) {
         AppIconView(AppIcon.Plus, size = 22.dp, tint = AppColors.Action)
     }
 }
+
+/** Canvas segmented control: grey track, white selected pill ([dark] = on a forest surface: lime selected pill). */
+@Composable
+fun SegmentedControl(options: List<String>, selected: Int, modifier: Modifier = Modifier, dark: Boolean = false, onSelect: (Int) -> Unit) {
+    Row(modifier.clip(RoundedCornerShape(999.dp)).background(if (dark) AppColors.OnHero.copy(alpha = 0.1f) else AppColors.Bg3).padding(4.dp)) {
+        options.forEachIndexed { i, o ->
+            val on = i == selected
+            Text(
+                o,
+                style = MaterialTheme.typography.bodySmall.copy(
+                    color = when { on && dark -> AppColors.OnAction; on -> AppColors.Text; dark -> AppColors.OnHero.copy(alpha = 0.7f); else -> AppColors.Text2 },
+                    fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, fontSize = 13.sp,
+                ),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(999.dp))
+                    .background(if (on) (if (dark) AppColors.Action else AppColors.Card) else Color.Transparent)
+                    .clickable { onSelect(i) }.padding(vertical = 9.dp),
+            )
+        }
+    }
+}
+
+/** Settings row: icon tile, title + caption, chevron. */
+@Composable
+fun SettingsRow(icon: AppIcon, title: String, caption: String? = null, onClick: () -> Unit) {
+    ListRow(
+        title = title, caption = caption,
+        leading = { IconTile(icon, AppColors.Bg3, AppColors.Gold, size = 38.dp, iconSize = 19.dp) },
+        trailingContent = { AppIconView(AppIcon.ChevronLeft, size = 16.dp, tint = AppColors.Text2) },
+        onClick = onClick,
+    )
+}

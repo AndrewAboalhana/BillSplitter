@@ -1,6 +1,11 @@
 package com.billsplitter.app.feature.groups.presentation
 
 import com.billsplitter.app.core.i18n.tr
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,7 +66,10 @@ fun GroupsScreen(
 
 @Composable
 private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, onIntent: (GroupsIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, title = tr("الجروبات", "Groups"), subtitle = tr("اللي بتشاركهم المصاريف", "People you share expenses with"), tab = com.billsplitter.app.core.ui.AppTab.Groups) {
+    StepScaffold(snackbar = snackbar, title = tr("الجروبات", "Groups"), subtitle = tr("الناس اللي بتقسم معاهم", "People you split with"), tab = com.billsplitter.app.core.ui.AppTab.Groups) {
+        if (uiState.signedIn) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            com.billsplitter.app.core.ui.PillButton(tr("انضم بكود", "Join with a code"), { onIntent(GroupsIntent.JoinClicked) }, Modifier.height(44.dp), style = com.billsplitter.app.core.ui.PillStyle.Ghost, icon = com.billsplitter.app.core.ui.AppIcon.Users)
+        }
         when {
             !uiState.signedIn -> EmptyState(
                 "🔐", tr("سجّل دخول الأول", "Sign in first"), tr("الجروبات بتحفظ المصاريف وبتخلّي كل واحد من أصحابك يشوف حسابه.", "Groups keep your expenses and let each friend see their balance."),
@@ -72,19 +80,23 @@ private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, o
                 "📡", tr("مش قادر أحمّل الجروبات", "Can't load the groups"), uiState.errorMessage, action = tr("↩ جرّب تاني", "↩ Try again") to { onIntent(GroupsIntent.RetryClicked) },
             )
             else -> {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GoldButton(tr("جروب جديد", "New group"), { onIntent(GroupsIntent.NewGroupClicked) }, Modifier.weight(1f))
-                    GhostButton(tr("ادخل بكود", "Join with a code"), { onIntent(GroupsIntent.JoinClicked) }, Modifier.weight(1f))
-                }
                 if (uiState.showCreate) CreateCard(uiState, onIntent)
                 if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
-                if (uiState.groups.isEmpty()) {
-                    EmptyState(
-                        "🧾", tr("لسه معندكش جروبات", "You have no groups yet"),
-                        tr("اعمل جروب لرحلة أو شقة أو شلة، وضيف المصاريف وكل واحد يعرف عليه كام.", "Create a group for a trip, an apartment or a crew, add the expenses and everyone knows what they owe."),
-                    )
-                } else {
-                    uiState.groups.forEach { GroupRow(it) { onIntent(GroupsIntent.GroupClicked(it.id)) } }
+                uiState.groups.forEachIndexed { i, g -> GroupRow(g, i) { onIntent(GroupsIntent.GroupClicked(g.id)) } }
+                if (!uiState.showCreate) {
+                    // Canvas: dashed "new group" card.
+                    val dash = AppColors.Border2
+                    Column(
+                        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+                            .drawBehind { drawRoundRect(dash, cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))) }
+                            .clickable { onIntent(GroupsIntent.NewGroupClicked) }.padding(18.dp),
+                        horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        com.billsplitter.app.core.ui.IconTile(com.billsplitter.app.core.ui.AppIcon.Plus, AppColors.Action, AppColors.OnAction)
+                        Text(tr("جروب جديد", "New group"), style = MaterialTheme.typography.titleMedium)
+                        Text(tr("لرحلة أو شقة أو شلة. ضيف المصروفات وكل واحد يعرف عليه كام.", "For a trip, a flat or a crew. Add expenses and everyone knows what they owe."), style = MaterialTheme.typography.bodySmall, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
                 }
             }
         }
@@ -108,15 +120,24 @@ private fun CreateCard(uiState: GroupsUiState, onIntent: (GroupsIntent) -> Unit)
 }
 
 @Composable
-private fun GroupRow(group: GroupSummary, onClick: () -> Unit) {
-    com.billsplitter.app.core.ui.PersonRow(
-        avatar = group.name.take(1).ifBlank { "👥" },
-        colorIndex = group.id.hashCode().let { if (it < 0) -it else it },
-        name = group.name,
-        caption = tr("${group.memberCount} أعضاء", "${group.memberCount} members"),
-        trailing = null,
-        onClick = onClick,
+private fun GroupRow(group: GroupSummary, index: Int, onClick: () -> Unit) {
+    val tiles = listOf(
+        com.billsplitter.app.core.ui.AppIcon.Users to (AppColors.Mint to AppColors.OnMint),
+        com.billsplitter.app.core.ui.AppIcon.Home to (AppColors.Peach to AppColors.OnPeach),
+        com.billsplitter.app.core.ui.AppIcon.Receipt to (AppColors.Bg3 to AppColors.Text2),
+        com.billsplitter.app.core.ui.AppIcon.Clock to (AppColors.Sky to AppColors.Blue),
     )
+    val (icon, colors) = tiles[index % tiles.size]
+    com.billsplitter.app.core.ui.SplitCard(modifier = Modifier.clickable(onClick = onClick), padding = 16.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            com.billsplitter.app.core.ui.IconTile(icon, colors.first, colors.second, size = 52.dp, iconSize = 24.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                Text(tr("${group.memberCount} أعضاء", "${group.memberCount} members"), style = MaterialTheme.typography.bodySmall)
+            }
+            com.billsplitter.app.core.ui.AppIconView(com.billsplitter.app.core.ui.AppIcon.ChevronLeft, size = 18.dp, tint = AppColors.Text2)
+        }
+    }
 }
 
 @Preview

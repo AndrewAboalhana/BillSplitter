@@ -1,6 +1,7 @@
 package com.billsplitter.app.feature.auth.presentation
 
 import com.billsplitter.app.core.i18n.tr
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -59,7 +60,6 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
     StepScaffold(
         snackbar = snackbar,
         title = if (signUp) tr("اعمل حسابك", "Create your account") else tr("أهلاً بيك", "Welcome"),
-        subtitle = tr("سجّل دخولك عشان فواتيرك وجروباتك تتزامن.", "Sign in so your bills and groups sync."),
         onBack = { onIntent(AuthIntent.BackClicked) },
         bottomLabel = when {
             uiState.isLoading -> tr("جاري التحميل...", "Loading...")
@@ -69,6 +69,11 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
         bottomEnabled = !uiState.isLoading,
         onBottomClick = { onIntent(AuthIntent.SubmitClicked) },
     ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            com.billsplitter.app.core.ui.AppLogo(48.dp)
+            Text("split.", style = MaterialTheme.typography.headlineMedium)
+        }
+        com.billsplitter.app.core.ui.SegmentedControl(listOf(tr("دخول", "Sign in"), tr("حساب جديد", "New account")), if (signUp) 1 else 0, Modifier.fillMaxWidth()) { if ((it == 1) != signUp) onIntent(AuthIntent.ModeToggled) }
         if (uiState.infoMessage != null) InlineSuccess(uiState.infoMessage)
         if (signUp) LabeledField(tr("الاسم", "Name")) { AppField(uiState.name, { onIntent(AuthIntent.NameChanged(it)) }, tr("اسمك (بيظهر لأصحابك)", "Your name (shown to your friends)"), Modifier.fillMaxWidth()) }
         LabeledField(tr("الإيميل", "Email")) { AppField(uiState.email, { onIntent(AuthIntent.EmailChanged(it)) }, tr("اكتب هنا", "Type here"), Modifier.fillMaxWidth(), keyboardType = KeyboardType.Email) }
@@ -80,13 +85,7 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
             )
         }
         if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
-        Text(
-            if (signUp) tr("عندك حساب؟ سجّل دخول", "Have an account? Sign in") else tr("معندكش حساب؟ اعمل واحد", "No account? Create one"),
-            style = MaterialTheme.typography.labelLarge.copy(color = com.billsplitter.app.core.ui.AppColors.Gold),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickableNoRipple { onIntent(AuthIntent.ModeToggled) },
-        )
-        Banner(BannerKind.Info, tr("الحساب بيخلّي فواتيرك وجروباتك تتزامن على كل أجهزتك.", "An account keeps your bills and groups synced across all your devices."))
+        Text(tr("الحساب بيخلّي فواتيرك وجروباتك تتزامن على كل أجهزتك.", "An account keeps your bills and groups synced across all your devices."), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     }
 }
 
