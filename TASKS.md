@@ -219,3 +219,7 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - Reverted the "thinking off" part of 0c3fc82: gemini-3.x uses default thinking, 2.5 gets 1024 budget; maxOutputTokens 16384 (thinking counted against 4096 truncated long receipts). Attempt timeout 40 s, chain budget 110 s; app HTTP timeout 130 s so it outlives the server. Needs `supabase functions deploy scan-receipt` (shared by both branches). Not verified against real receipts here.
 - All Phase 30 screens restyled without waiting for CI (owner asked); compile errors, if any, get fixed from the owner's Android build.
 - Home first paint: splash waits (≤4 s) for HomeViewModel `ready` (groups + offers) so Home no longer jumps. Offers read with `publicGet` (anon key when signed out). Tab bar sheet now runs under the system nav bar.
+
+## Phase 33 — Notifications A1 (DB feed)
+- [x] `20261208130000_notifications.sql`: `notifications` table (own rows via RLS), triggers on expenses/settlements, `notify_due_soon()` (pg_cron 07:00 UTC when the extension is enabled), `mark_notifications_read()`. Test `rpc_test_notifications.sql` passes on local Postgres 16; added to CI.
+- [ ] Apply on Supabase (SQL editor) + enable pg_cron. Next: A2 in-app feed.
