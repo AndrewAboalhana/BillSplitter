@@ -1,10 +1,27 @@
 /**
- * AssignScreen
+ * AssignScreen — "مين أكل إيه؟" (canvas "Split — New Identity" › Assign).
+ *
+ * - Top bar: back circle + title; muted hint "اختار شخص ودوس على أصنافه.".
+ * - People strip: 48dp initial avatars (lime / mint / peach / blue), forest 2.5dp ring on the selected person, name below.
+ * - Item cards (white, 20dp radius): check square (lime + ✓ when the selected person has it, grey otherwise),
+ *   item name, overlapping 22dp initials of everyone sharing it — or coral "مش متوزّع" — and the price.
+ *   The selected person's items get a 2dp forest border. Tap toggles the item for the selected person.
+ * - Progress bar + "اتوزّع X من Y".
+ * - Bottom: ghost "قسّم الكل على الكل" beside lime "التالي".
  *
  * Created by Andrew Abo Alhana — AA
  */
 package com.billsplitter.app.feature.assign.presentation
 
+import androidx.compose.foundation.layout.offset
+import com.billsplitter.app.core.ui.AppIconView
+import com.billsplitter.app.core.ui.AppIcon
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -77,50 +94,90 @@ fun AssignScreen(
 @Composable
 private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, onIntent: (AssignIntent) -> Unit) {
     val bill = uiState.bill
-    val cur = currencyLabel(bill.currency)
-    // Each person's running share of the raw item prices (items split evenly between everyone assigned to them).
-    val owed = bill.people.associate { p ->
-        p.id to bill.items.sumOf { item ->
-            val who = bill.assignments[item.id].orEmpty()
-            if (p.id in who) item.price / who.size else 0.0
-        }
-    }
+    val indexOf = bill.people.withIndex().associate { (i, p) -> p.id to i }
     StepScaffold(
         snackbar = snackbar,
         title = tr("مين أكل إيه؟", "Who ate what?"),
-        subtitle = tr("اختار الشخص واضغط على الأصناف بتاعته.", "Pick a person and tap their items."),
-        onBack = { onIntent(AssignIntent.BackClicked) },
+        subtitle = tr("اختار شخص ودوس على أصنافه.", "Pick a person and tap their items."),
+        topBack = { onIntent(AssignIntent.BackClicked) },
         bottomLabel = tr("التالي", "Next"),
         onBottomClick = { onIntent(AssignIntent.NextClicked) },
+        onBack = { onIntent(AssignIntent.SplitAllClicked) },
+        secondaryLabel = tr("قسّم الكل على الكل", "Split all evenly"),
+        secondaryBeside = true,
     ) {
         val total = bill.items.size
         val done = bill.assignedCount
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            bill.people.forEach { p ->
-                PersonPill(
-                    avatar = p.emoji, colorIndex = p.colorIndex, name = p.name,
-                    amount = (owed[p.id] ?: 0.0).format2(),
-                    selected = p.id == uiState.activePersonId,
-                    onClick = { onIntent(AssignIntent.PersonSelected(p.id)) },
-                    modifier = Modifier.width(76.dp),
-                )
+        // 1. People strip: 48dp initial avatars, forest ring on the selected one, name underneath.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = if (bill.people.size <= 4) Arrangement.SpaceBetween else Arrangement.spacedBy(14.dp),
+        ) {
+            bill.people.forEachIndexed { i, p ->
+                val selected = p.id == uiState.activePersonId
+                Column(
+                    Modifier.clip(RoundedCornerShape(16.dp)).clickable { onIntent(AssignIntent.PersonSelected(p.id)) },
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Box(Modifier.border(2.5.dp, if (selected) AppColors.Hero else Color.Transparent, CircleShape).padding(3.dp)) {
+                        Initial(p.name, i, 48.dp, 19.sp)
+                    }
+                    Text(p.name, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium), maxLines = 1)
+                }
             }
         }
+        // 2. Items: white cards; forest 2dp border + lime check when the selected person has the item.
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             bill.items.forEach { item ->
                 val who = bill.assignments[item.id].orEmpty()
-                val names = bill.people.filter { it.id in who }.joinToString(tr("، ", ", ")) { it.name }
-                ItemRowCard(
-                    name = item.name,
-                    caption = if (who.isEmpty()) tr("لسه مش متوزّع", "Not assigned yet") else names,
-                    price = item.price.format2(),
-                    assigned = uiState.activePersonId in who,
-                    onClick = { onIntent(AssignIntent.ItemClicked(item.id)) },
-                )
+                val mine = uiState.activePersonId in who
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AppColors.Card)
+                        .border(2.dp, if (mine) AppColors.Hero else Color.Transparent, RoundedCornerShape(20.dp))
+                        .clickable { onIntent(AssignIntent.ItemClicked(item.id)) }.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(if (mine) AppColors.Action else AppColors.Border.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
+                        if (mine) AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.OnAction)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(item.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp))
+                        if (who.isEmpty()) {
+                            Text(tr("مش متوزّع", "Not assigned"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnPeach, fontWeight = FontWeight.SemiBold))
+                        } else {
+                            // Overlapping 22dp initials of everyone sharing this item.
+                            Row {
+                                bill.people.filter { it.id in who }.forEachIndexed { k, p ->
+                                    Box(Modifier.offset(x = (-6 * k).dp).size(22.dp).clip(CircleShape).background(AppColors.Card).padding(2.dp).clip(CircleShape).background(AppColors.Border.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+                                        Text(p.name.trim().take(1), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Text(item.price.formatShort(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
+                }
             }
         }
+        // 3. Progress: teal bar + "اتوزّع X من Y".
         StepProgress(tr("اتوزّع $done من $total", "Assigned $done of $total"), if (total == 0) 0f else done.toFloat() / total)
-        com.billsplitter.app.core.ui.PillButton(tr("قسّم الكل على الكل", "Split everything between everyone"), { onIntent(AssignIntent.SplitAllClicked) }, Modifier.fillMaxWidth(), style = com.billsplitter.app.core.ui.PillStyle.Ghost)
+    }
+}
+
+/** Whole number when it has no fraction ("185"), two decimals otherwise. */
+private fun Double.formatShort(): String = if (this % 1.0 == 0.0) toLong().toString() else format2()
+
+/** Initial-letter avatar with the canvas tint cycle (lime, mint, peach, blue). */
+@Composable
+private fun Initial(name: String, index: Int, size: androidx.compose.ui.unit.Dp, font: androidx.compose.ui.unit.TextUnit) {
+    val (bg, fg) = when (index % 4) {
+        0 -> AppColors.Action to AppColors.OnAction
+        1 -> AppColors.Mint to AppColors.OnMint
+        2 -> AppColors.Peach to AppColors.OnPeach
+        else -> Color(0xFFE6ECF7) to Color(0xFF2B4C7E)
+    }
+    Box(Modifier.size(size).clip(CircleShape).background(bg), contentAlignment = Alignment.Center) {
+        Text(name.trim().take(1), style = MaterialTheme.typography.titleMedium.copy(color = fg, fontSize = font, fontWeight = FontWeight.SemiBold))
     }
 }
 
