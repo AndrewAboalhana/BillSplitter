@@ -15,7 +15,11 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.ui.AppColors
 import com.billsplitter.app.core.ui.PersonRow
-import com.billsplitter.app.core.ui.TotalCard
+import com.billsplitter.app.core.ui.HeroCard
+import com.billsplitter.app.core.ui.LocalAccountBadge
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.text.style.TextAlign
 import com.billsplitter.app.core.ui.currencyLabel
 import com.billsplitter.app.core.ui.format2
 import com.billsplitter.app.core.ui.formatDateTime
@@ -25,10 +29,8 @@ import com.billsplitter.app.core.base.CollectEffects
 import com.billsplitter.app.core.ui.AppIcon
 import com.billsplitter.app.core.ui.AppTab
 import com.billsplitter.app.core.ui.AppTheme
-import com.billsplitter.app.core.ui.EmptyState
 import com.billsplitter.app.core.ui.FeatureRow
 import com.billsplitter.app.core.ui.GoldButton
-import com.billsplitter.app.core.ui.SoftButton
 import com.billsplitter.app.core.ui.StepScaffold
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -53,32 +55,37 @@ fun HomeScreen(
     HomeContent(uiState, snackbar, viewModel::onIntent)
 }
 
-/**
- * Figma "AR/03 Home empty": greeting, EmptyState, primary action, "how it works" rows, TabBar.
- * The "with bills" variant (AR/04) needs bill history, which is not persisted yet (TASKS.md), so it is not built.
- */
+/** Canvas "Split — New Identity" › Home / Home first time: greeting, forest scan hero, recent bills or "how it works". */
 @Composable
 private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onIntent: (HomeIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, title = tr("أهلاً بيك", "Welcome"), tab = AppTab.Home) {
-        if (uiState.recent.isEmpty()) {
-            EmptyState(AppIcon.Receipt, tr("لسه مفيش فواتير", "No bills yet"), tr("صوّر فاتورة وهنقسمها لك في ثواني.", "Snap a receipt and we'll split it in seconds."))
-        } else {
-            val last = uiState.recent.first()
-            TotalCard(tr("آخر فاتورة", "Last bill"), "${last.total.format2()} ${currencyLabel(last.currency)}", tr("${last.people.size} أشخاص · ${last.itemCount} أصناف", "${last.people.size} people · ${last.itemCount} items"))
-            Text(tr("فواتيرك الأخيرة", "Your recent bills"), style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Text2))
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                uiState.recent.forEach { e ->
-                    PersonRow("🧾", 0, formatDateTime(e.createdAtMs), tr("${e.people.size} أشخاص", "${e.people.size} people"), "${e.total.format2()} ${currencyLabel(e.currency)}")
-                }
-            }
+    val badge = LocalAccountBadge.current
+    StepScaffold(snackbar = snackbar, title = tr("أهلاً بيك", "Welcome"), subtitle = badge.text, tab = AppTab.Home) {
+        HeroCard {
+            Text(tr("صوّر الفاتورة ونقسمها في ثواني", "Snap the receipt and we'll split it in seconds"), style = MaterialTheme.typography.titleLarge.copy(color = AppColors.OnHero))
+            GoldButton(tr("صوّر فاتورة", "Scan a receipt"), { onIntent(HomeIntent.NewBillClicked) }, Modifier.fillMaxWidth())
+            Text(
+                tr("أدخل الأصناف يدوي", "Enter items manually"),
+                style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Action),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().clickable { onIntent(HomeIntent.ManualEntryClicked) }.padding(vertical = 6.dp),
+            )
         }
-        GoldButton(tr("صوّر فاتورة", "Scan a receipt"), { onIntent(HomeIntent.NewBillClicked) }, Modifier.fillMaxWidth())
-        if (uiState.recent.isEmpty()) SoftButton(tr("أدخل الأصناف يدوي", "Enter items manually"), { onIntent(HomeIntent.ManualEntryClicked) }, Modifier.fillMaxWidth())
         if (uiState.recent.isEmpty()) {
             Text(tr("إزاي بتشتغل؟", "How does it work?"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 4.dp))
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 FeatureRow(AppIcon.Camera, tr("صوّر الفاتورة", "Snap the receipt"), tr("بنقرأ الأصناف والأسعار لوحدنا", "We read the items and prices for you"))
                 FeatureRow(AppIcon.Users, tr("وزّع على صحابك", "Split with friends"), tr("وكل واحد يعرف حسابه", "and everyone knows their share"))
+                FeatureRow(AppIcon.Receipt, tr("شوف حساب كل واحد", "See each person's share"), tr("شامل الخدمة والضريبة", "Including service and VAT"))
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(tr("فواتيرك الأخيرة", "Your recent bills"), style = MaterialTheme.typography.titleMedium)
+                Text(tr("الجروبات", "Groups"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2), modifier = Modifier.clickable { onIntent(HomeIntent.GroupsClicked) })
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                uiState.recent.forEach { e ->
+                    PersonRow("🧾", 0, formatDateTime(e.createdAtMs), tr("${e.people.size} أشخاص · ${e.itemCount} أصناف", "${e.people.size} people · ${e.itemCount} items"), "${e.total.format2()} ${currencyLabel(e.currency)}")
+                }
             }
         }
     }

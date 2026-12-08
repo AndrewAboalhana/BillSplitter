@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,16 +34,23 @@ import androidx.compose.ui.unit.dp
  * Layout direction comes from the theme (RTL), so "start"/"end" order matches the RTL variants of the file.
  */
 
-/** Figma TotalCard: hero surface, radius 32, padding 24. Label 15 medium, amount 40 bold, caption 13. */
+/** Split hero card: forest surface, radius 28, decorative teal disc + lime bar (canvas "Split — New Identity"). */
 @Composable
-fun TotalCard(label: String, amount: String, caption: String?, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(AppColors.Hero).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.titleMedium.copy(color = AppColors.OnHero))
-        Text(amount, style = MaterialTheme.typography.headlineLarge.copy(color = AppColors.OnHero))
-        if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero))
+fun HeroCard(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Hero)) {
+        Box(Modifier.align(Alignment.TopEnd).offset(x = 34.dp, y = (-44).dp).size(140.dp).clip(CircleShape).background(Color(0xFF1F8A70).copy(alpha = 0.55f)))
+        Box(Modifier.align(Alignment.TopEnd).padding(end = 34.dp).offset(y = (-12).dp).width(22.dp).height(118.dp).clip(RoundedCornerShape(11.dp)).background(AppColors.Action))
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    }
+}
+
+/** Hero card with label, big amount and caption. [accentAmount] paints the amount lime (money owed to you). */
+@Composable
+fun TotalCard(label: String, amount: String, caption: String?, modifier: Modifier = Modifier, accentAmount: Boolean = false) {
+    HeroCard(modifier) {
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f)))
+        Text(amount, style = MaterialTheme.typography.headlineLarge.copy(color = if (accentAmount) AppColors.Action else AppColors.OnHero))
+        if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.75f)))
     }
 }
 
@@ -239,30 +247,43 @@ fun LabeledField(label: String, modifier: Modifier = Modifier, content: @Composa
 
 enum class AppTab { Home, Groups, History, Settings }
 
-/** Figma TabBar: surface, top hairline, 4 tabs (icon 24 + Caption 13); active = primary. */
+/** Starts a new bill from anywhere (the tab bar's centre button). Provided by AppRoot. */
+val LocalScanAction = androidx.compose.runtime.compositionLocalOf<() -> Unit> { {} }
+
+/** Split tab bar: white sheet with rounded top, 2 tabs each side and a lime scan button in the middle. */
 @Composable
 fun AppTabBar(selected: AppTab, onSelect: (AppTab) -> Unit, modifier: Modifier = Modifier) {
     val tabs = listOf(
         Triple(AppTab.Home, AppIcon.Home, tr("الرئيسية", "Home")),
         Triple(AppTab.Groups, AppIcon.Users, tr("الجروبات", "Groups")),
         Triple(AppTab.History, AppIcon.Clock, tr("السجل", "History")),
-        Triple(AppTab.Settings, AppIcon.Sliders, tr("الإعدادات", "Settings")),
+        Triple(AppTab.Settings, AppIcon.Sliders, tr("حسابي", "Account")),
     )
-    Column(modifier.fillMaxWidth().background(AppColors.Card)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(AppColors.Border))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            tabs.forEach { (tab, icon, label) ->
+    val onScan = LocalScanAction.current
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 26.dp).clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(AppColors.Card)
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceAround,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            tabs.forEachIndexed { i, (tab, icon, label) ->
+                if (i == 2) Box(Modifier.width(64.dp))
                 val active = tab == selected
                 val c = if (active) AppColors.Gold else AppColors.Text2
                 Column(
-                    Modifier.width(72.dp).clip(RoundedCornerShape(12.dp)).clickable { onSelect(tab) }.padding(vertical = 4.dp),
+                    Modifier.width(68.dp).clip(RoundedCornerShape(12.dp)).clickable { onSelect(tab) }.padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    AppIconView(icon, size = 24.dp, tint = c)
+                    AppIconView(icon, size = 22.dp, tint = c)
                     Text(label, style = MaterialTheme.typography.bodySmall.copy(color = c, fontWeight = if (active) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Medium))
                 }
             }
         }
+        Box(
+            Modifier.align(Alignment.TopCenter).size(60.dp).clip(CircleShape).background(AppColors.Action).clickable(onClick = onScan),
+            contentAlignment = Alignment.Center,
+        ) { AppIconView(AppIcon.Camera, size = 26.dp, tint = AppColors.OnAction) }
     }
 }
