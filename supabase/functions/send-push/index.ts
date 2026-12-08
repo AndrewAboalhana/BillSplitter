@@ -61,6 +61,7 @@ Deno.serve(async (req) => {
   const sa = serviceAccount();
   const auth = await accessToken(sa);
   const dead: string[] = [];
+  const errors: string[] = [];  // returned (not logged with tokens) so net._http_response shows why a send failed
   for (const t of tokens) {
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: "POST",
@@ -74,11 +75,12 @@ Deno.serve(async (req) => {
         },
       }),
     });
-    if (res.status === 404 || res.status === 400) {
+    if (!res.ok) {
       const err = await res.text();
-      if (/UNREGISTERED|INVALID_ARGUMENT/.test(err)) dead.push(t.token);
+      if ((res.status === 404 || res.status === 400) && /UNREGISTERED|INVALID_ARGUMENT/.test(err)) dead.push(t.token);
+      else errors.push(`${res.status}: ${err.slice(0, 300)}`);
     }
   }
   if (dead.length) await admin.from("device_tokens").delete().in("token", dead);
-  return new Response(JSON.stringify({ sent: tokens.length - dead.length, removed: dead.length }), { headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify({ tokens: tokens.length, sent: tokens.length - dead.length - errors.length, removed: dead.length, errors }), { headers: { "Content-Type": "application/json" } });
 });
