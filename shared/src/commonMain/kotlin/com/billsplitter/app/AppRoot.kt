@@ -108,6 +108,7 @@ fun AppRoot() {
                     onNavigateToScan = { navigator.navigate(Route.Scan) },
                     onNavigateToSettings = { navigator.navigate(Route.Settings) },
                     onNavigateToGroups = { navigator.navigate(Route.Groups) },
+                    onNavigateToGroup = { navigator.navigate(Route.GroupDetail) },
                 )
                 Route.Scan -> ScanScreen(
                     onNavigateBack = navigator::back,

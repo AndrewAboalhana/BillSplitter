@@ -1,15 +1,30 @@
 /**
- * HomeUiState
+ * HomeUiState — everything the Home screen draws.
+ *
+ * - [userName]: signed-in display name for the greeting (null = guest → "أهلاً بيك").
+ * - [recent]: last 3 bills from local history ("Recent bills" card).
+ * - [groups]: groups with my balance ("Your groups" tiles). Empty for guests / no groups.
+ * - [owedCents] / [oweCents]: sums over [groups] for the hero tiles; [netCents] = owed - owe (big number).
+ * Money is integer cents.
  *
  * Created by Andrew Abo Alhana — AA
  */
 package com.billsplitter.app.feature.home.presentation
 
 import com.billsplitter.app.core.base.BaseUiState
+import com.billsplitter.app.feature.groups.domain.usecase.GroupOverview
 import com.billsplitter.app.feature.history.domain.model.HistoryEntry
 
 data class HomeUiState(
     override val isLoading: Boolean = false,
     override val errorMessage: String? = null,
     val recent: List<HistoryEntry> = emptyList(),
-) : BaseUiState
+    val userName: String? = null,
+    val groups: List<GroupOverview> = emptyList(),
+) : BaseUiState {
+    val owedCents: Long get() = groups.sumOf { (it.myBalanceCents ?: 0L).coerceAtLeast(0L) }
+    val oweCents: Long get() = groups.sumOf { -(it.myBalanceCents ?: 0L).coerceAtMost(0L) }
+    val netCents: Long get() = owedCents - oweCents
+    /** Show the balance hero only when the user is in at least one group; otherwise the scan hero leads. */
+    val hasBalances: Boolean get() = groups.isNotEmpty()
+}
