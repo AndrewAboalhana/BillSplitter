@@ -192,3 +192,13 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - Done (step 2): `HeroCard` (forest + teal disc + lime bar) used by every `TotalCard` (Home, Summary, Group balance — lime when you're owed, Settle up); tab bar with rounded top and lime centre scan button (`LocalScanAction`); new Home (scan hero, recent bills / how it works); borderless white cards on light (`CardBorder`); forest splash + onboarding hero. All other screens inherit the palette/components.
 - CI green (android, ios-compile, ios IPA, SQL). Not checked on a device: spacing/contrast, tab bar overlap with content.
 - Not verified: compile (CI), icon rendering on device.
+
+## Phase 30 — Screen-by-screen canvas match (rebrand branch)
+Process (owner rule): one screen at a time against its canvas artboard; every Kotlin file has a handover KDoc (what each section does) signed `Created by Andrew Abo Alhana — AA`.
+- [x] Home — greeting + date, balance hero (net, ليك/عليك, سوّي الحساب) when in groups else scan hero, scan card, group tiles (`GetGroupsOverviewUseCase`, my balance per group), recent bills card. CI android green.
+- [ ] Scan / consent / scanning / failed
+- [ ] Review items + adjustments
+- [ ] People · [ ] Assign · [ ] Summary · [ ] History
+- [ ] Groups · [ ] New group · [ ] Join · [ ] Group detail · [ ] Group manage · [ ] Add expense · [ ] Group item split · [ ] Settle up · [ ] Invite
+- [ ] Settings · [ ] Auth · [ ] Onboarding · [ ] Splash
+Note: the 209 KDoc headers added earlier only carry the file name; each file gets its real handover description when its screen is done.
