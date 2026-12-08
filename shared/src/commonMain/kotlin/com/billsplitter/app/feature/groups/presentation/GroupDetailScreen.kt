@@ -8,8 +8,10 @@
  *    - Member strip: initial avatars + name + balance chip (ليه / عليه / متسوّي); tap → Manage.
  *    - "آخر المصروفات": white card, receipt tile, title, "دفع X · date", amount (trash for the creator).
  *    - Bottom row (owner only): lime "صوّر فاتورة" (opens the expense form straight into the scanner) + forest "مصروف".
- * 2. Manage ("أعضاء وإعدادات الجروب"): members card (avatar, name, balance/owner/name-only caption, "ادعيه" chip,
- *    remove for the owner), invite / add-by-name buttons, settings card (due date, settlements, revoke links, leave).
+ * 2. Manage ("أعضاء وإعدادات الجروب"): settle-up date card (caption, "غيّر", quick chips بعد ٣ أيام / بعد أسبوع /
+ *    من التقويم / شيل الموعد — owner only); members card (avatar, name, caption, lime "ادعيه" for name-only members,
+ *    coral ✕ remove, inline "أضف واحد بالاسم" field + forest plus); actions card (شارك ملخص الجروب, التسويات اللي حصلت,
+ *    إلغاء كل لينكات الدعوة, coral اطلع من الجروب).
  * 3. Settle: remaining total, who pays whom cards (InstaPay button when available), record/remind actions.
  * 4. Invite: group code card, checks, share link.
  * Dialogs: due date choice/calendar, leave, remove member, delete expense, confirm settlement.
@@ -149,6 +151,18 @@ private fun DueDateRow(d: GroupDetail, onIntent: (GroupDetailIntent) -> Unit) {
     )
 }
 
+/** One row of the manage "actions" card: 18dp icon + label, optional colour (coral for leave). */
+@Composable
+private fun ActionRow(icon: AppIcon, label: String, color: androidx.compose.ui.graphics.Color = AppColors.Text, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        com.billsplitter.app.core.ui.AppIconView(icon, size = 18.dp, tint = color)
+        Text(label, style = MaterialTheme.typography.bodyMedium.copy(color = color, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 14.sp))
+    }
+}
+
 /** 40dp initial avatar with a fixed tint (settle cards: payer peach, receiver mint). */
 @Composable
 private fun TintAvatar(name: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color) {
@@ -286,55 +300,81 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
         ) {
             val d = d!!
             if (uiState.actionError != null) com.billsplitter.app.core.ui.InfoStrip(uiState.actionError, com.billsplitter.app.core.ui.StripKind.Error)
-                    com.billsplitter.app.core.ui.SplitCard(gap = 0.dp) {
-                        d.members.forEachIndexed { i, m ->
-                            if (i > 0) com.billsplitter.app.core.ui.RowDivider()
-                            val balance = when {
-                                m.balanceCents > 0 -> tr("ليه ${money(m.balanceCents, d.currency)}", "Is owed ${money(m.balanceCents, d.currency)}")
-                                m.balanceCents < 0 -> tr("عليه ${money(-m.balanceCents, d.currency)}", "Owes ${money(-m.balanceCents, d.currency)}")
-                                else -> tr("متسوّي", "Settled")
-                            }
-                            val ghostInvite = d.iAmOwner && m.isGhost
-                            com.billsplitter.app.core.ui.ListRow(
-                                title = m.name + if (m.isMe) tr(" (أنت)", " (you)") else "",
-                                caption = if (m.isGhost) tr("اسم بس · $balance", "Name only · $balance") else if (m.isOwner) tr("$balance · صاحب الجروب", "$balance · group owner") else balance,
-                                leading = { InitialAvatar(m.name, i, 38.dp) },
-                                trailingContent = {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                        if (ghostInvite) com.billsplitter.app.core.ui.StatusChip(tr("ادعيه", "Invite"), com.billsplitter.app.core.ui.ChipKind.Lime, Modifier.clickable { onIntent(GroupDetailIntent.InviteForMemberClicked(m.id)) })
-                                        if (d.iAmOwner && !m.isMe) DelButton { onIntent(GroupDetailIntent.RemoveMemberClicked(m.id)) }
-                                    }
-                                },
-                            )
-                        }
-                    }
-                    if (d.iAmOwner) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            com.billsplitter.app.core.ui.PillButton(tr("ادعي أعضاء", "Invite members"), { onIntent(GroupDetailIntent.InviteClicked) }, Modifier.weight(1f), icon = AppIcon.Users)
-                            com.billsplitter.app.core.ui.PillButton(tr("أضف بالاسم", "Add by name"), { onIntent(GroupDetailIntent.AddGhostClicked) }, Modifier.weight(1f), style = com.billsplitter.app.core.ui.PillStyle.Ghost, icon = AppIcon.Plus)
-                        }
-                    }
-                    if (uiState.showAddGhost) GhostCard(uiState, onIntent)
-                    com.billsplitter.app.core.ui.SplitCard(gap = 0.dp) {
-                        DueDateRow(d, onIntent)
-                        if (d.settlements.isNotEmpty()) {
-                            com.billsplitter.app.core.ui.RowDivider()
-                            Text(tr("التسويات اللي حصلت (${d.settlements.size})", "Settlements made (${d.settlements.size})"), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 10.dp))
-                            d.settlements.forEach { st ->
-                                com.billsplitter.app.core.ui.ListRow(title = "${st.fromName} ← ${st.toName}", caption = st.date, trailing = st.amountCents.formatCents())
-                            }
-                        }
-                        if (d.iAmOwner) {
-                            com.billsplitter.app.core.ui.RowDivider()
-                            com.billsplitter.app.core.ui.ListRow(title = tr("إلغاء كل لينكات الدعوة", "Revoke all invite links"), caption = null, leading = { com.billsplitter.app.core.ui.AppIconView(AppIcon.Info, size = 18.dp, tint = AppColors.Text) }, onClick = { onIntent(GroupDetailIntent.RevokeInvitesClicked) })
-                        }
-                        com.billsplitter.app.core.ui.RowDivider()
+            // 1. Settle-up date card: title + caption, owner gets "غيّر" and the quick chips.
+            com.billsplitter.app.core.ui.SplitCard(gap = 10.dp) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(tr("ميعاد التسوية", "Settle-up date"), style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
                         Text(
-                            tr("اطلع من الجروب", "Leave the group"),
-                            style = MaterialTheme.typography.titleMedium.copy(color = AppColors.Red),
-                            modifier = Modifier.fillMaxWidth().clickable { onIntent(GroupDetailIntent.LeaveClicked) }.padding(vertical = 12.dp),
+                            d.dueDate?.let { dueCaption(it, nowMs()) } ?: if (d.iAmOwner) tr("لسه متحددش", "Not set yet") else tr("صاحب الجروب لسه ماحددش موعد", "The owner hasn't set a date yet"),
+                            style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2),
                         )
                     }
+                    if (d.iAmOwner) com.billsplitter.app.core.ui.StatusChip(tr("غيّر", "Change"), com.billsplitter.app.core.ui.ChipKind.Lime, Modifier.clickable { onIntent(GroupDetailIntent.DueDateClicked) })
+                }
+                if (d.iAmOwner) Row(Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    com.billsplitter.app.core.ui.StatusChip(tr("بعد ٣ أيام", "In 3 days"), com.billsplitter.app.core.ui.ChipKind.Neutral, Modifier.clickable { onIntent(GroupDetailIntent.DueDatePicked(3)) })
+                    com.billsplitter.app.core.ui.StatusChip(tr("بعد أسبوع", "In a week"), com.billsplitter.app.core.ui.ChipKind.Neutral, Modifier.clickable { onIntent(GroupDetailIntent.DueDatePicked(7)) })
+                    com.billsplitter.app.core.ui.StatusChip(tr("من التقويم", "From calendar"), com.billsplitter.app.core.ui.ChipKind.Neutral, Modifier.clickable { onIntent(GroupDetailIntent.DueDateClicked); onIntent(GroupDetailIntent.DueCalendarClicked) })
+                    if (d.dueDate != null) com.billsplitter.app.core.ui.StatusChip(tr("شيل الموعد", "Remove date"), com.billsplitter.app.core.ui.ChipKind.Owe, Modifier.clickable { onIntent(GroupDetailIntent.DueDatePicked(null)) })
+                }
+            }
+            // 2. Members card + inline "أضف واحد بالاسم" row.
+            com.billsplitter.app.core.ui.SplitCard(gap = 0.dp, padding = 16.dp) {
+                d.members.forEachIndexed { i, m ->
+                    if (i > 0) com.billsplitter.app.core.ui.RowDivider()
+                    val balance = when {
+                        m.balanceCents > 0 -> tr("ليه ${m.balanceCents.formatCents()}", "Owed ${m.balanceCents.formatCents()}")
+                        m.balanceCents < 0 -> tr("عليه ${(-m.balanceCents).formatCents()}", "Owes ${(-m.balanceCents).formatCents()}")
+                        else -> tr("متسوّي", "Settled")
+                    }
+                    val caption = when {
+                        m.isGhost -> tr("اسم بس · $balance", "Name only · $balance") + if (d.iAmOwner) tr(" · دوس للدعوة", " · tap to invite") else ""
+                        m.isOwner -> tr("$balance · صاحب الجروب", "$balance · group owner")
+                        else -> balance
+                    }
+                    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        InitialAvatar(m.name, i, 38.dp)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(m.name + if (m.isMe) tr(" (انت)", " (you)") else "", style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+                            Text(caption, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+                        }
+                        if (d.iAmOwner && m.isGhost) {
+                            Row(
+                                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)).background(AppColors.Action)
+                                    .clickable { onIntent(GroupDetailIntent.InviteForMemberClicked(m.id)) }.padding(horizontal = 10.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                            ) {
+                                com.billsplitter.app.core.ui.AppIconView(AppIcon.Users, size = 14.dp, tint = AppColors.OnAction)
+                                Text(tr("ادعيه", "Invite"), style = MaterialTheme.typography.labelSmall.copy(color = AppColors.OnAction, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 12.sp))
+                            }
+                        } else if (d.iAmOwner && !m.isMe) {
+                            com.billsplitter.app.core.ui.AppIconView(AppIcon.Close, size = 16.dp, tint = AppColors.OnPeach, modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { onIntent(GroupDetailIntent.RemoveMemberClicked(m.id)) })
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    AppField(uiState.ghostName, { onIntent(GroupDetailIntent.GhostNameChanged(it)) }, tr("أضف واحد بالاسم", "Add someone by name"), Modifier.weight(1f))
+                    Box(
+                        Modifier.size(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(AppColors.Hero)
+                            .clickable(enabled = uiState.ghostName.isNotBlank() && !uiState.isBusy) { onIntent(GroupDetailIntent.GhostConfirmed) },
+                        contentAlignment = androidx.compose.ui.Alignment.Center,
+                    ) { com.billsplitter.app.core.ui.AppIconView(AppIcon.Plus, size = 20.dp, tint = AppColors.Action) }
+                }
+            }
+            // 3. Actions card: share summary, settlements (expand), revoke links (owner), leave (coral).
+            var showSettlements by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            com.billsplitter.app.core.ui.SplitCard(gap = 0.dp, padding = 16.dp) {
+                ActionRow(AppIcon.Share, tr("شارك ملخص الجروب", "Share group summary")) { onIntent(GroupDetailIntent.ShareSummaryClicked) }
+                if (d.settlements.isNotEmpty()) {
+                    ActionRow(AppIcon.Check, tr("التسويات اللي حصلت (${d.settlements.size})", "Settlements made (${d.settlements.size})")) { showSettlements = !showSettlements }
+                    if (showSettlements) d.settlements.forEach { st ->
+                        com.billsplitter.app.core.ui.ListRow(title = "${st.fromName} ← ${st.toName}", caption = st.date, trailing = st.amountCents.formatCents())
+                    }
+                }
+                if (d.iAmOwner) ActionRow(AppIcon.Close, tr("إلغاء كل لينكات الدعوة", "Revoke all invite links")) { onIntent(GroupDetailIntent.RevokeInvitesClicked) }
+                ActionRow(AppIcon.ChevronLeft, tr("اطلع من الجروب", "Leave the group"), AppColors.OnPeach) { onIntent(GroupDetailIntent.LeaveClicked) }
+            }
         }
         else -> StepScaffold(
             snackbar = snackbar,

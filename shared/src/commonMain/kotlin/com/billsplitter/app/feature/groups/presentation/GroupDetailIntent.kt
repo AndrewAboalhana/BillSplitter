@@ -46,4 +46,6 @@ sealed interface GroupDetailIntent {
     data object ManageClosed : GroupDetailIntent
     /** "صوّر فاتورة": open the expense form straight into the scanner. */
     data object ScanClicked : GroupDetailIntent
+    /** "شارك ملخص الجروب": balances as text through the share sheet. */
+    data object ShareSummaryClicked : GroupDetailIntent
 }

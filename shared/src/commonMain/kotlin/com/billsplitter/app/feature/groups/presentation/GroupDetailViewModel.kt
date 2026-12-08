@@ -106,6 +106,15 @@ class GroupDetailViewModel(
             GroupDetailIntent.SettleOpened -> setState { copy(view = GroupView.Settle) }
             GroupDetailIntent.SettleClosed -> setState { copy(view = GroupView.Overview) }
             GroupDetailIntent.ManageOpened -> setState { copy(view = GroupView.Manage) }
+            GroupDetailIntent.ShareSummaryClicked -> uiState.value.detail?.let { d ->
+                val cur = if (d.currency == "EGP") tr("ج.م", "EGP") else d.currency
+                val lines = d.members.joinToString("\n") { m ->
+                    val b = m.balanceCents
+                    "• ${m.name}: " + when { b > 0 -> tr("ليه ${b.formatCents()} $cur", "is owed ${b.formatCents()} $cur"); b < 0 -> tr("عليه ${(-b).formatCents()} $cur", "owes ${(-b).formatCents()} $cur"); else -> tr("متسوّي", "settled") }
+                }
+                val due = d.dueDate?.let { tr("\nميعاد التسوية: $it", "\nSettle-up date: $it") }.orEmpty()
+                sendEffect(GroupDetailUiEffect.Ui.ShareText(tr("ملخص جروب \"${d.name}\" 🧾\n", "Group \"${d.name}\" summary 🧾\n") + lines + due + "\n— Split"))
+            }
             GroupDetailIntent.ManageClosed -> setState { copy(view = GroupView.Overview) }
             GroupDetailIntent.ScanClicked -> { scanSession.scanOnOpen.value = true; sendEffect(GroupDetailUiEffect.Navigation.ToAddExpense) }
             is GroupDetailIntent.ReminderClicked -> remind(intent.transfer)
