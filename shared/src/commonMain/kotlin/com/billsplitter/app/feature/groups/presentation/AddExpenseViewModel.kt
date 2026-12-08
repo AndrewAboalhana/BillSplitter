@@ -27,7 +27,11 @@ class AddExpenseViewModel(
 
     override fun onIntent(intent: AddExpenseIntent) {
         when (intent) {
-            AddExpenseIntent.Started -> if (scanSession.active.value) resumeAfterScan() else load()
+            AddExpenseIntent.Started -> when {
+                scanSession.active.value -> resumeAfterScan()
+                scanSession.scanOnOpen.value -> { scanSession.scanOnOpen.value = false; load(); onIntent(AddExpenseIntent.ScanClicked) }
+                else -> load()
+            }
             AddExpenseIntent.RetryClicked -> load()
             AddExpenseIntent.ScanClicked -> {
                 resetBill()

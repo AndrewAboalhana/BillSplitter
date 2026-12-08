@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 class GroupDetailViewModel(
     private val observeActiveGroup: ObserveActiveGroupIdUseCase,
     private val getGroup: GetGroupDetailUseCase,
+    private val scanSession: com.billsplitter.app.feature.groups.domain.GroupScanSession,
     private val addGhost: AddGhostMemberUseCase,
     private val createInvite: CreateInviteUseCase,
     private val revokeInvites: RevokeInvitesUseCase,
@@ -97,6 +98,9 @@ class GroupDetailViewModel(
             }
             GroupDetailIntent.SettleOpened -> setState { copy(view = GroupView.Settle) }
             GroupDetailIntent.SettleClosed -> setState { copy(view = GroupView.Overview) }
+            GroupDetailIntent.ManageOpened -> setState { copy(view = GroupView.Manage) }
+            GroupDetailIntent.ManageClosed -> setState { copy(view = GroupView.Overview) }
+            GroupDetailIntent.ScanClicked -> { scanSession.scanOnOpen.value = true; sendEffect(GroupDetailUiEffect.Navigation.ToAddExpense) }
             is GroupDetailIntent.ReminderClicked -> remind(intent.transfer)
             GroupDetailIntent.RemindAllClicked -> remindAll()
             GroupDetailIntent.DueDateClicked -> if (uiState.value.detail?.iAmOwner == true) setState { copy(showDueDialog = true, dueCalendar = detail?.dueDate == null) }
@@ -110,7 +114,7 @@ class GroupDetailViewModel(
             }
             is GroupDetailIntent.InstapayClicked -> instapay(intent.transfer)
             GroupDetailIntent.BackClicked -> {
-                if (uiState.value.view == GroupView.Settle) setState { copy(view = GroupView.Overview) }
+                if (uiState.value.view != GroupView.Overview) setState { copy(view = GroupView.Overview) }
                 else sendEffect(GroupDetailUiEffect.Navigation.NavigateBack)
             }
         }

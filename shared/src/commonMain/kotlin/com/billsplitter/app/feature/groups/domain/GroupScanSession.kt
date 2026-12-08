@@ -25,4 +25,6 @@ class GroupScanSession {
     val members = MutableStateFlow<List<SplitPerson>>(emptyList())
     /** Per-member amounts from the item assignment, consumed once by the form. */
     val itemSplit = MutableStateFlow<ItemSplit?>(null)
+    /** Set by the group screen's "صوّر فاتورة": the expense form opens straight into the scanner once. */
+    val scanOnOpen = MutableStateFlow(false)
 }

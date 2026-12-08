@@ -41,4 +41,9 @@ sealed interface GroupDetailIntent {
     data class InstapayClicked(val transfer: Transfer) : GroupDetailIntent
     data object RemindAllClicked : GroupDetailIntent
     data object BackClicked : GroupDetailIntent
+    /** Member strip tap → "أعضاء وإعدادات الجروب"; closed by its back circle. */
+    data object ManageOpened : GroupDetailIntent
+    data object ManageClosed : GroupDetailIntent
+    /** "صوّر فاتورة": open the expense form straight into the scanner. */
+    data object ScanClicked : GroupDetailIntent
 }

@@ -98,6 +98,8 @@ fun StepScaffold(
     onBottomClick: () -> Unit = {},
     /** Secondary bottom pill sits beside the main one (two equal columns, secondary first) instead of under it. */
     secondaryBeside: Boolean = false,
+    /** Optional 44dp action at the end of the top bar (e.g. invite circle); replaces the balancing spacer. */
+    topAction: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // A plain "Back" secondary action moves to the top bar; other secondary actions (OK, Remind…) stay as a bottom pill.
@@ -123,7 +125,7 @@ fun StepScaffold(
                                     contentAlignment = Alignment.Center,
                                 ) { AppIconView(AppIcon.ChevronLeft, Modifier.graphicsLayer(scaleX = -1f), size = 20.dp) }
                                 Text(title.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-                                Box(Modifier.size(44.dp))
+                                if (topAction != null) topAction() else Box(Modifier.size(44.dp))
                             }
                             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
                         } else if (title != null) {
