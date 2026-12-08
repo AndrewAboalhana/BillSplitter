@@ -48,12 +48,12 @@ fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
         modifier
             .alpha(if (enabled) 1f else 0.4f)
             .clip(RoundedCornerShape(999.dp))
-            .background(AppColors.Gold)
+            .background(AppColors.Action)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnPrimary), textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnAction), textAlign = TextAlign.Center)
     }
 }
 
@@ -124,9 +124,9 @@ fun DelButton(onClick: () -> Unit) {
 @Composable
 fun AddButton(onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(AppColors.Gold).clickable(onClick = onClick),
+        Modifier.size(48.dp).clip(CircleShape).background(AppColors.Action).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { AppIconView(AppIcon.Plus, size = 22.dp, tint = AppColors.OnPrimary) }
+    ) { AppIconView(AppIcon.Plus, size = 22.dp, tint = AppColors.OnAction) }
 }
 
 /* ───────── Cards & text ───────── */

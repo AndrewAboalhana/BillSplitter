@@ -184,3 +184,10 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 ## Phase 27 — Limit can't be reset by clearing app data
 - `DeviceId` now prefers `HardwareId` (Android `ANDROID_ID`, iOS `identifierForVendor`) over the random id stored in app data, so "clear data/reinstall" keeps the same device counter. Remaining gaps: factory reset, rooted/spoofed devices, iOS vendor-wide uninstall; real attestation (Play Integrity / App Attest) stays in `docs/BACKLOG.md`. Existing installs get a new device id once (their device counter starts fresh).
 - NOT verified: compile (CI only), iOS `HardwareId` blind-written.
+
+## Phase 29 — Split redesign (rebrand branch), step 1: identity
+- Design source: Claude Design canvas "Split — New Identity" (https://claude.ai/artifact/EKaiMNPPCNW74htA7ab9Km). Figma copy pending (Figma MCP Starter limit).
+- Scope agreed: whole canvas on this branch EXCEPT Pro (Pro screens, saved names, group limit, memories, 30 scans, read-only groups) and Receipt Studio.
+- Done: palette (`AppColors` + `design/tokens.json`: forest/lime/teal/coral on mist; new `Action`/`OnAction` for primary buttons), new logo (`AppLogo`, torn receipt), Android adaptive icon, iOS `icon-1024.png` + `store-assets/app-icon.svg`. Store name already "split".
+- Next: screens one by one to match the canvas (Home balance hero, tab bar + centre scan FAB, Review, Assign, Summary, Groups, Group detail/manage, Add expense, Settle up, Settings).
+- Not verified: compile (CI), icon rendering on device.
