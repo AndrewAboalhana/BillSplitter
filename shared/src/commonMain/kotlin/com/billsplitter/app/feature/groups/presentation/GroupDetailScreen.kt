@@ -20,6 +20,8 @@
  */
 package com.billsplitter.app.feature.groups.presentation
 
+import io.github.alexzhirkevich.qrose.options.roundCorners
+import io.github.alexzhirkevich.qrose.options.solid
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
