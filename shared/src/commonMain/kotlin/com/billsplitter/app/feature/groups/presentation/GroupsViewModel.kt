@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 class GroupsViewModel(
     observeUser: ObserveAuthUserUseCase,
     private val listGroups: ListGroupsUseCase,
+    private val getOverview: com.billsplitter.app.feature.groups.domain.usecase.GetGroupsOverviewUseCase,
     private val createGroup: CreateGroupUseCase,
     private val openGroup: OpenGroupUseCase,
     private val pendingInvite: com.billsplitter.app.core.deeplink.PendingInvite,
@@ -52,6 +53,8 @@ class GroupsViewModel(
         listGroups()
             .onSuccess { list -> setState { copy(isLoading = false, loaded = true, groups = list, errorMessage = null) } }
             .onFailure { e -> setState { copy(isLoading = false, errorMessage = if (silent) errorMessage else e.toUserMessage()) } }
+        // Second pass for the balance chips; the list is already on screen while this loads.
+        getOverview().onSuccess { list -> setState { copy(balances = list.associate { it.group.id to it.myBalanceCents }) } }
     }
 
     private fun create() {

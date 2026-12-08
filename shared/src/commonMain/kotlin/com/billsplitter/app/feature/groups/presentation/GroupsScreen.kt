@@ -1,10 +1,19 @@
 /**
- * GroupsScreen
+ * GroupsScreen — "الجروبات" tab + "جروب جديد" (canvas "Split — New Identity" › Groups / New group).
+ *
+ * - Header: "الجروبات" + "الناس اللي بتقسم معاهم", white "انضم بكود" pill at the end (signed in only).
+ * - Group cards: 52dp tinted icon tile (mint / peach / grey / blue by position), name, "N أعضاء", and my balance
+ *   chip (+ mint, − peach, "متسوّي" grey). Tap → GroupDetail.
+ * - Dashed "جروب جديد" card (lime plus tile + copy) → [NewGroupContent] full screen.
+ * - Signed out → sign-in empty state; load error → retry state.
+ * The canvas "free plan has one group" forest note belongs to the Pro branch.
  *
  * Created by Andrew Abo Alhana — AA
  */
 package com.billsplitter.app.feature.groups.presentation
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
@@ -71,10 +80,24 @@ fun GroupsScreen(
 
 @Composable
 private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, onIntent: (GroupsIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, title = tr("الجروبات", "Groups"), subtitle = tr("الناس اللي بتقسم معاهم", "People you split with"), tab = com.billsplitter.app.core.ui.AppTab.Groups) {
-        if (uiState.signedIn) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            com.billsplitter.app.core.ui.PillButton(tr("انضم بكود", "Join with a code"), { onIntent(GroupsIntent.JoinClicked) }, Modifier.height(44.dp), style = com.billsplitter.app.core.ui.PillStyle.Ghost, icon = com.billsplitter.app.core.ui.AppIcon.Users)
+    if (uiState.showCreate) { NewGroupContent(uiState, snackbar, onIntent); return }
+    StepScaffold(snackbar = snackbar, tab = com.billsplitter.app.core.ui.AppTab.Groups) {
+        // Header: title + subtitle at the start, white "انضم بكود" pill at the end (canvas).
+        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("الجروبات", "Groups"), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                Text(tr("الناس اللي بتقسم معاهم", "People you split with"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
+            }
+            if (uiState.signedIn) Row(
+                Modifier.height(44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)).background(AppColors.Card)
+                    .clickable { onIntent(GroupsIntent.JoinClicked) }.padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                com.billsplitter.app.core.ui.AppIconView(com.billsplitter.app.core.ui.AppIcon.Users, size = 16.dp)
+                Text(tr("انضم بكود", "Join with code"), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp))
+            }
         }
+
         when {
             !uiState.signedIn -> EmptyState(
                 "🔐", tr("سجّل دخول الأول", "Sign in first"), tr("الجروبات بتحفظ المصاريف وبتخلّي كل واحد من أصحابك يشوف حسابه.", "Groups keep your expenses and let each friend see their balance."),
@@ -85,10 +108,9 @@ private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, o
                 "📡", tr("مش قادر أحمّل الجروبات", "Can't load the groups"), uiState.errorMessage, action = tr("↩ جرّب تاني", "↩ Try again") to { onIntent(GroupsIntent.RetryClicked) },
             )
             else -> {
-                if (uiState.showCreate) CreateCard(uiState, onIntent)
                 if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
-                uiState.groups.forEachIndexed { i, g -> GroupRow(g, i) { onIntent(GroupsIntent.GroupClicked(g.id)) } }
-                if (!uiState.showCreate) {
+                uiState.groups.forEachIndexed { i, g -> GroupRow(g, i, uiState.balances[g.id]) { onIntent(GroupsIntent.GroupClicked(g.id)) } }
+                run {
                     // Canvas: dashed "new group" card.
                     val dash = AppColors.Border2
                     Column(
@@ -108,24 +130,32 @@ private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, o
     }
 }
 
+/**
+ * Canvas "New group": top back circle + "جروب جديد", "اسم الجروب" label + field, invite-code hint,
+ * lime "اعمل الجروب" at the bottom. (The canvas icon picker isn't stored by the backend yet, so the tile icon
+ * is still chosen by position.)
+ */
 @Composable
-private fun CreateCard(uiState: GroupsUiState, onIntent: (GroupsIntent) -> Unit) {
-    AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(tr("اسم الجروب", "Group name"), style = MaterialTheme.typography.titleMedium)
+private fun NewGroupContent(uiState: GroupsUiState, snackbar: SnackbarHostState, onIntent: (GroupsIntent) -> Unit) {
+    StepScaffold(
+        snackbar = snackbar,
+        title = tr("جروب جديد", "New group"),
+        topBack = { onIntent(GroupsIntent.CreateCancelled) },
+        bottomLabel = if (uiState.isCreating) "..." else tr("اعمل الجروب", "Create group"),
+        bottomEnabled = !uiState.isCreating && uiState.newName.isNotBlank(),
+        onBottomClick = { onIntent(GroupsIntent.CreateConfirmed) },
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(tr("اسم الجروب", "Group name"), style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp))
             AppField(uiState.newName, { onIntent(GroupsIntent.NameChanged(it)) }, tr("مثلاً: رحلة الساحل", "e.g. Beach trip"), Modifier.fillMaxWidth())
-            Text(tr("معاك كود دعوة؟ اضغط «ادخل بكود» بدل إنشاء جروب.", "Got an invite code? Tap «Join with a code» instead of creating a group."), style = MaterialTheme.typography.bodySmall)
-            if (uiState.createError != null) InlineError(uiState.createError)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GhostButton(tr("إلغاء", "Cancel"), { onIntent(GroupsIntent.CreateCancelled) }, Modifier.weight(1f))
-                GoldButton(if (uiState.isCreating) "..." else tr("إنشاء", "Create"), { onIntent(GroupsIntent.CreateConfirmed) }, Modifier.weight(1f), enabled = !uiState.isCreating)
-            }
         }
+        Text(tr("معاك كود دعوة؟ دوس «انضم بكود» بدل ما تعمل جروب.", "Got an invite code? Tap «Join with code» instead of creating a group."), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+        if (uiState.createError != null) InlineError(uiState.createError)
     }
 }
 
 @Composable
-private fun GroupRow(group: GroupSummary, index: Int, onClick: () -> Unit) {
+private fun GroupRow(group: GroupSummary, index: Int, balanceCents: Long?, onClick: () -> Unit) {
     val tiles = listOf(
         com.billsplitter.app.core.ui.AppIcon.Users to (AppColors.Mint to AppColors.OnMint),
         com.billsplitter.app.core.ui.AppIcon.Home to (AppColors.Peach to AppColors.OnPeach),
@@ -140,7 +170,13 @@ private fun GroupRow(group: GroupSummary, index: Int, onClick: () -> Unit) {
                 Text(group.name, style = MaterialTheme.typography.titleMedium, maxLines = 1)
                 Text(tr("${group.memberCount} أعضاء", "${group.memberCount} members"), style = MaterialTheme.typography.bodySmall)
             }
-            com.billsplitter.app.core.ui.AppIconView(com.billsplitter.app.core.ui.AppIcon.ChevronLeft, size = 18.dp, tint = AppColors.Text2)
+            // Balance chip: mint "+ x" owed to me, peach "− x" I owe, grey "متسوّي" settled; nothing while loading.
+            when {
+                balanceCents == null -> Unit
+                balanceCents > 0 -> com.billsplitter.app.core.ui.StatusChip("+ ${(balanceCents / 100)}", com.billsplitter.app.core.ui.ChipKind.Owed)
+                balanceCents < 0 -> com.billsplitter.app.core.ui.StatusChip("− ${(-balanceCents / 100)}", com.billsplitter.app.core.ui.ChipKind.Owe)
+                else -> com.billsplitter.app.core.ui.StatusChip(tr("متسوّي", "Settled"), com.billsplitter.app.core.ui.ChipKind.Neutral)
+            }
         }
     }
 }

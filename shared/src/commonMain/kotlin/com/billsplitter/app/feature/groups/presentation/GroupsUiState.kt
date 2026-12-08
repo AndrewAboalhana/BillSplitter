@@ -13,6 +13,8 @@ data class GroupsUiState(
     override val errorMessage: String? = null,
     val signedIn: Boolean = false,
     val groups: List<GroupSummary> = emptyList(),
+    /** My balance per group id in cents (+ owed to me, − I owe, null = unknown) for the row chips. */
+    val balances: Map<String, Long?> = emptyMap(),
     val loaded: Boolean = false,
     val showCreate: Boolean = false,
     val newName: String = "",
