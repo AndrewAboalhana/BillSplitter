@@ -4,7 +4,7 @@
  * - Top bar: back circle + "مين معاك؟" (no bottom back button).
  * - Input row: "اسم الشخص" field (54dp, 16dp radius) + forest square add button with a lime plus.
  * - People card: one white card, a row per person — 42dp initial avatar cycling lime / mint / peach / blue tints,
- *   bold name, muted ✕ to remove; hairline dividers. Empty → [EmptyState] hint.
+ *   bold name, "ده أنا" chip (lime on the person who is you → History "فيها أنا"), muted ✕ to remove; hairline dividers. Empty → [EmptyState] hint.
  * - Bottom: lime "التالي · N أشخاص".
  * The canvas "أسماء محفوظة" (saved names) chips are a Pro feature and live on the Pro branch only.
  *
@@ -100,10 +100,18 @@ private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, o
                         title = p.name, caption = null,
                         leading = { InitialAvatar(p.name, i) },
                         trailingContent = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            // "ده أنا": lime when this is you, outlined grey otherwise; one per bill.
+                            com.billsplitter.app.core.ui.StatusChip(
+                                tr("ده أنا", "That's me"),
+                                if (p.isMe) com.billsplitter.app.core.ui.ChipKind.Lime else com.billsplitter.app.core.ui.ChipKind.Neutral,
+                                Modifier.clickable { onIntent(PeopleIntent.MeClicked(p.id)) },
+                            )
                             com.billsplitter.app.core.ui.AppIconView(
                                 AppIcon.Close, size = 20.dp, tint = AppColors.Text2,
                                 modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { onIntent(PeopleIntent.RemoveClicked(p.id)) },
                             )
+                            }
                         },
                     )
                 }

@@ -21,7 +21,6 @@ class SummaryViewModel(
     private val calculateShares: CalculateSharesUseCase,
     private val resetBill: ResetBillUseCase,
     private val saveToHistory: SaveBillToHistoryUseCase,
-    private val observeUser: com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase,
 ) : BaseViewModel<SummaryIntent, SummaryUiState, SummaryUiEffect>(SummaryUiState()) {
 
     private var latestBill = Bill()
@@ -50,7 +49,7 @@ class SummaryViewModel(
                 copy(expandedIds = if (intent.personId in expandedIds) expandedIds - intent.personId else expandedIds + intent.personId)
             }
             SummaryIntent.NewBillClicked -> {
-                saveToHistory(latestBill, observeUser().value?.displayName)
+                saveToHistory(latestBill)
                 resetBill()
                 setState { copy(expandedIds = emptySet()) }
                 sendEffect(SummaryUiEffect.Navigation.ToNewBill)

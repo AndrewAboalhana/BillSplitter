@@ -175,6 +175,7 @@ val billModule = module {
     factory { com.billsplitter.app.feature.bill.domain.usecase.UpdateAdjustmentUseCase(get()) }
     factory { AddPersonUseCase(get()) }
     factory { RemovePersonUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.MarkMeUseCase(get()) }
     factory { ToggleAssignmentUseCase(get()) }
     factory { AssignAllToEveryoneUseCase(get()) }
     factory { CalculateSharesUseCase() }

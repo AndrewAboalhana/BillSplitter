@@ -27,8 +27,7 @@ class SaveBillToHistoryUseCase(
     private val calculateShares: CalculateSharesUseCase,
 ) {
     @OptIn(ExperimentalTime::class)
-    /** [myName] = signed-in display name; a person with the same name marks the bill as "فيها أنا". */
-    operator fun invoke(bill: Bill, myName: String? = null) {
+    operator fun invoke(bill: Bill) {
         val shares = calculateShares(bill)
         if (bill.items.isEmpty() || shares.isEmpty()) return
         val now = Clock.System.now().toEpochMilliseconds()
@@ -41,7 +40,7 @@ class SaveBillToHistoryUseCase(
                 itemCount = bill.items.size,
                 people = shares.map { HistoryPerson(it.person.name, it.total) },
                 merchant = bill.merchant,
-                includesMe = myName != null && bill.people.any { it.name.trim().equals(myName.trim(), ignoreCase = true) },
+                includesMe = bill.people.any { it.isMe },
             ),
         )
     }

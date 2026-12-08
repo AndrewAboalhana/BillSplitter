@@ -17,6 +17,7 @@ class PeopleViewModel(
     private val observeBill: ObserveBillUseCase,
     private val addPerson: AddPersonUseCase,
     private val removePerson: RemovePersonUseCase,
+    private val markMe: com.billsplitter.app.feature.bill.domain.usecase.MarkMeUseCase,
 ) : BaseViewModel<PeopleIntent, PeopleUiState, PeopleUiEffect>(PeopleUiState()) {
 
     init {
@@ -28,6 +29,7 @@ class PeopleViewModel(
             is PeopleIntent.NameChanged -> setState { copy(nameInput = intent.text) }
             PeopleIntent.AddClicked -> add()
             is PeopleIntent.RemoveClicked -> removePerson(intent.id)
+            is PeopleIntent.MeClicked -> markMe(intent.id)
             PeopleIntent.NextClicked ->
                 if (uiState.value.people.isEmpty()) sendEffect(PeopleUiEffect.Ui.ShowMessage(tr("أضف شخص واحد على الأقل", "Add at least one person")))
                 else sendEffect(PeopleUiEffect.Navigation.ToAssign)

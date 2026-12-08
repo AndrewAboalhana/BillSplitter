@@ -2,8 +2,8 @@
  * HistoryScreen — "السجل" tab (canvas "Split — New Identity" › History).
  *
  * - Title "السجل" + "الفواتير اللي قسمتها".
- * - Filter chips: "الكل" / "الشهر ده" / "فيها أنا" (lime when selected). "فيها أنا" = bills saved while signed in
- *   where one person has your account name.
+ * - Filter chips: "الكل" / "الشهر ده" / "فيها أنا" (lime when selected). "فيها أنا" = bills where you tapped
+ *   "ده أنا" on a person in the People step.
  * - One white card of bills: tinted receipt tile (mint / peach / blue / grey), shop name from the scan (or "فاتورة الساعة hh:mm"),
  *   "N أشخاص · N أصناف · النهارده/امبارح/date", total. Tap → per-person breakdown.
  * - Forest month card: "قسمت N فواتير الشهر ده بإجمالي X ج.م".
@@ -94,7 +94,7 @@ private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState,
             }
             // 2. Bills card.
             if (shown.isEmpty()) {
-                Text(if (uiState.filter == HistoryFilter.Mine) tr("مفيش فواتير باسمك — اكتب اسم حسابك في الأشخاص", "No bills with your name — add your account name in People") else tr("مفيش فواتير الشهر ده", "No bills this month"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
+                Text(if (uiState.filter == HistoryFilter.Mine) tr("مفيش فواتير فيها انت — دوس «ده أنا» جنب اسمك في الأشخاص", "No bills with you — tap «That's me» next to your name in People") else tr("مفيش فواتير الشهر ده", "No bills this month"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
             } else com.billsplitter.app.core.ui.SplitCard(gap = 0.dp) {
                 shown.forEachIndexed { i, e ->
                     if (i > 0) com.billsplitter.app.core.ui.RowDivider()

@@ -11,6 +11,8 @@ data class Person(
     val name: String,
     val emoji: String,
     val colorIndex: Int,
+    /** "ده أنا" — the user marked this person as themselves (at most one per bill). */
+    val isMe: Boolean = false,
 )
 
 data class BillItem(
