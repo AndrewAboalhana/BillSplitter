@@ -7,8 +7,9 @@ export interface VisionResult { text: string; provider: string }
 export interface Attempt { provider: string; run: (f: Fetch, signal: AbortSignal) => Promise<string> }
 
 // The app waits ~60 s for the function, so the whole chain must finish well before that.
-const ATTEMPT_TIMEOUT_MS = 18_000;
-const TOTAL_BUDGET_MS = 48_000;
+// Long receipts on gemini-3.x regularly need 20-30 s; 18 s cut them off (regression of 0c3fc82). Edge wall clock is 150 s.
+const ATTEMPT_TIMEOUT_MS = 40_000;
+const TOTAL_BUDGET_MS = 110_000;
 
 /**
  * Pulls the receipt JSON out of a model answer (code fences, chatter before/after) and returns it re-serialised,
@@ -32,11 +33,14 @@ export function looksLikeReceipt(text: string): boolean {
   return extractReceiptJson(text) !== null;
 }
 
-/** Gemini 3.x uses thinkingLevel, 2.5 uses thinkingBudget; both mean "don't spend time thinking about OCR". */
+/**
+ * JSON-only output. Thinking is NOT disabled any more: turning it off (0c3fc82) made reading worse — receipts that
+ * used to pass failed and VAT/service were misread. 3.x keeps its default thinking; 2.5 gets a small budget.
+ * maxOutputTokens is large because 2.5 counts thinking tokens against it (4096 truncated long receipts → invalid JSON).
+ */
 export function geminiGenerationConfig(model: string): Record<string, unknown> & { thinkingConfig?: { thinkingLevel?: string; thinkingBudget?: number } } {
-  const base: Record<string, unknown> = { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 4096 };
-  if (/gemini-3/.test(model)) return { ...base, thinkingConfig: { thinkingLevel: "low" } };
-  if (/gemini-2\.5-flash/.test(model)) return { ...base, thinkingConfig: { thinkingBudget: 0 } };
+  const base: Record<string, unknown> = { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 16384 };
+  if (/gemini-2\.5-flash/.test(model)) return { ...base, thinkingConfig: { thinkingBudget: 1024 } };
   return base;
 }
 
