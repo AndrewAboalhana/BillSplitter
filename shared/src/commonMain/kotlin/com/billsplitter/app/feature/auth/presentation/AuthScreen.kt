@@ -143,7 +143,12 @@ private fun SocialButtons(busy: Boolean, onIntent: (AuthIntent) -> Unit) {
         scope.launch {
             social.signIn(p)
                 .onSuccess { onIntent(AuthIntent.SocialTokenReceived(p, it)) }
-                .onFailure { e -> if (e !is com.billsplitter.app.core.auth.SocialCancelled) onIntent(AuthIntent.SocialFailed(tr("معرفناش ندخّلك، جرّب تاني", "Couldn't sign you in, try again"))) }
+                .onFailure { e ->
+                    // The reason is shown (short) so setup problems (missing Android OAuth client / SHA-1) are visible.
+                    if (e !is com.billsplitter.app.core.auth.SocialCancelled) onIntent(AuthIntent.SocialFailed(
+                        tr("معرفناش ندخّلك، جرّب تاني", "Couldn't sign you in, try again") + (e.message?.take(120)?.let { "\n($it)" } ?: ""),
+                    ))
+                }
         }
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

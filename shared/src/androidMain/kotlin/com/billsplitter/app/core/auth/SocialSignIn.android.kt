@@ -43,6 +43,8 @@ private class AndroidSocialSignIn(private val context: Context, private val webC
             CredentialManager.create(context).getCredential(context, request)
         } catch (e: GetCredentialCancellationException) {
             throw SocialCancelled()
+        } catch (e: androidx.credentials.exceptions.GetCredentialException) {
+            throw IllegalStateException("${e.type}: ${e.errorMessage}")
         }
         val cred = result.credential
         check(cred is CustomCredential && cred.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) { "unexpected_credential" }
