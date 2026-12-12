@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.di
 
+import com.billsplitter.app.feature.update.presentation.UpdateViewModel
 import com.billsplitter.app.core.app.AppInfo
 import com.billsplitter.app.core.navigation.AppNavigator
 import com.billsplitter.app.core.network.createHttpClient
@@ -231,7 +232,7 @@ val presentationModule = module {
 val updateModule = module {
     single<com.billsplitter.app.feature.update.domain.repository.UpdateRepository> { com.billsplitter.app.feature.update.data.UpdateRepositoryImpl(get()) }
     factory { com.billsplitter.app.feature.update.domain.usecase.CheckForUpdateUseCase(get(), get()) }
-    viewModelOf(::com.billsplitter.app.feature.update.presentation.UpdateViewModel)
+    viewModelOf(::UpdateViewModel)
 }
 
 val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, updateModule)
