@@ -74,6 +74,30 @@ fun AppRoot() {
         }
         if (showSplash) { SplashScreen(); return@AppTheme }
 
+        // Force / soft update (checked during the splash; failures never block).
+        val updateVm: com.billsplitter.app.feature.update.presentation.UpdateViewModel = org.koin.compose.viewmodel.koinViewModel()
+        val update by updateVm.uiState.collectAsStateWithLifecycle()
+        val uri = androidx.compose.ui.platform.LocalUriHandler.current
+        com.billsplitter.app.core.base.CollectEffects(updateVm.effect) { e ->
+            when (e) { is com.billsplitter.app.feature.update.presentation.UpdateUiEffect.Ui.OpenUrl -> runCatching { uri.openUri(e.url) } }
+        }
+        when (val r = update.requirement) {
+            is com.billsplitter.app.feature.update.domain.model.UpdateRequirement.Required -> {
+                com.billsplitter.app.feature.update.presentation.ForceUpdateScreen(r.message, koinInject<com.billsplitter.app.core.app.AppInfo>().versionName) {
+                    updateVm.onIntent(com.billsplitter.app.feature.update.presentation.UpdateIntent.UpdateClicked)
+                }
+                return@AppTheme
+            }
+            is com.billsplitter.app.feature.update.domain.model.UpdateRequirement.Optional -> if (!update.optionalDismissed) {
+                com.billsplitter.app.feature.update.presentation.UpdateAvailableDialog(
+                    r.message,
+                    onUpdate = { updateVm.onIntent(com.billsplitter.app.feature.update.presentation.UpdateIntent.UpdateClicked) },
+                    onLater = { updateVm.onIntent(com.billsplitter.app.feature.update.presentation.UpdateIntent.LaterClicked) },
+                )
+            }
+            com.billsplitter.app.feature.update.domain.model.UpdateRequirement.None -> Unit
+        }
+
         val navigator = koinInject<AppNavigator>()
         val stack by navigator.stack.collectAsStateWithLifecycle()
         PlatformBackHandler(enabled = stack.size > 1) { navigator.back() }

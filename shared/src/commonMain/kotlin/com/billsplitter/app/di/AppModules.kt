@@ -261,10 +261,18 @@ val receiptModule = module {
     viewModelOf(::ReceiptStudioViewModel)
 }
 
-val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, proModule, receiptModule)
+val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, proModule, receiptModule, updateModule)
+
+/** Force / soft update (public app_config). */
+val updateModule = module {
+    single<com.billsplitter.app.feature.update.domain.repository.UpdateRepository> { com.billsplitter.app.feature.update.data.UpdateRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.update.domain.usecase.CheckForUpdateUseCase(get(), get()) }
+    viewModelOf(::com.billsplitter.app.feature.update.presentation.UpdateViewModel)
+}
+
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
-fun KoinApplication.installAppModules(backend: BackendConfig) {
-    modules(module { single { backend } })
+fun KoinApplication.installAppModules(backend: BackendConfig, appInfo: com.billsplitter.app.core.app.AppInfo = com.billsplitter.app.core.app.AppInfo()) {
+    modules(module { single { backend }; single { appInfo } })
     modules(appModules)
 }

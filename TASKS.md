@@ -257,3 +257,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - 🔲 iOS compile for the Pro branch — checked at the end, after Android (owner's call).
 - 👤 Billing console setup (Play product, service account, Supabase secrets, RTDN) — all at once before internal testing (`docs/PRO-SETUP.md`).
 - ✅ Scan review: tap an item to edit its name/price inline (AI misreads).
+- ✅ Force update: `app_config` table (migration 20261212130000, public read) — min_version blocks with ForceUpdateScreen, latest_version shows a dismissible dialog. Android versionCode / iOS CFBundleVersion. 👤 run `supabase db push --remote`; to force an update raise `min_version` for the platform row.
