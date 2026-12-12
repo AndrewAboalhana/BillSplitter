@@ -68,6 +68,7 @@ class ScanViewModel(
         when (intent) {
             ScanIntent.CameraClicked, ScanIntent.GalleryClicked -> requestPicker(intent)
             is ScanIntent.ImagePicked -> scan(intent.bytes)
+            ScanIntent.ProClicked -> sendEffect(ScanUiEffect.Navigation.ToPro)
             ScanIntent.EnterManuallyClicked -> { setState { copy(errorMessage = null, limitReached = false) }; enableManualEntry() }
             ScanIntent.RetryClicked -> setState { copy(errorMessage = null, limitReached = false) }
             is ScanIntent.AddItem -> add(intent.name, intent.priceText)

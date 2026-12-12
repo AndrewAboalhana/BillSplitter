@@ -37,8 +37,14 @@ _Last updated: 2026-12-12. Contact: **Kotlinaizer@gmail.com**_
 ## Single bills and history
 - A single bill (items, names, totals, the shop name and whether you marked yourself with “That's me”) is kept on your device. Saved bills in History stay on your device and are deleted when you clear history or uninstall the app.
 
+## Split Pro (subscription)
+- Pro is an optional monthly subscription bought through Google Play (Apple App Store on iPhone, when available). We never see your card or payment details; the store handles payment.
+- To activate Pro, the app sends the store's purchase token to our server, which verifies it with Google and stores your Pro status (active, expiry, store order id) on your account. Google tells our server about renewals and cancellations.
+- Pro-only data saved on your account: saved friend names, custom receipt themes and saved receipts ("memories", up to 200, including a signature you draw, your InstaPay address if you add the QR, and stickers). They are deleted with your account; if Pro ends they are kept but hidden until you renew, and you can delete them anytime.
+- Receipt images you share, and any photo you pick as a receipt background, stay on your device and go only to the app you choose; we don't upload them.
+
 ## Service providers
-- Supabase (database, authentication, server functions; data stored in their cloud), Google Gemini (receipt reading), Google Firebase Cloud Messaging (push notifications), Google Sign-In (optional sign-in). Each processes data only to provide its service.
+- Supabase (database, authentication, server functions; data stored in their cloud), Google Gemini (receipt reading), Google Firebase Cloud Messaging (push notifications), Google Sign-In (optional sign-in), Google Play Billing (subscriptions). Each processes data only to provide its service.
 
 ## Your choices
 - Delete your account in the app (Account → Delete account): your account, profile and push tokens are deleted; group history stays as described above.
@@ -80,8 +86,14 @@ _Last updated: 2026-12-12. Contact: **Kotlinaizer@gmail.com**_
 ## الفواتير والسجل
 - الفاتورة الواحدة والسجل (الأصناف والأسماء والإجماليات واسم المحل وعلامة «ده أنا») محفوظين على موبايلك بس، وبيتمسحوا لما تمسح السجل أو التطبيق.
 
+## Split Pro (الاشتراك)
+- Pro اشتراك شهري اختياري بيتم من Google Play (ومن App Store على الآيفون لما يتوفر). إحنا مش بنشوف بيانات الكارت أو الدفع؛ المتجر هو اللي بيتعامل معاها.
+- علشان Pro يتفعّل، التطبيق بيبعت رمز الشراء للسيرفر بتاعنا، واللي بيتأكد منه مع Google ويحفظ حالة اشتراكك (شغال، تاريخ الانتهاء، رقم الطلب) على حسابك. Google بتبلّغ السيرفر بالتجديد والإلغاء.
+- بيانات Pro المحفوظة على حسابك: أسماء صحابك المحفوظة، ثيمات الفاتورة بتاعتك، والفواتير المحفوظة («ذكرياتي»، لحد 200، ومعاها توقيعك وعنوان إنستاباي لو حطّيت الـ QR والستيكرز). بتتمسح مع حسابك؛ ولو Pro خلص بتفضل محفوظة ومخفية لحد ما تجدد، وتقدر تمسحها في أي وقت.
+- صور الفواتير اللي بتشاركها، وأي صورة بتختارها خلفية للفاتورة، بتفضل على موبايلك وبتروح للتطبيق اللي تختاره؛ مش بنرفعها.
+
 ## مقدّمو الخدمة
-- Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini (قراءة الفواتير)، Firebase Cloud Messaging (الإشعارات)، Google Sign-In (دخول اختياري).
+- Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini (قراءة الفواتير)، Firebase Cloud Messaging (الإشعارات)، Google Sign-In (دخول اختياري)، Google Play Billing (الاشتراكات).
 
 ## اختياراتك
 - امسح حسابك من التطبيق (حسابي ← امسح الحساب): الحساب والبروفايل وتوكنات الإشعارات بيتمسحوا، وتاريخ الجروبات بيفضل زي ما اتشرح فوق.

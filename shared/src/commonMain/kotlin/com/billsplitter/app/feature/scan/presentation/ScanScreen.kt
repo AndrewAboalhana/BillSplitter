@@ -11,7 +11,7 @@
  *    - read error → white card (peach receipt tile, "مقدرناش نقرا الفاتورة", the reason, "جرّب تاني" / "أدخّل يدوي")
  *      + "نصايح لصورة أحسن" tips card;
  *    - daily limit ([ScanUiState.limitReached]) → forest card "خلّصت مسحات النهارده" with the "n / n" peach chip,
- *      reset note (midnight Cairo) and a lime "أدخّل يدوي" pill. (The canvas Pro link is Pro-branch only.)
+ *      reset note (midnight Cairo) and a lime "أدخّل يدوي" pill. Lime "اعرف عن Pro" link → Pro.
  * 4. Review ("راجع الأصناف"): mint strip "استخرجنا N أصناف + اكتشفنا الخدمة والضريبة"; white items card (name, price,
  *    muted trash) ending with a "+ صنف جديد" link that reveals name/price fields; "ظبط الفاتورة" card
  *    ([AdjustmentsSection]); a "الإجمالي" line; lime "التالي" at the bottom.
@@ -123,6 +123,7 @@ fun ScanScreen(
     onNavigateToPeople: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToAuth: () -> Unit,
+    onNavigateToPro: () -> Unit,
     viewModel: ScanViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -141,6 +142,7 @@ fun ScanScreen(
             ScanUiEffect.Navigation.ToPeople -> onNavigateToPeople()
             ScanUiEffect.Navigation.ToSettings -> onNavigateToSettings()
             ScanUiEffect.Navigation.ToAuth -> onNavigateToAuth()
+            ScanUiEffect.Navigation.ToPro -> onNavigateToPro()
             is ScanUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             ScanUiEffect.Ui.LaunchCamera -> cameraLauncher.launch()
             ScanUiEffect.Ui.LaunchGallery -> galleryLauncher.launch()
@@ -212,7 +214,7 @@ private fun FailedSection(error: String, onIntent: (ScanIntent) -> Unit) {
     }
 }
 
-/** Canvas "Scan failed + daily limit" forest card (Pro link removed on this branch). */
+/** Canvas "Scan failed + daily limit" forest card, with the lime "اعرف عن Pro" link (Pro = 30 scans a day). */
 @Composable
 private fun LimitSection(limit: Int, onIntent: (ScanIntent) -> Unit) {
     Column(
@@ -228,6 +230,7 @@ private fun LimitSection(limit: Int, onIntent: (ScanIntent) -> Unit) {
             style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f), lineHeight = 21.sp),
         )
         PillButton(tr("أدخّل يدوي", "Enter manually"), { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.fillMaxWidth())
+        com.billsplitter.app.core.ui.TextLink(tr("عايز مسحات أكتر؟ اعرف عن Pro", "Want more scans? Learn about Pro"), { onIntent(ScanIntent.ProClicked) }, color = AppColors.Action)
     }
 }
 

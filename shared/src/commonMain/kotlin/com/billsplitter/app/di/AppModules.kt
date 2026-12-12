@@ -7,6 +7,9 @@ package com.billsplitter.app.di
 
 import com.billsplitter.app.feature.update.presentation.UpdateViewModel
 import com.billsplitter.app.core.app.AppInfo
+import com.billsplitter.app.feature.pro.presentation.ProViewModel
+import com.billsplitter.app.feature.receipt.presentation.MemoriesViewModel
+import com.billsplitter.app.feature.receipt.presentation.ReceiptStudioViewModel
 import com.billsplitter.app.core.navigation.AppNavigator
 import com.billsplitter.app.core.network.createHttpClient
 import com.billsplitter.app.feature.assign.presentation.AssignViewModel
@@ -121,8 +124,8 @@ val authModule = module {
     factory { SignInUseCase(get()) }
     factory { com.billsplitter.app.feature.auth.domain.usecase.SignInWithProviderUseCase(get()) }
     factory { SignUpUseCase(get()) }
-    factory { SignOutUseCase(get()) }
-    factory { DeleteAccountUseCase(get()) }
+    factory { SignOutUseCase(get(), get()) }
+    factory { DeleteAccountUseCase(get(), get()) }
     viewModelOf(::AuthViewModel)
 }
 
@@ -228,14 +231,47 @@ val presentationModule = module {
     viewModelOf(::SummaryViewModel)
 }
 
+/** Pro (subscription, saved names). Billing itself = PlatformBilling in platformModule. */
+val proModule = module {
+    single<com.billsplitter.app.feature.pro.domain.repository.ProRepository> { com.billsplitter.app.feature.pro.data.ProRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.RefreshProUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.LoadProProductUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.ManageSubscriptionUrlUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.PurchaseProUseCase(get(), get(), get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.RestorePurchasesUseCase(get(), get()) }
+    single<com.billsplitter.app.feature.pro.domain.repository.SavedPeopleRepository> { com.billsplitter.app.feature.pro.data.SavedPeopleRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.ListSavedPeopleUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.SaveSavedPersonUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.DeleteSavedPersonUseCase(get()) }
+    viewModelOf(::ProViewModel)
+}
+
+/** Receipt Studio + Memories (themed share images; Pro styles). */
+val receiptModule = module {
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.BuildReceiptTextUseCase() }
+    single { com.billsplitter.app.feature.receipt.domain.ReceiptSource() }
+    single<com.billsplitter.app.feature.receipt.domain.repository.CustomThemesRepository> { com.billsplitter.app.feature.receipt.data.CustomThemesRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.ListCustomThemesUseCase(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.SaveCustomThemeUseCase(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.DeleteCustomThemeUseCase(get()) }
+    single<com.billsplitter.app.feature.receipt.domain.repository.MemoriesRepository> { com.billsplitter.app.feature.receipt.data.MemoriesRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.ListMemoriesUseCase(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.SaveMemoryUseCase(get()) }
+    factory { com.billsplitter.app.feature.receipt.domain.usecase.DeleteMemoryUseCase(get()) }
+    viewModelOf(::MemoriesViewModel)
+    viewModelOf(::ReceiptStudioViewModel)
+}
+
 /** Force / soft update (public app_config). */
 val updateModule = module {
     single<com.billsplitter.app.feature.update.domain.repository.UpdateRepository> { com.billsplitter.app.feature.update.data.UpdateRepositoryImpl(get()) }
+
     factory { com.billsplitter.app.feature.update.domain.usecase.CheckForUpdateUseCase(get(), get()) }
     viewModelOf(::UpdateViewModel)
 }
 
-val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, updateModule)
+val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, proModule, receiptModule, updateModule)
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
 fun KoinApplication.installAppModules(backend: BackendConfig, appInfo: AppInfo = AppInfo()) {

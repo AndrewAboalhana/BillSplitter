@@ -69,6 +69,8 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAuth: () -> Unit,
+    onNavigateToPro: () -> Unit,
+    onNavigateToMemories: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -80,6 +82,8 @@ fun SettingsScreen(
         when (effect) {
             SettingsUiEffect.Navigation.NavigateBack -> onNavigateBack()
             SettingsUiEffect.Navigation.ToAuth -> onNavigateToAuth()
+            SettingsUiEffect.Navigation.ToPro -> onNavigateToPro()
+            SettingsUiEffect.Navigation.ToMemories -> onNavigateToMemories()
             is SettingsUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is SettingsUiEffect.Ui.OpenUrl -> runCatching { uriHandler.openUri(effect.url) }
         }
@@ -148,6 +152,7 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
             )
             else -> SignedInHeader(uiState.user, uiState.quota)
         }
+        if (uiState.user != null && !uiState.isLoading) ProCard(uiState.isPro, onIntent)
         LanguageCard(uiState, onIntent)
         ThemeCard(uiState, onIntent)
         var editInstapay by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -230,5 +235,34 @@ private fun SettingsPreview() {
             SettingsUiState(user = AuthUser("1", "andrew@example.com", "Andrew"), quota = ScanQuota(3, 5), aiConsentGiven = true),
             remember { SnackbarHostState() },
         ) {}
+    }
+}
+
+/**
+ * Pro card (canvas ProStatus): forest card, lime crown tile + "Pro" chip.
+ * Free → what Pro adds + lime "جرّب Pro". Pro → "مشترك" + "ذكرياتي" row + "إدارة الاشتراك".
+ */
+@Composable
+private fun ProCard(isPro: Boolean, onIntent: (SettingsIntent) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(24.dp)).background(AppColors.Hero).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.billsplitter.app.core.ui.IconTile(com.billsplitter.app.core.ui.AppIcon.Sparkle, AppColors.Action, AppColors.OnAction, size = 44.dp, iconSize = 20.dp)
+            Column(Modifier.weight(1f)) {
+                Text(if (isPro) tr("إنت مشترك في Pro", "You're on Pro") else tr("Split Pro", "Split Pro"), style = MaterialTheme.typography.titleMedium.copy(color = AppColors.OnHero, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+                Text(
+                    if (isPro) tr("جروبات من غير حد · 30 مسح في اليوم · فواتير بستايلك", "Unlimited groups · 30 scans a day · styled receipts")
+                    else tr("جروبات أكتر، مسح أكتر، وأسماء محفوظة", "More groups, more scans and saved names"),
+                    style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.75f)),
+                )
+            }
+            com.billsplitter.app.core.ui.StatusChip("Pro", com.billsplitter.app.core.ui.ChipKind.Lime)
+        }
+        if (isPro) {
+            com.billsplitter.app.core.ui.PillButton(tr("ذكرياتي", "My memories"), { onIntent(SettingsIntent.MemoriesClicked) }, Modifier.fillMaxWidth())
+            com.billsplitter.app.core.ui.TextLink(tr("إدارة الاشتراك", "Manage subscription"), { onIntent(SettingsIntent.ProClicked) }, color = AppColors.Action)
+        } else com.billsplitter.app.core.ui.PillButton(tr("جرّب Pro", "Try Pro"), { onIntent(SettingsIntent.ProClicked) }, Modifier.fillMaxWidth())
     }
 }

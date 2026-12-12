@@ -16,6 +16,7 @@ data class SettingsUiState(
     val user: AuthUser? = null,
     val quota: ScanQuota? = null,
     val aiConsentGiven: Boolean = false,
+    val isPro: Boolean = false,
     val theme: ThemeMode = ThemeMode.System,
     val language: com.billsplitter.app.feature.settings.domain.model.AppLanguage = com.billsplitter.app.feature.settings.domain.model.AppLanguage.Ar,
     val showSignOutConfirm: Boolean = false,

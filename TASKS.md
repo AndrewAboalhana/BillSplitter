@@ -241,5 +241,20 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [x] Back stack: navigate() ignores duplicates, tabs sit on Home (back from a tab → Home, not exit), replace()/back(n) for Join→Group and group item split (one transition). Confirm dialog buttons: side by side, tighter padding + single line (delete-account fits). Scanning: dots removed.
 - [x] Group detail: "صوّر فاتورة" + "مصروف" pinned at the bottom (StepScaffold bottomBar), owner only.
 - [x] Privacy policy (EN + AR, privacy-policy.html + docs/PRIVACY-POLICY.md): Gemini scanning, 3/day limits, Google sign-in, Firebase push + tokens, notifications feed, offers, InstaPay, local history.
+
+## Pro on the Split identity (branch `feat/pro-rebrand`, draft PR #4 — do not merge yet)
+- ✅ Rebrand merged into Pro (rebrand UI wins); Pro wiring re-applied: DI (`proModule`, `receiptModule`), routes Pro / ReceiptStudio / Memories, Play Billing dep, FileProvider, error messages, CI pro migrations + `edge-functions` job.
+- ✅ People: "أسماء محفوظة" chips (Pro), long-press removes; lapsed → blurred + "جدّد Pro".
+- ✅ Settings: forest Pro card (try Pro / memories / manage). Scan limit card: "اعرف عن Pro" link (Pro = 30/day, server-side).
+- ✅ Groups / JoinGroup: one-group limit dialog. GroupDetail: read-only when Pro lapsed (owner controls hidden + renew card), "شارك حساب الجروب كفاتورة".
+- ✅ Summary "شارك الفاتورة" and History (expanded bill) → Receipt Studio.
+- ✅ Screens rebuilt per canvas: Pro paywall + "اشتراكك" status, Memories, Receipt Studio (studio / themes / customize / new theme).
+- ✅ Privacy policy: Split Pro section (EN+AR). IOS-PENDING: StoreKit section.
+- ✅ Yearly + monthly: one Play subscription `split_pro`, base plans `monthly` / `yearly`, "وفّر N٪" from store prices. 👤 create it in Play Console (docs/PRO-SETUP.md).
+- ✅ Studio extras (Pro): صورتك (device-only background), توقيعك (finger pad), QR إنستاباي (saved address), ستيكرز (max 4), فوانيس (lanterns). Memory style cap 2→6 KB (migration 20261212120000). ⚠️ verify the gestures/picker on a device.
+- ✅ CI debug APK now has the public backend values + is uploaded as `split-debug-apk` (the old one said "الخدمة مش متظبطة").
+- 👤 Figma frames for the Pro screens: Figma MCP blocked in this environment → still pending (rule: add frames + node ids).
+- 🔲 iOS compile for the Pro branch — checked at the end, after Android (owner's call).
+- 👤 Billing console setup (Play product, service account, Supabase secrets, RTDN) — all at once before internal testing (`docs/PRO-SETUP.md`).
 - ✅ Scan review: tap an item to edit its name/price inline (AI misreads).
 - ✅ Force update: `app_config` table (migration 20261212130000, public read) — min_version blocks with ForceUpdateScreen, latest_version shows a dismissible dialog. Android versionCode / iOS CFBundleVersion. 👤 run `supabase db push --remote`; to force an update raise `min_version` for the platform row.

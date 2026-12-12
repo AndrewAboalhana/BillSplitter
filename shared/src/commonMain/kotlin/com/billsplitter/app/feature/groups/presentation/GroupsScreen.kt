@@ -62,6 +62,7 @@ fun GroupsScreen(
     onNavigateToGroup: () -> Unit,
     onNavigateToJoin: () -> Unit,
     onNavigateToAuth: () -> Unit,
+    onNavigateToPro: () -> Unit,
     viewModel: GroupsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -73,6 +74,7 @@ fun GroupsScreen(
             GroupsUiEffect.Navigation.ToGroup -> onNavigateToGroup()
             GroupsUiEffect.Navigation.ToJoin -> onNavigateToJoin()
             GroupsUiEffect.Navigation.ToAuth -> onNavigateToAuth()
+            GroupsUiEffect.Navigation.ToPro -> onNavigateToPro()
             GroupsUiEffect.Navigation.NavigateBack -> onNavigateBack()
         }
     }
@@ -82,6 +84,7 @@ fun GroupsScreen(
 
 @Composable
 private fun GroupsContent(uiState: GroupsUiState, snackbar: SnackbarHostState, onIntent: (GroupsIntent) -> Unit) {
+    if (uiState.showLimit) com.billsplitter.app.feature.pro.presentation.ProLimitDialog({ onIntent(GroupsIntent.UpgradeClicked) }, { onIntent(GroupsIntent.LimitDismissed) })
     if (uiState.showCreate) { NewGroupContent(uiState, snackbar, onIntent); return }
     StepScaffold(snackbar = snackbar, tab = com.billsplitter.app.core.ui.AppTab.Groups) {
         // Header: title + subtitle at the start, white "انضم بكود" pill at the end (canvas).

@@ -17,7 +17,17 @@ jobs:
       - name: Unit tests (shared, JVM host)
         run: ./gradlew :shared:testAndroidHostTest
       - name: Debug APK builds
+        # Public client values only (same as release), so the CI APK can actually sign in. Empty on forks → app shows "not configured".
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: ./gradlew :androidApp:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: split-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+          retention-days: 7
   ios-compile:
     # Catches Kotlin/Native + iOS source breakage without signing.
     runs-on: macos-latest
@@ -57,6 +67,16 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_device_cap.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206160000_one_group_limit.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_one_group.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206170000_pro_entitlements.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_pro.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206180000_pro_purchases.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_purchases.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206190000_group_writable_rpc.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_pro_writable.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206200000_pro_scan_limit.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_pro_scan.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206210000_receipt_memories.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_memories.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261206220000_multi_payer.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_multi_payer.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261208120000_offers.sql
@@ -72,6 +92,8 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_group_icon.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261208190000_invite_inviter.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_inviter.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261212120000_memory_style_extras.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_memory_extras.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261212130000_app_config.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_app_config.sql
   ios-unsigned-ipa:
@@ -100,3 +122,11 @@ jobs:
           name: BillSplitter-unsigned-ipa
           path: iosApp/BillSplitter-unsigned.ipa
           if-no-files-found: error
+  edge-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with: { deno-version: v2.x }
+      - run: deno check supabase/functions/verify-purchase/index.ts supabase/functions/play-rtdn/index.ts supabase/functions/scan-receipt/index.ts supabase/functions/send-push/index.ts
+      - run: deno test supabase/functions/_shared/
