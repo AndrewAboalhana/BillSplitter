@@ -102,6 +102,8 @@ import org.koin.compose.viewmodel.koinViewModel
 fun GroupDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAddExpense: () -> Unit,
+    onNavigateToPro: () -> Unit,
+    onNavigateToReceiptStudio: () -> Unit,
     viewModel: GroupDetailViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -116,6 +118,8 @@ fun GroupDetailScreen(
         when (effect) {
             GroupDetailUiEffect.Navigation.NavigateBack -> onNavigateBack()
             GroupDetailUiEffect.Navigation.ToAddExpense -> onNavigateToAddExpense()
+            GroupDetailUiEffect.Navigation.ToPro -> onNavigateToPro()
+            GroupDetailUiEffect.Navigation.ToReceiptStudio -> onNavigateToReceiptStudio()
             is GroupDetailUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is GroupDetailUiEffect.Ui.ShareText -> share.shareText(effect.text)
             is GroupDetailUiEffect.Ui.CopyText -> {
@@ -195,7 +199,9 @@ private fun colorOf(id: String) = id.hashCode().let { if (it < 0) -it else it }
 
 @Composable
 private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHostState, onIntent: (GroupDetailIntent) -> Unit) {
-    val d = uiState.detail
+    // Pro lapsed → group is read-only: every owner/write control disappears (server rejects writes anyway: group_read_only).
+    val d = uiState.detail?.let { if (it.writable) it else it.copy(iAmOwner = false) }
+    val readOnly = uiState.detail?.writable == false
     val me = d?.members?.firstOrNull { it.isMe }
     val settle = d != null && uiState.view == GroupView.Settle && uiState.inviteCode == null
     val myTransfer = uiState.transfers.firstOrNull { it.fromId == me?.id }
@@ -460,6 +466,8 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     if (overdue && uiState.transfers.isNotEmpty()) com.billsplitter.app.core.ui.InfoStrip(tr("عدّى موعد التسوية. افتح سوّي الحساب وادفع اللي عليك.", "The settlement date has passed. Open Settle up and pay what you owe."), com.billsplitter.app.core.ui.StripKind.Warning)
                     if (uiState.actionError != null) com.billsplitter.app.core.ui.InfoStrip(uiState.actionError, com.billsplitter.app.core.ui.StripKind.Error)
                     if (uiState.errorMessage != null) com.billsplitter.app.core.ui.InfoStrip(uiState.errorMessage, com.billsplitter.app.core.ui.StripKind.Error)
+                    if (readOnly) ReadOnlyCard { onIntent(GroupDetailIntent.UpgradeClicked) }
+                    if (d.expenses.isNotEmpty()) com.billsplitter.app.core.ui.TextLink(tr("شارك حساب الجروب كفاتورة", "Share the group as a receipt"), { onIntent(GroupDetailIntent.ShareReceiptClicked) })
 
                     // Member strip: initial avatar, name, balance chip. Tap → members & settings.
                     Row(
@@ -583,5 +591,17 @@ private fun GroupDetailPreview() {
             GroupDetailUiState(detail = detail, transfers = listOf(Transfer("b", "a", 3333), Transfer("c", "a", 3333))),
             remember { SnackbarHostState() },
         ) {}
+    }
+}
+
+/** Canvas "Pro Status — lapsed" strip for a group: lock note + lime "جدّد Pro". Data stays; only writes are blocked. */
+@Composable
+private fun ReadOnlyCard(onUpgrade: () -> Unit) {
+    com.billsplitter.app.core.ui.SplitCard {
+        com.billsplitter.app.core.ui.InfoStrip(
+            tr("الجروب ده للقراءة بس. اشتراك Pro خلص، فمش هتقدر تضيف أو تعدّل أو تسوّي. كل بياناتك محفوظة.", "This group is read-only. Your Pro subscription ended, so you can't add, edit or settle. All your data is safe."),
+            com.billsplitter.app.core.ui.StripKind.Warning,
+        )
+        com.billsplitter.app.core.ui.PillButton(tr("جدّد Pro", "Renew Pro"), onUpgrade, Modifier.fillMaxWidth())
     }
 }

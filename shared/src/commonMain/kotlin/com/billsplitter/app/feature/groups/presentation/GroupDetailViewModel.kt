@@ -41,6 +41,7 @@ class GroupDetailViewModel(
     private val recordSettlement: RecordSettlementUseCase,
     private val suggestSettlements: SuggestSettlementsUseCase,
     private val setDueDate: SetGroupDueDateUseCase,
+    private val receiptSource: com.billsplitter.app.feature.receipt.domain.ReceiptSource,
 ) : BaseViewModel<GroupDetailIntent, GroupDetailUiState, GroupDetailUiEffect>(GroupDetailUiState()) {
 
     private val groupId: String? get() = observeActiveGroup().value
@@ -59,9 +60,11 @@ class GroupDetailViewModel(
         when (intent) {
             GroupDetailIntent.Refresh -> viewModelScope.launch { load(silent = uiState.value.detail != null) }
             GroupDetailIntent.RetryClicked -> viewModelScope.launch { load() }
-            GroupDetailIntent.AddExpenseClicked -> sendEffect(GroupDetailUiEffect.Navigation.ToAddExpense)
-            GroupDetailIntent.InviteClicked -> invite(null)
-            is GroupDetailIntent.InviteForMemberClicked -> invite(intent.memberId)
+            GroupDetailIntent.AddExpenseClicked -> if (!blockedReadOnly()) sendEffect(GroupDetailUiEffect.Navigation.ToAddExpense)
+            GroupDetailIntent.UpgradeClicked -> sendEffect(GroupDetailUiEffect.Navigation.ToPro)
+            GroupDetailIntent.ShareReceiptClicked -> shareReceipt()
+            GroupDetailIntent.InviteClicked -> if (!blockedReadOnly()) invite(null)
+            is GroupDetailIntent.InviteForMemberClicked -> if (!blockedReadOnly()) invite(intent.memberId)
             GroupDetailIntent.ShareInviteClicked -> shareInvite()
             GroupDetailIntent.CloseInviteClicked -> setState { copy(inviteCode = null, inviteForName = null) }
             GroupDetailIntent.RevokeInvitesClicked -> act(tr("اتلغت كل لينكات الدعوة", "All invite links revoked")) { id -> revokeInvites(id) }
@@ -250,5 +253,24 @@ class GroupDetailViewModel(
                 }
                 .onFailure { e -> setState { copy(isBusy = false, actionError = e.toUserMessage()) } }
         }
+    }
+
+    /** Group as a themed receipt (latest expenses) → Receipt Studio. Read-only groups can still share what they hold. */
+    private fun shareReceipt() {
+        val d = uiState.value.detail ?: return
+        receiptSource.override.value = com.billsplitter.app.feature.receipt.domain.model.ReceiptData(
+            lines = d.expenses.take(8).map { com.billsplitter.app.feature.receipt.domain.model.ReceiptLine(it.title, it.amountCents.formatCents()) },
+            total = d.expenses.sumOf { it.amountCents }.formatCents(),
+            currency = if (d.currency == "EGP") tr("ج.م", "EGP") else d.currency,
+        )
+        receiptSource.caption.value = d.name
+        sendEffect(GroupDetailUiEffect.Navigation.ToReceiptStudio)
+    }
+
+    /** Pro lapsed: the server rejects writes (group_read_only); tell the user why before they try. */
+    private fun blockedReadOnly(): Boolean {
+        if (uiState.value.detail?.writable != false) return false
+        sendEffect(GroupDetailUiEffect.Ui.ShowMessage(tr("الجروب ده للقراءة بس — جدّد Pro علشان تعدّل فيه", "This group is read-only — renew Pro to edit it")))
+        return true
     }
 }

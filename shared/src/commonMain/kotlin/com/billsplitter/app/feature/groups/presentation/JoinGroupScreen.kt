@@ -54,6 +54,7 @@ fun JoinGroupScreen(
     onNavigateBack: () -> Unit,
     onNavigateToGroup: () -> Unit,
     onNavigateToAuth: () -> Unit,
+    onNavigateToPro: () -> Unit,
     viewModel: JoinGroupViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -64,6 +65,7 @@ fun JoinGroupScreen(
         when (effect) {
             JoinGroupUiEffect.Navigation.ToGroup -> onNavigateToGroup()
             JoinGroupUiEffect.Navigation.ToAuth -> onNavigateToAuth()
+            JoinGroupUiEffect.Navigation.ToPro -> onNavigateToPro()
             JoinGroupUiEffect.Navigation.NavigateBack -> onNavigateBack()
         }
     }
@@ -73,6 +75,7 @@ fun JoinGroupScreen(
 
 @Composable
 private fun JoinGroupContent(uiState: JoinGroupUiState, snackbar: SnackbarHostState, onIntent: (JoinGroupIntent) -> Unit) {
+    if (uiState.showLimit) com.billsplitter.app.feature.pro.presentation.ProLimitDialog({ onIntent(JoinGroupIntent.UpgradeClicked) }, { onIntent(JoinGroupIntent.LimitDismissed) })
     val preview = uiState.preview
     val invalid = uiState.signedIn && preview == null && !uiState.isLoading && uiState.errorMessage != null
     when {

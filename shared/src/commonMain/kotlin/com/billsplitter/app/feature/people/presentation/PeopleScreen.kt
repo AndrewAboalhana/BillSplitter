@@ -6,12 +6,15 @@
  * - People card: one white card, a row per person — 42dp initial avatar cycling lime / mint / peach / blue tints,
  *   bold name, "ده أنا" chip (lime on the person who is you → History "فيها أنا"), muted ✕ to remove; hairline dividers. Empty → [EmptyState] hint.
  * - Bottom: lime "التالي · N أشخاص".
- * The canvas "أسماء محفوظة" (saved names) chips are a Pro feature and live on the Pro branch only.
+ * - "أسماء محفوظة" (Pro): chips that add a saved name (long-press removes); lapsed Pro shows them blurred + renew.
  *
  * Created by Andrew Abo Alhana — AA
  */
 package com.billsplitter.app.feature.people.presentation
 
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
 import com.billsplitter.app.core.ui.AppColors
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.size
@@ -60,6 +63,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun PeopleScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAssign: () -> Unit,
+    onNavigateToPro: () -> Unit,
     viewModel: PeopleViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -70,6 +74,7 @@ fun PeopleScreen(
         when (effect) {
             PeopleUiEffect.Navigation.NavigateBack -> onNavigateBack()
             PeopleUiEffect.Navigation.ToAssign -> onNavigateToAssign()
+            PeopleUiEffect.Navigation.ToPro -> onNavigateToPro()
             is PeopleUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
         }
     }
@@ -117,6 +122,50 @@ private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, o
                 }
             }
         }
+        SavedPeopleSection(uiState, onIntent)
+    }
+}
+
+/**
+ * Canvas "أسماء محفوظة" (Pro): title + lime "Pro" chip, white bordered chips with a plus — tap adds the name.
+ * Lapsed Pro: the names come back locked → blurred chips, "عندك N اسم محفوظ…" hint and a lime renew button (→ Pro).
+ * Free users without saved names see nothing.
+ */
+@Composable
+private fun SavedPeopleSection(uiState: PeopleUiState, onIntent: (PeopleIntent) -> Unit) {
+    val usable = uiState.saved.filter { !it.locked && it.name != null && uiState.people.none { p -> p.name.equals(it.name, true) } }
+    val showPro = uiState.isPro && usable.isNotEmpty()
+    val showLocked = !uiState.isPro && uiState.lockedCount > 0
+    if (!showPro && !showLocked) return
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text(tr("أسماء محفوظة", "Saved names"), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), modifier = Modifier.weight(1f))
+        com.billsplitter.app.core.ui.StatusChip("Pro", com.billsplitter.app.core.ui.ChipKind.Lime)
+    }
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (showPro) usable.forEach { sp ->
+            Row(
+                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)).background(AppColors.Card)
+                    .border(1.5.dp, AppColors.Border, androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
+                    .combinedClickable(onClick = { onIntent(PeopleIntent.SavedClicked(sp.id)) }, onLongClick = { onIntent(PeopleIntent.SavedRemoved(sp.id)) })
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+            ) {
+                com.billsplitter.app.core.ui.AppIconView(AppIcon.Plus, size = 14.dp, tint = AppColors.Gold)
+                Text(sp.name.orEmpty(), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
+            }
+        } else repeat(uiState.lockedCount.coerceAtMost(6)) {
+            Text(
+                "••••••",
+                modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)).background(AppColors.Card)
+                    .border(1.5.dp, AppColors.Border, androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
+                    .blur(6.dp).padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+    }
+    if (showLocked) {
+        Text(tr("عندك ${uiState.lockedCount} اسم محفوظ. جدّد Pro وهترجعلك كلهم.", "You have ${uiState.lockedCount} saved names. Renew Pro and they all come back."), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+        com.billsplitter.app.core.ui.PillButton(tr("جدّد Pro وارجّع أسماءك", "Renew Pro and get your names back"), { onIntent(PeopleIntent.UnlockClicked) }, Modifier.fillMaxWidth())
     }
 }
 

@@ -139,7 +139,7 @@ fun AppRoot() {
                     onStart = { navigator.resetTo(Route.Home) },
                     onSignIn = { navigator.resetTo(Route.Home); navigator.navigate(Route.Auth) },
                 )
-                Route.History -> HistoryScreen()
+                Route.History -> HistoryScreen(onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) })
                 Route.Home -> HomeScreen(
                     onNavigateToScan = { navigator.navigate(Route.Scan) },
                     onNavigateToSettings = { navigator.openTab(Route.Settings) },
@@ -163,10 +163,12 @@ fun AppRoot() {
                     },
                     onNavigateToSettings = { navigator.openTab(Route.Settings) },
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.People -> PeopleScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToAssign = { navigator.navigate(Route.Assign) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.Assign -> AssignScreen(
                     groupMode = groupScan.active.value && groupScan.splitByItems.value,
@@ -182,10 +184,13 @@ fun AppRoot() {
                 Route.Summary -> SummaryScreen(
                     onNavigateBack = navigator::back,
                     onNewBill = { navigator.resetTo(Route.Home) },
+                    onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
                 )
                 Route.Settings -> SettingsScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                    onNavigateToMemories = { navigator.navigate(Route.Memories) },
                 )
                 Route.Auth -> AuthScreen(onDone = navigator::back, onNavigateBack = navigator::back)
                 Route.Groups -> GroupsScreen(
@@ -193,10 +198,13 @@ fun AppRoot() {
                     onNavigateToGroup = { navigator.navigate(Route.GroupDetail) },
                     onNavigateToJoin = { navigator.navigate(Route.JoinGroup) },
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.GroupDetail -> GroupDetailScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                    onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
                 )
                 Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) })
                 Route.JoinGroup -> JoinGroupScreen(
@@ -204,6 +212,20 @@ fun AppRoot() {
                     // Replace the join screen with the group: back from the group lands on the groups list / home.
                     onNavigateToGroup = { navigator.replace(Route.GroupDetail) },
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                )
+                Route.Pro -> com.billsplitter.app.feature.pro.presentation.ProScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                )
+                Route.ReceiptStudio -> com.billsplitter.app.feature.receipt.presentation.ReceiptStudioScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                    onNavigateToMemories = { navigator.navigate(Route.Memories) },
+                )
+                Route.Memories -> com.billsplitter.app.feature.receipt.presentation.MemoriesScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
             }
             }

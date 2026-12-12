@@ -20,5 +20,8 @@ sealed interface SettingsIntent {
     data object InstapaySaveClicked : SettingsIntent
     data class ThemeSelected(val mode: ThemeMode) : SettingsIntent
     data class LanguageSelected(val language: com.billsplitter.app.feature.settings.domain.model.AppLanguage) : SettingsIntent
+    /** Pro card: "جرّب Pro" / "إدارة الاشتراك" → Pro screen; "ذكرياتي" → Memories. */
+    data object ProClicked : SettingsIntent
+    data object MemoriesClicked : SettingsIntent
     data object BackClicked : SettingsIntent
 }
