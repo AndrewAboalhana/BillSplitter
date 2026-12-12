@@ -1,3 +1,10 @@
+/**
+ * CustomThemesRepositoryImpl
+ *
+ * Custom receipt themes (Pro) stored server-side via RPCs.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.data
 
 import com.billsplitter.app.core.i18n.tr

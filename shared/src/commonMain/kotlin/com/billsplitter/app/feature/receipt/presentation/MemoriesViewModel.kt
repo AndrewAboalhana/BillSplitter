@@ -1,3 +1,10 @@
+/**
+ * MemoriesViewModel
+ *
+ * Loads memories (Pro-aware), opens a tile, deletes with confirmation; back closes an open tile first.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.presentation
 
 import androidx.lifecycle.viewModelScope

@@ -1,3 +1,10 @@
+/**
+ * ProLimitDialog
+ *
+ * Free-plan "one group" dialog (Groups / JoinGroup): upgrade → Pro paywall, or dismiss. Server enforces the same rule (group_limit).
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.presentation
 
 import com.billsplitter.app.core.i18n.tr

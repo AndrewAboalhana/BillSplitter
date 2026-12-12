@@ -1,3 +1,10 @@
+/**
+ * ProRepository
+ *
+ * Domain contract for the Pro entitlement (observe, refresh, verify a purchase, clear).
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.domain.repository
 
 import com.billsplitter.app.feature.pro.domain.model.ProState

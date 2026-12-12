@@ -1,3 +1,10 @@
+/**
+ * ProUiState
+ *
+ * Pro screen state: account, entitlement (ProState), store product, purchase/pending flags.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.presentation
 
 import com.billsplitter.app.core.base.BaseUiState

@@ -1,3 +1,10 @@
+/**
+ * ReceiptStudioIntent
+ *
+ * User actions in Receipt Studio: theme/style picks, caption, theme editor, save memory, share, page navigation.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.presentation
 
 sealed interface ReceiptStudioIntent {

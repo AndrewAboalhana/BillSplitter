@@ -1,3 +1,10 @@
+/**
+ * MemoriesUiState
+ *
+ * Memories state: list (locked ones carry no data), Pro flag, open tile, delete confirm, year recap.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.presentation
 
 import com.billsplitter.app.core.base.BaseUiState

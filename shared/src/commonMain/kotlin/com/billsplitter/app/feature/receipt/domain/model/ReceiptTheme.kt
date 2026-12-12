@@ -1,3 +1,10 @@
+/**
+ * ReceiptTheme
+ *
+ * Receipt themes, styles (font, background, paper, stamp, motion) and what is Pro. Built-in catalogue + swatches.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.domain.model
 
 import com.billsplitter.app.core.i18n.tr

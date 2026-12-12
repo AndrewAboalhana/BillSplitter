@@ -1,3 +1,10 @@
+/**
+ * MemoriesIntent
+ *
+ * User actions on Memories (refresh, open/close tile, delete flow, renew, back).
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.presentation
 
 sealed interface MemoriesIntent {

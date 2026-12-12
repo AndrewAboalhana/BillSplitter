@@ -1,3 +1,10 @@
+/**
+ * ProUseCases
+ *
+ * Pro use cases: observe/refresh entitlement, load product, purchase + server verification, restore, manage URL.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.domain.usecase
 
 import com.billsplitter.app.core.platform.BillingProduct

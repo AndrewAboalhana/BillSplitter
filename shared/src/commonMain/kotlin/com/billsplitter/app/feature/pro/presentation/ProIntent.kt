@@ -1,3 +1,10 @@
+/**
+ * ProIntent
+ *
+ * User actions on the Pro screen (subscribe, restore, manage, sign in, back).
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.presentation
 
 sealed interface ProIntent {

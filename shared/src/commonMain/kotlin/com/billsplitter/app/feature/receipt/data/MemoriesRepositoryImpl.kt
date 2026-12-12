@@ -1,3 +1,10 @@
+/**
+ * MemoriesRepositoryImpl
+ *
+ * Saved receipts ("memories", Pro, max 200) via RPCs; locked rows have no content.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.data
 
 import com.billsplitter.app.core.backend.SupabaseClient

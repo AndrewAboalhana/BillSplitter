@@ -1,3 +1,10 @@
+/**
+ * ReceiptStudioUiState
+ *
+ * Studio state: receipt data, themes (built-in + custom), selected theme/style, caption, Pro flag, current page, theme editor.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.presentation
 
 import com.billsplitter.app.core.base.BaseUiState

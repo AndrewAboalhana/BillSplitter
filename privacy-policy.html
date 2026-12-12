@@ -46,9 +46,16 @@
   <ul>
     <li>A single bill (items, names, totals, the shop name and whether you marked yourself with “That's me”) is kept on your device. Saved bills in History stay on your device and are deleted when you clear history or uninstall the app.</li>
   </ul>
+  <h2>Split Pro (subscription)</h2>
+  <ul>
+    <li>Pro is an optional monthly subscription bought through Google Play (Apple App Store on iPhone, when available). We never see your card or payment details; the store handles payment.</li>
+    <li>To activate Pro, the app sends the store's purchase token to our server, which verifies it with Google and stores your Pro status (active, expiry, store order id) on your account. Google tells our server about renewals and cancellations.</li>
+    <li>Pro-only data saved on your account: saved friend names, custom receipt themes and saved receipts ("memories", up to 200). They are deleted with your account; if Pro ends they are kept but hidden until you renew, and you can delete them anytime.</li>
+    <li>Receipt images you share are created on your device and passed to the app you choose; we don't upload them.</li>
+  </ul>
   <h2>Service providers</h2>
   <ul>
-    <li>Supabase (database, authentication, server functions; data stored in their cloud), Google Gemini (receipt reading), Google Firebase Cloud Messaging (push notifications), Google Sign-In (optional sign-in). Each processes data only to provide its service.</li>
+    <li>Supabase (database, authentication, server functions; data stored in their cloud), Google Gemini (receipt reading), Google Firebase Cloud Messaging (push notifications), Google Sign-In (optional sign-in), Google Play Billing (subscriptions). Each processes data only to provide its service.</li>
   </ul>
   <h2>Your choices</h2>
   <ul>
@@ -98,9 +105,16 @@
   <ul>
     <li>الفاتورة الواحدة والسجل (الأصناف والأسماء والإجماليات واسم المحل وعلامة «ده أنا») محفوظين على موبايلك بس، وبيتمسحوا لما تمسح السجل أو التطبيق.</li>
   </ul>
+  <h2>Split Pro (الاشتراك)</h2>
+  <ul>
+    <li>Pro اشتراك شهري اختياري بيتم من Google Play (ومن App Store على الآيفون لما يتوفر). إحنا مش بنشوف بيانات الكارت أو الدفع؛ المتجر هو اللي بيتعامل معاها.</li>
+    <li>علشان Pro يتفعّل، التطبيق بيبعت رمز الشراء للسيرفر بتاعنا، واللي بيتأكد منه مع Google ويحفظ حالة اشتراكك (شغال، تاريخ الانتهاء، رقم الطلب) على حسابك. Google بتبلّغ السيرفر بالتجديد والإلغاء.</li>
+    <li>بيانات Pro المحفوظة على حسابك: أسماء صحابك المحفوظة، ثيمات الفاتورة بتاعتك، والفواتير المحفوظة («ذكرياتي»، لحد 200). بتتمسح مع حسابك؛ ولو Pro خلص بتفضل محفوظة ومخفية لحد ما تجدد، وتقدر تمسحها في أي وقت.</li>
+    <li>صور الفواتير اللي بتشاركها بتتعمل على موبايلك وبتروح للتطبيق اللي تختاره؛ مش بنرفعها.</li>
+  </ul>
   <h2>مقدّمو الخدمة</h2>
   <ul>
-    <li>Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini (قراءة الفواتير)، Firebase Cloud Messaging (الإشعارات)، Google Sign-In (دخول اختياري).</li>
+    <li>Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini (قراءة الفواتير)، Firebase Cloud Messaging (الإشعارات)، Google Sign-In (دخول اختياري)، Google Play Billing (الاشتراكات).</li>
   </ul>
   <h2>اختياراتك</h2>
   <ul>

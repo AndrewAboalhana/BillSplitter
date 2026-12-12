@@ -1,3 +1,10 @@
+/**
+ * PlatformBilling.android
+ *
+ * Android actual: Google Play Billing 8 (product `pro_monthly`, trial offer, purchase flow, query purchases).
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.platform
 
 import android.content.Context

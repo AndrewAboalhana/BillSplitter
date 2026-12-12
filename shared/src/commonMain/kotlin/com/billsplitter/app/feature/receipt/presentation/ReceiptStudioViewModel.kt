@@ -1,3 +1,10 @@
+/**
+ * ReceiptStudioViewModel
+ *
+ * Studio logic: reads ReceiptSource (bill / history / group), gates Pro looks on share, custom themes CRUD, save to memories, page back-stack.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.presentation
 
 import com.billsplitter.app.core.i18n.tr

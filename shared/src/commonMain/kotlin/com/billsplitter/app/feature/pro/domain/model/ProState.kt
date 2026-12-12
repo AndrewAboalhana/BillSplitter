@@ -1,3 +1,10 @@
+/**
+ * ProState
+ *
+ * Entitlement as the server sees it: isPro, store status, expiry. Billing result types live here too.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.domain.model
 
 /** Mirror of the server entitlement (my_entitlement()). The server is the only authority on who is Pro. */

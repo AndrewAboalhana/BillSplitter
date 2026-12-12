@@ -1,3 +1,10 @@
+/**
+ * ReceiptSource
+ *
+ * Hand-off into Receipt Studio: optional override data (history/group) + caption; null override = current bill.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.domain
 
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptData

@@ -1,3 +1,10 @@
+/**
+ * SavedPeopleUseCases
+ *
+ * Saved names use cases used by the People screen.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.domain.usecase
 
 import com.billsplitter.app.feature.pro.domain.model.SavedPerson

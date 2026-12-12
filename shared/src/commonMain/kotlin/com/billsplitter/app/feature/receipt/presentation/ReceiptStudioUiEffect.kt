@@ -1,3 +1,10 @@
+/**
+ * ReceiptStudioUiEffect
+ *
+ * Studio events: navigation (back, Pro, memories) and UI (snackbar, share = PNG capture with text fallback).
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.presentation
 
 sealed interface ReceiptStudioUiEffect {

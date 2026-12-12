@@ -1,3 +1,10 @@
+/**
+ * ProRepositoryImpl
+ *
+ * Entitlement cache: StateFlow<ProState> refreshed from the `my_pro` RPC; cleared on sign-out/delete.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.data
 
 import com.billsplitter.app.core.backend.SupabaseClient

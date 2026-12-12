@@ -1,3 +1,10 @@
+/**
+ * MemoriesRepository
+ *
+ * Domain contract for memories (list / save / delete).
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.domain.repository
 
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptData

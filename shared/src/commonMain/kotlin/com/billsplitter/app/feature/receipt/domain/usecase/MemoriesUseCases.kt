@@ -1,3 +1,10 @@
+/**
+ * MemoriesUseCases
+ *
+ * Memories use cases (list / save / delete).
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.domain.usecase
 
 import com.billsplitter.app.core.i18n.tr

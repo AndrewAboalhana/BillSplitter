@@ -241,3 +241,17 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [x] Back stack: navigate() ignores duplicates, tabs sit on Home (back from a tab → Home, not exit), replace()/back(n) for Join→Group and group item split (one transition). Confirm dialog buttons: side by side, tighter padding + single line (delete-account fits). Scanning: dots removed.
 - [x] Group detail: "صوّر فاتورة" + "مصروف" pinned at the bottom (StepScaffold bottomBar), owner only.
 - [x] Privacy policy (EN + AR, privacy-policy.html + docs/PRIVACY-POLICY.md): Gemini scanning, 3/day limits, Google sign-in, Firebase push + tokens, notifications feed, offers, InstaPay, local history.
+
+## Pro on the Split identity (branch `feat/pro-rebrand`, draft PR #4 — do not merge yet)
+- ✅ Rebrand merged into Pro (rebrand UI wins); Pro wiring re-applied: DI (`proModule`, `receiptModule`), routes Pro / ReceiptStudio / Memories, Play Billing dep, FileProvider, error messages, CI pro migrations + `edge-functions` job.
+- ✅ People: "أسماء محفوظة" chips (Pro), long-press removes; lapsed → blurred + "جدّد Pro".
+- ✅ Settings: forest Pro card (try Pro / memories / manage). Scan limit card: "اعرف عن Pro" link (Pro = 30/day, server-side).
+- ✅ Groups / JoinGroup: one-group limit dialog. GroupDetail: read-only when Pro lapsed (owner controls hidden + renew card), "شارك حساب الجروب كفاتورة".
+- ✅ Summary "شارك الفاتورة" and History (expanded bill) → Receipt Studio.
+- ✅ Screens rebuilt per canvas: Pro paywall + "اشتراكك" status, Memories, Receipt Studio (studio / themes / customize / new theme).
+- ✅ Privacy policy: Split Pro section (EN+AR). IOS-PENDING: StoreKit section.
+- ⚠️ Canvas paywall shows yearly + monthly; only `pro_monthly` exists → monthly card only. 👤 decide on a yearly product.
+- ⚠️ Canvas customize rows "صورتك", "توقيعك", "QR إنستاباي", "ستيكرز", "فوانيس" have no implementation yet (not shown).
+- 👤 Figma frames for the Pro screens: Figma MCP blocked in this environment → still pending (rule: add frames + node ids).
+- 🔲 iOS compile for the Pro branch — checked at the end, after Android (owner's call).
+- 👤 Billing console setup (Play product, service account, Supabase secrets, RTDN) — all at once before internal testing (`docs/PRO-SETUP.md`).

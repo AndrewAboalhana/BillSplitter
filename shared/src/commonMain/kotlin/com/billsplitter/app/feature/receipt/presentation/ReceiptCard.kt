@@ -1,3 +1,10 @@
+/**
+ * ReceiptCard
+ *
+ * The themed receipt itself (paper, zigzag edges, people/lines, totals band, stamp, caption, watermark, motion). Shared by Studio, Memories and the PNG share.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.presentation
 
 import com.billsplitter.app.core.i18n.tr

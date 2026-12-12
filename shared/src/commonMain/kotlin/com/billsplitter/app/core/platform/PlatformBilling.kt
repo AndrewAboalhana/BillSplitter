@@ -1,3 +1,10 @@
+/**
+ * PlatformBilling
+ *
+ * expect store billing: load product, purchase (success / pending / cancelled / failed), restore, manage URL.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.platform
 
 /** The Pro subscription as the store sees it (localized price string comes from the store). */

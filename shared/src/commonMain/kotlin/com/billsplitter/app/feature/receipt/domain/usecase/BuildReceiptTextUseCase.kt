@@ -1,3 +1,10 @@
+/**
+ * BuildReceiptTextUseCase
+ *
+ * Plain-text version of the receipt, used as the share caption and the fallback when the PNG capture fails.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.domain.usecase
 
 import com.billsplitter.app.core.i18n.tr

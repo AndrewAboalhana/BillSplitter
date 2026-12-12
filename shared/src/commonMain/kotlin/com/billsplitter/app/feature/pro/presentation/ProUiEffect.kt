@@ -1,3 +1,10 @@
+/**
+ * ProUiEffect
+ *
+ * One-off Pro screen events: navigation (back, auth) and UI (snackbar, open store URL).
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.presentation
 
 sealed interface ProUiEffect {

@@ -1,3 +1,10 @@
+/**
+ * ProViewModel
+ *
+ * Pro paywall/status logic: loads the store product, buys (PurchaseProUseCase → verify-purchase Edge Function), restores, opens store management. Pending = slow payment methods confirmed later via RTDN.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.presentation
 
 import com.billsplitter.app.core.i18n.tr

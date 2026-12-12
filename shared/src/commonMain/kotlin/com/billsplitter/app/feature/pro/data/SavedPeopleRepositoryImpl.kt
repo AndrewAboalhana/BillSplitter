@@ -1,3 +1,10 @@
+/**
+ * SavedPeopleRepositoryImpl
+ *
+ * Saved names (Pro) over Supabase RPCs; locked rows come back without names when Pro lapsed.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.data
 
 import com.billsplitter.app.core.backend.SupabaseClient
