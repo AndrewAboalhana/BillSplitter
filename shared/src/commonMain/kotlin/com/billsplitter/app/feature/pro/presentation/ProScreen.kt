@@ -1,28 +1,76 @@
+/**
+ * ProScreen — two canvas artboards ("Split — New Identity"):
+ *
+ * 1. "Split Pro" paywall (free users) — full forest screen:
+ *    - top: translucent round close (→ back) + lime "استرجع المشتريات";
+ *    - decoration: teal disc + tilted lime bar + lime sparkle;
+ *    - "Split Pro" 30sp + tagline; five lime-tinted icon rows (groups, saved names, themed receipts, memories, 30 scans);
+ *    - plan card: lime-bordered, monthly price from the store (canvas also shows a yearly card — only `pro_monthly`
+ *      exists today, see TASKS.md);
+ *    - lime CTA "جرّب N أيام ببلاش" (or "اشترك في Pro"), note "تقدر تلغي في أي وقت من المتجر".
+ *    - Not signed in → CTA "سجّل دخول" (subscription must belong to an account). No product → explanatory note.
+ *
+ * 2. "اشتراكك" status (Pro, or a pending payment) — light screen:
+ *    - forest hero card (teal disc, lime sparkle, "انت مشترك في Pro", renew / canceled-until date, perks line);
+ *    - pending card: "الدفع لسه معلّق" + grey "⏳ مستني" chip, note, ghost "اتأكد من الدفع";
+ *    - white rows card: manage in store, restore purchases; muted cancellation note.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.pro.presentation
 
-import com.billsplitter.app.core.i18n.tr
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.base.CollectEffects
-import com.billsplitter.app.core.ui.AppCard
-import com.billsplitter.app.core.ui.GhostButton
-import com.billsplitter.app.core.ui.GoldButton
-import com.billsplitter.app.core.ui.Hint
-import com.billsplitter.app.core.ui.InlineError
+import com.billsplitter.app.core.i18n.tr
+import com.billsplitter.app.core.ui.AppColors
+import com.billsplitter.app.core.ui.AppIcon
+import com.billsplitter.app.core.ui.AppIconView
+import com.billsplitter.app.core.ui.ChipKind
+import com.billsplitter.app.core.ui.InfoStrip
+import com.billsplitter.app.core.ui.PillButton
+import com.billsplitter.app.core.ui.PillStyle
+import com.billsplitter.app.core.ui.RowDivider
+import com.billsplitter.app.core.ui.SettingsRow
+import com.billsplitter.app.core.ui.SplitCard
+import com.billsplitter.app.core.ui.StatusChip
 import com.billsplitter.app.core.ui.StepScaffold
+import com.billsplitter.app.core.ui.StripKind
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -46,72 +94,152 @@ fun ProScreen(
         }
     }
 
-    ProContent(uiState, snackbar, viewModel::onIntent)
+    if (uiState.pro.isPro || uiState.pending) StatusContent(uiState, snackbar, viewModel::onIntent)
+    else PaywallContent(uiState, snackbar, viewModel::onIntent)
 }
 
-@Composable
-private fun ProContent(uiState: ProUiState, snackbar: SnackbarHostState, onIntent: (ProIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, title = "Pro 👑", topBack = { onIntent(ProIntent.BackClicked) }) {
-        if (uiState.pro.isPro) ActiveSection(uiState, onIntent) else UpsellSection(uiState, onIntent)
-        if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
-    }
-}
+private val LimeTint = AppColors.Action.copy(alpha = 0.15f)
 
+/** Canvas "Split Pro" — the forest paywall. */
 @Composable
-private fun ActiveSection(uiState: ProUiState, onIntent: (ProIntent) -> Unit) {
-    AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(tr("أنت مشترك في Pro 💛", "You're subscribed to Pro 💛"), style = MaterialTheme.typography.titleLarge)
-            uiState.pro.expiresDate?.let { Hint(if (uiState.pro.status == "canceled") tr("الاشتراك ملغي — شغّال لحد $it", "Subscription canceled — active until $it") else tr("بيتجدد في $it", "Renews on $it")) }
-            Hint(tr("جروبات غير محدودة • أسماء محفوظة • فواتير روشة", "Unlimited groups • Saved names • Fancy receipts"))
-        }
-    }
-    GhostButton(tr("إدارة الاشتراك في المتجر", "Manage subscription in the store"), { onIntent(ProIntent.ManageClicked) }, Modifier.fillMaxWidth())
-    GhostButton(tr("استعادة المشتريات", "Restore purchases"), { onIntent(ProIntent.RestoreClicked) }, Modifier.fillMaxWidth())
-    Hint(tr("الإلغاء بيتم من المتجر. لو لغيت، Pro بيفضل شغال لحد آخر فترة دفعتها.", "Cancellation is done from the store. If you cancel, Pro stays active until the end of the period you paid for."))
-}
-
-@Composable
-private fun UpsellSection(uiState: ProUiState, onIntent: (ProIntent) -> Unit) {
-    AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(tr("الخطة المجانية", "Free plan"), style = MaterialTheme.typography.titleLarge)
-            Hint(tr("3 فواتير في اليوم • جروب واحد • أسماء الأشخاص مش بتتحفظ", "3 scans a day • One group • People's names aren't saved"))
-        }
-    }
-    AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tr("مع Pro", "With Pro"), style = MaterialTheme.typography.titleLarge)
-            listOf(tr("جروبات غير محدودة", "Unlimited groups"), tr("احفظ أسماء صحابك من غير جروب", "Save your friends' names without a group"), tr("فواتير روشة بالأنيميشن والثيمات", "Fancy receipts with animation and themes"), tr("ذكريات وملخص السنة", "Memories and year recap")).forEach {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Text("✓"); Text(it, style = MaterialTheme.typography.bodyMedium) }
+private fun PaywallContent(uiState: ProUiState, snackbar: SnackbarHostState, onIntent: (ProIntent) -> Unit) {
+    Box(Modifier.fillMaxSize().background(AppColors.Hero)) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).background(AppColors.OnHero.copy(alpha = 0.1f)).clickable { onIntent(ProIntent.BackClicked) },
+                    contentAlignment = Alignment.Center,
+                ) { AppIconView(AppIcon.Close, size = 20.dp, tint = AppColors.OnHero) }
+                Spacer(Modifier.weight(1f))
+                Text(
+                    tr("استرجع المشتريات", "Restore purchases"),
+                    style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Action, fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onIntent(ProIntent.RestoreClicked) }.padding(6.dp),
+                )
             }
-        }
-    }
-    when {
-        uiState.pending -> {
-            AppCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(tr("⏳ الدفع لسه معلّق", "⏳ Payment is still pending"), style = MaterialTheme.typography.titleLarge)
-                    Hint(tr("Pro هيشتغل أول ما المتجر يأكّد الدفع (ممكن لحد 48 ساعة لو دفعت من رصيد الموبايل).", "Pro will start as soon as the store confirms the payment (up to 48 hours if you paid with phone credit)."))
+            // Decoration: teal disc, tilted lime bar, lime sparkle.
+            Box(Modifier.fillMaxWidth().height(100.dp)) {
+                Box(Modifier.align(Alignment.TopStart).offset(x = 40.dp).size(110.dp).clip(CircleShape).background(AppColors.Accent.copy(alpha = 0.6f)))
+                Box(Modifier.align(Alignment.TopStart).offset(x = 120.dp, y = (-10).dp).size(30.dp, 120.dp).rotate(-18f).clip(RoundedCornerShape(15.dp)).background(AppColors.Action))
+                AppIconView(AppIcon.Sparkle, size = 28.dp, tint = AppColors.Action, modifier = Modifier.align(Alignment.TopEnd).offset(x = (-30).dp, y = 18.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Split Pro", style = MaterialTheme.typography.headlineMedium.copy(color = AppColors.OnHero, fontSize = 30.sp, fontWeight = FontWeight.Bold))
+                Text(
+                    tr("كل اللي محتاجه علشان تقسم مع كل الناس، طول السنة.", "Everything you need to split with everyone, all year."),
+                    style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.OnHero.copy(alpha = 0.8f), fontSize = 15.sp, lineHeight = 24.sp),
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Perk(AppIcon.Users, tr("جروبات بلا حدود", "Unlimited groups"))
+                Perk(AppIcon.Check, tr("أسماء صحابك محفوظة", "Your friends' names saved"))
+                Perk(AppIcon.Receipt, tr("فواتير بثيمات وأنيميشن", "Receipts with themes and animation"))
+                Perk(AppIcon.Image, tr("ذكريات وملخّص السنة", "Memories and year recap"))
+                Perk(AppIcon.Camera, tr("٣٠ مسحة في اليوم", "30 scans a day"))
+            }
+            Spacer(Modifier.weight(1f))
+            if (uiState.errorMessage != null) InfoStrip(uiState.errorMessage, StripKind.Error)
+            val p = uiState.product
+            when {
+                !uiState.signedIn -> {
+                    Note(tr("سجّل دخول الأول علشان اشتراكك يتحفظ على حسابك ويرجعلك على أي جهاز.", "Sign in first so your subscription is saved to your account and follows you to any device."))
+                    PillButton(tr("سجّل دخول / اعمل حساب", "Sign in / create account"), { onIntent(ProIntent.SignInClicked) }, Modifier.fillMaxWidth().height(54.dp))
+                }
+                p == null && uiState.productLoaded -> Note(tr("الاشتراك مش متاح على جهازك دلوقتي.", "Subscriptions aren't available on your device right now."))
+                else -> {
+                    PlanCard(p?.price)
+                    PillButton(
+                        when {
+                            uiState.purchasing -> tr("جاري المعالجة…", "Processing…")
+                            p?.trialDays != null -> tr("جرّب ${p.trialDays} أيام ببلاش", "Try ${p.trialDays} days free")
+                            else -> tr("اشترك في Pro", "Subscribe to Pro")
+                        },
+                        { onIntent(ProIntent.SubscribeClicked) },
+                        Modifier.fillMaxWidth().height(54.dp),
+                        enabled = !uiState.purchasing && p != null,
+                    )
+                    Note(tr("تقدر تلغي في أي وقت من المتجر.", "You can cancel anytime from the store."))
                 }
             }
-            GoldButton(tr("اتأكد من الدفع", "Check payment"), { onIntent(ProIntent.RestoreClicked) }, Modifier.fillMaxWidth(), enabled = !uiState.purchasing)
         }
-        !uiState.signedIn -> {
-            Hint(tr("سجّل دخول بحساب الأول عشان اشتراكك يتحفظ ويرجعلك على أي جهاز.", "Sign in with an account first so your subscription is saved and follows you to any device."))
-            GoldButton(tr("سجّل دخول / اعمل حساب", "Sign in / create account"), { onIntent(ProIntent.SignInClicked) }, Modifier.fillMaxWidth())
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
+    }
+}
+
+@Composable
+private fun Perk(icon: AppIcon, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(LimeTint), contentAlignment = Alignment.Center) {
+            AppIconView(icon, size = 18.dp, tint = AppColors.Action)
         }
-        uiState.product == null && uiState.productLoaded -> Hint(tr("الاشتراك مش متاح على جهازك دلوقتي.", "Subscriptions aren't available on your device right now."))
-        else -> {
-            val p = uiState.product
-            val label = when {
-                uiState.purchasing -> tr("جاري المعالجة...", "Processing...")
-                p?.trialDays != null -> tr("جرّب ${p.trialDays} أيام مجاناً", "Try ${p.trialDays} days free")
-                else -> tr("اشترك في Pro", "Subscribe to Pro")
+        Text(text, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.OnHero, fontSize = 15.sp))
+    }
+}
+
+/** Lime-bordered plan card ("شهري" + store price). */
+@Composable
+private fun PlanCard(price: String?) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).border(2.dp, AppColors.Action, RoundedCornerShape(20.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(tr("شهري", "Monthly"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f), fontSize = 12.sp))
+        Text(price ?: "…", style = MaterialTheme.typography.titleMedium.copy(color = AppColors.OnHero, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+    }
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(
+        text, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+        style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.65f), fontSize = 12.sp),
+    )
+}
+
+/** Canvas "اشتراكك" — Pro status / pending payment. */
+@Composable
+private fun StatusContent(uiState: ProUiState, snackbar: SnackbarHostState, onIntent: (ProIntent) -> Unit) {
+    StepScaffold(snackbar = snackbar, title = tr("اشتراكك", "Your subscription"), topBack = { onIntent(ProIntent.BackClicked) }) {
+        if (uiState.pro.isPro) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Hero)) {
+                Box(Modifier.align(Alignment.TopEnd).offset(x = 40.dp, y = (-40).dp).size(140.dp).clip(CircleShape).background(AppColors.Accent.copy(alpha = 0.55f)))
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AppIconView(AppIcon.Sparkle, size = 24.dp, tint = AppColors.Action)
+                    Text(tr("انت مشترك في Pro", "You're on Pro"), style = MaterialTheme.typography.titleLarge.copy(color = AppColors.OnHero, fontSize = 22.sp, fontWeight = FontWeight.Bold))
+                    uiState.pro.expiresDate?.let {
+                        Text(
+                            if (uiState.pro.status == "canceled") tr("ملغي — شغّال لحد $it", "Canceled — active until $it") else tr("بيتجدد في $it", "Renews on $it"),
+                            style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f), fontSize = 13.sp),
+                        )
+                    }
+                    Text(tr("جروبات بلا حدود · أسماء محفوظة · فواتير مميزة", "Unlimited groups · Saved names · Special receipts"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero, fontSize = 13.sp))
+                }
             }
-            GoldButton(label, { onIntent(ProIntent.SubscribeClicked) }, Modifier.fillMaxWidth(), enabled = !uiState.purchasing && p != null)
-            if (p != null) Hint(tr("بعد التجربة ${p.price} / شهر. تقدر تلغي في أي وقت من المتجر.", "After the trial: ${p.price} / month. You can cancel anytime from the store."))
-            GhostButton(tr("استعادة المشتريات", "Restore purchases"), { onIntent(ProIntent.RestoreClicked) }, Modifier.fillMaxWidth())
         }
+        if (uiState.pending) SplitCard(gap = 10.dp) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("الدفع لسه معلّق", "Payment pending"), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+                StatusChip(tr("⏳ مستني", "⏳ Waiting"), ChipKind.Neutral)
+            }
+            Text(
+                tr("Pro هيشتغل أول ما المتجر يأكّد الدفع (ممكن لحد ٤٨ ساعة لو دفعت من رصيد الموبايل).", "Pro starts as soon as the store confirms the payment (up to 48 hours if you paid with phone credit)."),
+                style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp, lineHeight = 21.sp),
+            )
+            PillButton(tr("اتأكد من الدفع", "Check payment"), { onIntent(ProIntent.RestoreClicked) }, Modifier.fillMaxWidth().height(54.dp), style = PillStyle.Ghost, enabled = !uiState.purchasing)
+        }
+        if (uiState.errorMessage != null) InfoStrip(uiState.errorMessage, StripKind.Error)
+        SplitCard(gap = 0.dp, padding = 16.dp) {
+            SettingsRow(AppIcon.Share, tr("إدارة الاشتراك في المتجر", "Manage subscription in the store")) { onIntent(ProIntent.ManageClicked) }
+            RowDivider()
+            SettingsRow(AppIcon.Clock, tr("استرجع المشتريات", "Restore purchases")) { onIntent(ProIntent.RestoreClicked) }
+        }
+        Text(
+            tr("الإلغاء من المتجر. لو لغيت، Pro بيفضل شغال لحد آخر فترة دفعتها.", "Cancel from the store. If you cancel, Pro stays on until the end of the period you paid for."),
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 12.sp, lineHeight = 19.sp),
+        )
     }
 }
