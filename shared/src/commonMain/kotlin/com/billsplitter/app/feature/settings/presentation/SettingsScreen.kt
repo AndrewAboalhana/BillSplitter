@@ -1,5 +1,23 @@
+/**
+ * SettingsScreen — "حسابي" tab (canvas "Split — New Identity" › Settings).
+ *
+ * - Signed in: header row (58dp lime initial avatar, name 20sp, email); forest scan strip "مسحات الفواتير النهارده"
+ *   with "x من y" and a lime progress bar (peach + reset note when exhausted). Signed out: sign-in empty state.
+ * - Language card: "اللغة · Language" segmented العربية / English.
+ * - Theme card: "المظهر" segmented تلقائي / فاتح / غامق.
+ * - List card: InstaPay address row (signed in; tap → editor dialog), AI consent (tap to withdraw), privacy policy.
+ * - Bottom row: ghost "خروج" + peach "امسح الحساب", each behind a confirm dialog.
+ * The canvas "Pro" badge on the header is Pro-branch only.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.settings.presentation
 
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
+import com.billsplitter.app.core.i18n.tr
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +53,6 @@ import com.billsplitter.app.core.ui.DangerButton
 import com.billsplitter.app.core.ui.EmptyState
 import com.billsplitter.app.core.ui.GhostButton
 import com.billsplitter.app.core.ui.GoldButton
-import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.feature.settings.domain.model.AppLanguage
 import com.billsplitter.app.feature.settings.domain.model.ThemeMode
 import com.billsplitter.app.core.ui.Hint
@@ -52,8 +69,6 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAuth: () -> Unit,
-    onNavigateToPro: () -> Unit,
-    onNavigateToMemories: () -> Unit,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -65,8 +80,6 @@ fun SettingsScreen(
         when (effect) {
             SettingsUiEffect.Navigation.NavigateBack -> onNavigateBack()
             SettingsUiEffect.Navigation.ToAuth -> onNavigateToAuth()
-            SettingsUiEffect.Navigation.ToPro -> onNavigateToPro()
-            SettingsUiEffect.Navigation.ToMemories -> onNavigateToMemories()
             is SettingsUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is SettingsUiEffect.Ui.OpenUrl -> runCatching { uriHandler.openUri(effect.url) }
         }
@@ -75,78 +88,56 @@ fun SettingsScreen(
     SettingsContent(uiState, snackbar, viewModel::onIntent)
 }
 
-@Composable
-private fun ProCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit) {
-    AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (uiState.isPro) tr("Pro 👑 — مشترك", "Pro 👑 — subscribed") else tr("الخطة المجانية", "Free plan"), style = MaterialTheme.typography.titleLarge)
-            Text(
-                if (uiState.isPro) tr("جروبات غير محدودة وأسماء محفوظة وفواتير روشة.", "Unlimited groups, saved names and fancy receipts.") else tr("3 فواتير في اليوم وجروب واحد. مع Pro: جروبات غير محدودة وأسماء محفوظة وفواتير روشة.", "3 scans a day and one group. With Pro: unlimited groups, saved names and fancy receipts."),
-                style = MaterialTheme.typography.bodySmall,
-            )
-            GhostButton(tr("🖼 ذكرياتي", "🖼 My memories"), { onIntent(SettingsIntent.MemoriesClicked) }, Modifier.fillMaxWidth())
-            if (uiState.isPro) GhostButton(tr("إدارة الاشتراك", "Manage subscription"), { onIntent(SettingsIntent.ProClicked) }, Modifier.fillMaxWidth())
-            else GoldButton(tr("جرّب Pro", "Try Pro"), { onIntent(SettingsIntent.ProClicked) }, Modifier.fillMaxWidth())
-        }
-    }
-}
-
 /** Language names stay in their own language so users can always find theirs. */
 @Composable
 private fun LanguageCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit) {
-    AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tr("اللغة", "Language"), style = MaterialTheme.typography.titleLarge)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(AppLanguage.Ar to "العربية", AppLanguage.En to "English").forEach { (lang, label) ->
-                    val modifier = Modifier.weight(1f)
-                    if (uiState.language == lang) GoldButton(label, { onIntent(SettingsIntent.LanguageSelected(lang)) }, modifier)
-                    else GhostButton(label, { onIntent(SettingsIntent.LanguageSelected(lang)) }, modifier)
-                }
-            }
+    com.billsplitter.app.core.ui.SplitCard(gap = 10.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.billsplitter.app.core.ui.AppIconView(com.billsplitter.app.core.ui.AppIcon.Info, size = 18.dp, tint = AppColors.Gold)
+            Text("اللغة · Language", style = MaterialTheme.typography.titleMedium)
         }
+        val langs = listOf(AppLanguage.Ar, AppLanguage.En)
+        com.billsplitter.app.core.ui.SegmentedControl(listOf("العربية", "English"), langs.indexOf(uiState.language), Modifier.fillMaxWidth()) { onIntent(SettingsIntent.LanguageSelected(langs[it])) }
     }
 }
 
 @Composable
 private fun ThemeCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit) {
-    AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tr("المظهر", "Appearance"), style = MaterialTheme.typography.titleLarge)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(ThemeMode.System to tr("تلقائي", "Auto"), ThemeMode.Light to tr("فاتح", "Light"), ThemeMode.Dark to tr("داكن", "Dark")).forEach { (mode, label) ->
-                    val modifier = Modifier.weight(1f)
-                    if (uiState.theme == mode) GoldButton(label, { onIntent(SettingsIntent.ThemeSelected(mode)) }, modifier)
-                    else GhostButton(label, { onIntent(SettingsIntent.ThemeSelected(mode)) }, modifier)
-                }
-            }
+    com.billsplitter.app.core.ui.SplitCard(gap = 10.dp) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            com.billsplitter.app.core.ui.AppIconView(com.billsplitter.app.core.ui.AppIcon.Sliders, size = 18.dp, tint = AppColors.Gold)
+            Text(tr("المظهر", "Appearance"), style = MaterialTheme.typography.titleMedium)
         }
+        val modes = listOf(ThemeMode.System, ThemeMode.Light, ThemeMode.Dark)
+        com.billsplitter.app.core.ui.SegmentedControl(listOf(tr("تلقائي", "Auto"), tr("فاتح", "Light"), tr("غامق", "Dark")), modes.indexOf(uiState.theme), Modifier.fillMaxWidth()) { onIntent(SettingsIntent.ThemeSelected(modes[it])) }
     }
 }
 
 /** Address shared with group mates so they can pay you through InstaPay. */
+/** Canvas: InstaPay is a row in the list card; tapping opens this small editor (save closes it). */
 @Composable
-private fun InstapayCard(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit) {
-    AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(tr("عنوان InstaPay", "InstaPay address"), style = MaterialTheme.typography.titleLarge)
+private fun InstapayDialog(uiState: SettingsUiState, onIntent: (SettingsIntent) -> Unit, onClose: () -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Card).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(tr("عنوان إنستاباي", "InstaPay address"), style = MaterialTheme.typography.titleLarge)
             Text(tr("بيظهر لأعضاء جروباتك عشان يدفعولك بسهولة. سيبه فاضي لو مش عايز تشاركه.", "Shown to your group members so they can pay you easily. Leave it empty if you don't want to share it."), style = MaterialTheme.typography.bodySmall)
             AppField(uiState.instapayText, { onIntent(SettingsIntent.InstapayChanged(it)) }, tr("مثال: name@instapay", "e.g. name@instapay"), Modifier.fillMaxWidth())
-            SoftButton(
-                if (uiState.isSavingInstapay) tr("جاري الحفظ...", "Saving...") else tr("حفظ", "Save"),
-                { if (uiState.instapayText.trim() != uiState.instapaySaved) onIntent(SettingsIntent.InstapaySaveClicked) },
+            com.billsplitter.app.core.ui.PillButton(
+                if (uiState.isSavingInstapay) tr("جاري الحفظ...", "Saving...") else tr("احفظ", "Save"),
+                { if (uiState.instapayText.trim() != uiState.instapaySaved) onIntent(SettingsIntent.InstapaySaveClicked); onClose() },
                 Modifier.fillMaxWidth(),
             )
+            com.billsplitter.app.core.ui.TextLink(tr("إلغاء", "Cancel"), onClose, Modifier.fillMaxWidth(), color = AppColors.Text2)
         }
     }
 }
 
 @Composable
 private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostState, onIntent: (SettingsIntent) -> Unit) {
-    StepScaffold(snackbar = snackbar, title = tr("الحساب", "Account"), tab = com.billsplitter.app.core.ui.AppTab.Settings) {
-        ProCard(uiState, onIntent)
-        LanguageCard(uiState, onIntent)
-        ThemeCard(uiState, onIntent)
+    StepScaffold(snackbar = snackbar, title = if (uiState.user == null) tr("حسابي", "Account") else null, tab = com.billsplitter.app.core.ui.AppTab.Settings) {
         when {
             uiState.isLoading -> LoadingBlock(tr("جاري حذف الحساب...", "Deleting account..."))
             uiState.user == null -> EmptyState(
@@ -155,22 +146,32 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
                 detail = tr("سجّل دخول عشان تمسح الفواتير بالـ AI وتعمل جروبات وتدعو أصحابك.", "Sign in to scan receipts with AI, create groups and invite your friends."),
                 action = tr("سجّل دخول / اعمل حساب", "Sign in / create account") to { onIntent(SettingsIntent.SignInClicked) },
             )
-            else -> {
-                SignedInSection(uiState.user, uiState.quota, onIntent)
-                InstapayCard(uiState, onIntent)
-            }
+            else -> SignedInHeader(uiState.user, uiState.quota)
         }
+        LanguageCard(uiState, onIntent)
+        ThemeCard(uiState, onIntent)
+        var editInstapay by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        if (editInstapay) InstapayDialog(uiState, onIntent) { editInstapay = false }
         if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
 
-        Text(tr("الخصوصية", "Privacy"), style = MaterialTheme.typography.titleMedium)
-        AppCard {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    tr("صورة الفاتورة بتتبعت مرة واحدة للمعالجة بالـ AI عن طريق سيرفرنا، ومبنخزنهاش ولا بنسجّلها.", "Your receipt photo is sent once for AI processing through our server, and we don't store or log it."),
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                if (uiState.aiConsentGiven) GhostButton(tr("إلغاء موافقة الـ AI", "Withdraw AI consent"), { onIntent(SettingsIntent.RevokeConsentClicked) }, Modifier.fillMaxWidth())
-                GhostButton(tr("سياسة الخصوصية", "Privacy policy"), { onIntent(SettingsIntent.PrivacyPolicyClicked) }, Modifier.fillMaxWidth())
+        com.billsplitter.app.core.ui.SplitCard(gap = 0.dp, padding = 16.dp) {
+            if (uiState.user != null) {
+                com.billsplitter.app.core.ui.SettingsRow(
+                    com.billsplitter.app.core.ui.AppIcon.Calc, tr("عنوان إنستاباي", "InstaPay address"),
+                    uiState.instapaySaved.ifBlank { tr("ضيف عنوانك علشان صحابك يدفعولك", "Add yours so friends can pay you") },
+                ) { editInstapay = true }
+                com.billsplitter.app.core.ui.RowDivider()
+            }
+            if (uiState.aiConsentGiven) {
+                com.billsplitter.app.core.ui.SettingsRow(com.billsplitter.app.core.ui.AppIcon.Check, tr("موافقة الذكاء الاصطناعي", "AI consent"), tr("مفعّلة · دوس علشان تسحبها", "On · tap to withdraw")) { onIntent(SettingsIntent.RevokeConsentClicked) }
+                com.billsplitter.app.core.ui.RowDivider()
+            }
+            com.billsplitter.app.core.ui.SettingsRow(com.billsplitter.app.core.ui.AppIcon.Info, tr("سياسة الخصوصية", "Privacy policy"), tr("مش بنحفظ صورة الفاتورة ولا بنسجّلها", "We never store or log your receipt photo")) { onIntent(SettingsIntent.PrivacyPolicyClicked) }
+        }
+        if (uiState.user != null) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.billsplitter.app.core.ui.PillButton(tr("خروج", "Sign out"), { onIntent(SettingsIntent.SignOutClicked) }, Modifier.weight(1f), style = com.billsplitter.app.core.ui.PillStyle.Ghost)
+                com.billsplitter.app.core.ui.PillButton(tr("امسح الحساب", "Delete account"), { onIntent(SettingsIntent.DeleteAccountClicked) }, Modifier.weight(1f), style = com.billsplitter.app.core.ui.PillStyle.Danger)
             }
         }
     }
@@ -190,36 +191,35 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
 }
 
 @Composable
-private fun SignedInSection(user: AuthUser, quota: ScanQuota?, onIntent: (SettingsIntent) -> Unit) {
-    AppCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Avatar(user.displayName.take(1).ifBlank { "👤" }, user.id.hashCode().let { if (it < 0) -it else it })
-            Column(Modifier.weight(1f)) {
-                Text(user.displayName, style = MaterialTheme.typography.titleMedium)
-                Text(user.email, style = MaterialTheme.typography.bodySmall)
-            }
+private fun SignedInHeader(user: AuthUser, quota: ScanQuota?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Box(Modifier.size(58.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AppColors.Action), contentAlignment = Alignment.Center) {
+            Text(user.displayName.trim().take(1).ifBlank { "؟" }, style = MaterialTheme.typography.titleLarge.copy(color = AppColors.OnAction, fontSize = 23.sp))
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(user.displayName, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+            Text(user.email, style = MaterialTheme.typography.bodySmall)
         }
     }
-    AppCard {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(tr("📷 مسحات الفواتير النهارده", "📷 Receipt scans today"), style = MaterialTheme.typography.titleMedium)
-            if (quota == null) {
-                Text(tr("مش قادر أحمّل الرقم دلوقتي — هيظهر لما النت يرجع.", "Can't load the number right now — it will show when you're back online."), style = MaterialTheme.typography.bodySmall)
-            } else {
-                Text(tr("استخدمت ${quota.used} من ${quota.limit}", "Used ${quota.used} of ${quota.limit}"), style = MaterialTheme.typography.bodySmall)
-                val shape = RoundedCornerShape(6.dp)
-                Box(Modifier.fillMaxWidth().height(8.dp).clip(shape).background(AppColors.Bg3)) {
-                    Box(
-                        Modifier.fillMaxWidth(if (quota.limit == 0) 0f else (quota.used.toFloat() / quota.limit).coerceIn(0f, 1f))
-                            .height(8.dp).clip(shape).background(if (quota.exhausted) AppColors.Red else AppColors.Gold),
-                    )
-                }
-                if (quota.exhausted) Hint(tr("خلّصت الحد — بيتجدد 12 بالليل بتوقيت القاهرة. تقدر دلوقتي تدخل الأصناف يدوي.", "You've hit the limit — it resets at midnight Cairo time. You can enter items manually for now."))
+    // Canvas: forest strip with today's scan count.
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AppColors.Hero).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (quota == null) {
+            Text(tr("مش قادر أحمّل عدد المسحات دلوقتي — هيظهر لما النت يرجع.", "Can't load the scan count right now — it will show when you're back online."), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero))
+        } else {
+            Row(Modifier.fillMaxWidth()) {
+                Text(tr("مسحات الفواتير النهارده", "Receipt scans today"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero), modifier = Modifier.weight(1f))
+                Text(tr("${quota.used} من ${quota.limit}", "${quota.used} of ${quota.limit}"), style = MaterialTheme.typography.bodySmall.copy(color = if (quota.exhausted) androidx.compose.ui.graphics.Color(0xFFFFB59F) else AppColors.Action, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
             }
+            val shape = RoundedCornerShape(4.dp)
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(shape).background(AppColors.OnHero.copy(alpha = 0.15f))) {
+                Box(Modifier.fillMaxWidth(if (quota.limit == 0) 0f else (quota.used.toFloat() / quota.limit).coerceIn(0f, 1f)).height(8.dp).clip(shape).background(if (quota.exhausted) androidx.compose.ui.graphics.Color(0xFFFFB59F) else AppColors.Action))
+            }
+            if (quota.exhausted) Text(tr("خلّصت الحد — بيتجدد 12 بالليل بتوقيت القاهرة.", "Limit reached — resets at midnight Cairo time."), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f)))
         }
     }
-    GhostButton(tr("تسجيل الخروج", "Sign out"), { onIntent(SettingsIntent.SignOutClicked) }, Modifier.fillMaxWidth())
-    DangerButton(tr("مسح الحساب", "Delete account"), { onIntent(SettingsIntent.DeleteAccountClicked) }, Modifier.fillMaxWidth())
 }
 
 @Preview

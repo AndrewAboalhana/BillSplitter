@@ -1,3 +1,8 @@
+/**
+ * SettingsUiEffect
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.settings.presentation
 
 sealed interface SettingsUiEffect {

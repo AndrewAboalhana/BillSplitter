@@ -1,3 +1,8 @@
+/**
+ * Components
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -44,32 +49,36 @@ import androidx.compose.ui.unit.sp
 /** Figma Button/Primary: pill, brand/primary, 17 semibold. */
 @Composable
 fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
         modifier
+            .pressScale(src)
             .alpha(if (enabled) 1f else 0.4f)
             .clip(RoundedCornerShape(999.dp))
-            .background(AppColors.Gold)
-            .clickable(enabled = enabled, onClick = onClick)
+            .background(AppColors.Action)
+            .clickable(interactionSource = src, indication = androidx.compose.material3.ripple(), enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnPrimary), textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnAction), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
 /** Figma Button/Secondary: pill, surface + 1dp border. */
 @Composable
 fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
         modifier
+            .pressScale(src)
             .clip(RoundedCornerShape(999.dp))
             .background(AppColors.Card)
             .border(BorderStroke(1.dp, AppColors.Border), RoundedCornerShape(999.dp))
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = src, indication = androidx.compose.material3.ripple(), onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Text), textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Text), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
@@ -88,7 +97,7 @@ fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
     Box(
         modifier.clip(RoundedCornerShape(999.dp)).background(AppColors.Mint).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold), textAlign = TextAlign.Center) }
+    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
 }
 
 /** Small pill for use inside a row next to text (keeps the text column from being squeezed on narrow phones). */
@@ -124,9 +133,9 @@ fun DelButton(onClick: () -> Unit) {
 @Composable
 fun AddButton(onClick: () -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(CircleShape).background(AppColors.Gold).clickable(onClick = onClick),
+        Modifier.size(48.dp).clip(CircleShape).background(AppColors.Action).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { AppIconView(AppIcon.Plus, size = 22.dp, tint = AppColors.OnPrimary) }
+    ) { AppIconView(AppIcon.Plus, size = 22.dp, tint = AppColors.OnAction) }
 }
 
 /* ───────── Cards & text ───────── */
@@ -135,7 +144,7 @@ fun AddButton(onClick: () -> Unit) {
 fun AppCard(modifier: Modifier = Modifier, radius: Int = 24, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(radius.dp)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape).padding(20.dp),
+        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.CardBorder), shape).padding(20.dp),
         content = content,
     )
 }
@@ -145,7 +154,7 @@ fun AppCard(modifier: Modifier = Modifier, radius: Int = 24, content: @Composabl
 fun ListCard(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(24.dp)
     Row(
-        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), shape)
+        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.CardBorder), shape)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

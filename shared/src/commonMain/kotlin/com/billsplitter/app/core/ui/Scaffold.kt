@@ -1,4 +1,9 @@
-﻿package com.billsplitter.app.core.ui
+/**
+ * Scaffold
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
+package com.billsplitter.app.core.ui
 
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
@@ -38,6 +43,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.shadow
@@ -90,8 +96,18 @@ fun StepScaffold(
     bottomLabel: String? = null,
     bottomEnabled: Boolean = true,
     onBottomClick: () -> Unit = {},
+    /** Secondary bottom pill sits beside the main one (two equal columns, secondary first) instead of under it. */
+    secondaryBeside: Boolean = false,
+    /** Main bottom button in forest (canvas "اعمل الجروب") instead of lime. */
+    bottomForest: Boolean = false,
+    /** Optional 44dp action at the end of the top bar (e.g. invite circle); replaces the balancing spacer. */
+    topAction: (@Composable () -> Unit)? = null,
+    /** Custom pinned bottom bar (e.g. group "صوّر فاتورة" + "مصروف"); used instead of bottomLabel. */
+    bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // A plain "Back" secondary action moves to the top bar; other secondary actions (OK, Remind…) stay as a bottom pill.
+    val headerBack: (() -> Unit)? = topBack ?: onBack?.takeIf { secondaryLabel == tr("رجوع", "Back") }
     Box(modifier.fillMaxSize()) {
         AppBackdrop()
         Column(
@@ -105,24 +121,41 @@ fun StepScaffold(
                         Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 20.dp, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        if (topBack != null) {
-                            Box(
-                                Modifier.size(44.dp).clip(CircleShape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.Border), CircleShape).clickable(onClick = topBack),
-                                contentAlignment = Alignment.Center,
-                            ) { AppIconView(AppIcon.ChevronLeft, Modifier.graphicsLayer(scaleX = -1f), size = 22.dp) }
-                        }
-                        if (title != null) {
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(title, style = MaterialTheme.typography.headlineMedium)
-                                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 28.sp, color = AppColors.Text2))
+                        if (headerBack != null) {
+                            // Canvas top bar: white back circle (start), centred title, balancing spacer (end).
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Box(
+                                    Modifier.size(44.dp).clip(CircleShape).background(AppColors.Card).clickable(onClick = headerBack),
+                                    contentAlignment = Alignment.Center,
+                                ) { AppIconView(AppIcon.ChevronLeft, Modifier.graphicsLayer(scaleX = -1f), size = 20.dp) }
+                                Text(title.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                                if (topAction != null) topAction() else Box(Modifier.size(44.dp))
+                            }
+                            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
+                        } else if (title != null) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(title, style = MaterialTheme.typography.headlineMedium.copy(fontSize = 26.sp, fontWeight = FontWeight.Bold))
+                                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
                             }
                         }
                         content()
                     }
-                    if (bottomLabel != null || onBack != null) {
+                    if (bottomBar != null) {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = if (tab == null) 16.dp else 12.dp)) { bottomBar() }
+                    } else if (bottomLabel != null || (onBack != null && headerBack !== onBack)) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = if (tab == null) 16.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                            if (bottomLabel != null) GoldButton(bottomLabel, onBottomClick, Modifier.fillMaxWidth(), enabled = bottomEnabled)
-                            if (onBack != null) GhostButton(secondaryLabel, onBack, Modifier.fillMaxWidth())
+                            if (secondaryBeside && bottomLabel != null && onBack != null && headerBack !== onBack) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    GhostButton(secondaryLabel, onBack, Modifier.weight(1f))
+                                    GoldButton(bottomLabel, onBottomClick, Modifier.weight(1f), enabled = bottomEnabled)
+                                }
+                            } else {
+                                if (bottomLabel != null) {
+                                    if (bottomForest) PillButton(bottomLabel, onBottomClick, Modifier.fillMaxWidth(), style = PillStyle.Forest, enabled = bottomEnabled)
+                                    else GoldButton(bottomLabel, onBottomClick, Modifier.fillMaxWidth(), enabled = bottomEnabled)
+                                }
+                                if (onBack != null && headerBack !== onBack) GhostButton(secondaryLabel, onBack, Modifier.fillMaxWidth())
+                            }
                         }
                     }
                 }
@@ -132,7 +165,7 @@ fun StepScaffold(
             }
             if (tab != null) {
                 val onTab = LocalTabAction.current
-                AppTabBar(tab, onTab, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)))
+                AppTabBar(tab, onTab)
             }
         }
     }
@@ -141,11 +174,12 @@ fun StepScaffold(
 /** Figma "Progress" block of the assign screen: caption + 8dp track with a primary bar. */
 @Composable
 fun StepProgress(label: String, fraction: Float, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall)
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Border)) {
-            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Gold))
+    // Canvas: 8dp track with a teal bar and the caption beside it.
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Border)) {
+            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Accent))
         }
+        Text(label, style = MaterialTheme.typography.bodySmall)
     }
 }
 

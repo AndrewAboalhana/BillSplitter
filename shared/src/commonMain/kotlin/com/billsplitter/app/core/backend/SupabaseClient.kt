@@ -1,3 +1,8 @@
+/**
+ * SupabaseClient
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.backend
 
 import com.billsplitter.app.core.i18n.tr
@@ -57,6 +62,17 @@ class SupabaseClient(
         return toSession(parseObject(text), fallbackName = email.substringBefore('@'))
     }
 
+    /**
+     * Native social sign-in: exchanges a Google/Apple ID token for a Supabase session (`grant_type=id_token`).
+     * [nonce] is the raw nonce whose SHA-256 was put in the token request. [fallbackName] fills the profile name.
+     */
+    suspend fun signInWithIdToken(provider: String, idToken: String, nonce: String?, fallbackName: String?): AuthSession {
+        val body = buildJsonObject { put("provider", provider); put("id_token", idToken); if (nonce != null) put("nonce", nonce) }
+        val (status, text) = send(HttpMethod.Post, "${base()}/auth/v1/token?grant_type=id_token", body, token = null)
+        if (status !in 200..299) throw errorFrom(status, text)
+        return toSession(parseObject(text), fallbackName = fallbackName ?: "")
+    }
+
     /** Anonymous sign-in (needs "Allow anonymous sign-ins" in Supabase Auth). Lets the scan quota work without an account. */
     suspend fun signInAnonymously(): AuthSession {
         val (status, text) = send(HttpMethod.Post, "${base()}/auth/v1/signup", buildJsonObject { }, token = null)
@@ -75,6 +91,19 @@ class SupabaseClient(
     /** PostgREST read, e.g. get("groups?select=id,name&order=created_at.desc"). */
     suspend fun get(pathAndQuery: String): JsonElement =
         parse(authed(HttpMethod.Get, "${base()}/rest/v1/$pathAndQuery", null))
+
+    /** PostgREST read for public tables (RLS open to anon): uses the session when there is one, else the anon key. */
+    suspend fun publicGet(pathAndQuery: String): JsonElement {
+        val token = sessions.session.value?.accessToken
+        val (status, text) = send(HttpMethod.Get, "${base()}/rest/v1/$pathAndQuery", null, token)
+        if (status == 401 && token != null) {
+            val (s2, t2) = send(HttpMethod.Get, "${base()}/rest/v1/$pathAndQuery", null, null)
+            if (s2 !in 200..299) throw errorFrom(s2, t2)
+            return parse(t2)
+        }
+        if (status !in 200..299) throw errorFrom(status, text)
+        return parse(text)
+    }
 
     /** Invokes an Edge Function. Non-2xx responses throw [BackendException] carrying the JSON body. */
     suspend fun callFunction(name: String, body: JsonObject): JsonObject =

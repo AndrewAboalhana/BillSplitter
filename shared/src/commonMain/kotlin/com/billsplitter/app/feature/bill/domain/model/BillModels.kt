@@ -1,3 +1,8 @@
+/**
+ * BillModels
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.bill.domain.model
 
 import com.billsplitter.app.core.i18n.tr
@@ -6,6 +11,8 @@ data class Person(
     val name: String,
     val emoji: String,
     val colorIndex: Int,
+    /** "ده أنا" — the user marked this person as themselves (at most one per bill). */
+    val isMe: Boolean = false,
 )
 
 data class BillItem(
@@ -30,6 +37,7 @@ data class DetectedAdjustments(
     val tip: Double? = null,
     val tipPercent: Boolean = false,
     val deposit: Double? = null,
+    val merchant: String? = null,
 ) {
     /** Arabic names of the adjustments that were found (value > 0), for the "detected" message. */
     val foundNames: List<String>
@@ -51,6 +59,8 @@ data class Bill(
     val serviceRate: Double = 0.0,
     val vatRate: Double = 0.0,
     val currency: String = "",
+    /** Shop / restaurant name (from the scan; empty when unknown or typed manually). */
+    val merchant: String = "",
     val serviceOn: Boolean = true,
     val vatOn: Boolean = true,
     /** Applied to the items before service and VAT. */

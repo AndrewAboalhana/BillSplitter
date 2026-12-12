@@ -1,3 +1,8 @@
+/**
+ * HistoryUiState
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.history.presentation
 
 import com.billsplitter.app.core.base.BaseUiState
@@ -9,4 +14,9 @@ data class HistoryUiState(
     val entries: List<HistoryEntry> = emptyList(),
     val expandedId: Long? = null,
     val confirmClear: Boolean = false,
+    /** "الشهر ده" chip selected. */
+    val filter: HistoryFilter = HistoryFilter.All,
 ) : BaseUiState
+
+/** History chips: الكل / الشهر ده / فيها أنا. */
+enum class HistoryFilter { All, ThisMonth, Mine }

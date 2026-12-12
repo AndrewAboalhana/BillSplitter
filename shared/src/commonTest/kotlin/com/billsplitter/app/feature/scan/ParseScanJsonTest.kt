@@ -1,3 +1,8 @@
+/**
+ * ParseScanJsonTest
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan
 
 import com.billsplitter.app.feature.scan.data.repository.parseScanJson
@@ -14,6 +19,14 @@ class ParseScanJsonTest {
         assertEquals(25.5, r.items[0].price)
         assertEquals(12.0, r.serviceRate)
         assertEquals("EGP", r.currency)
+    }
+
+    @Test
+    fun readsMerchantAndIgnoresBlank() {
+        val r = parseScanJson("""{"merchant":"  Zooba  ","items":[{"name":"a","price":5}]}""")
+        assertEquals("Zooba", r.merchant)
+        assertEquals(null, parseScanJson("""{"merchant":"","items":[]}""").merchant)
+        assertEquals(null, parseScanJson("""{"items":[]}""").merchant)
     }
 
     @Test

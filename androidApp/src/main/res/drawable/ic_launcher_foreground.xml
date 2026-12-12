@@ -1,9 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Brand mark (design canvas "الهوية الجديدة", 96x96) centred in the 66dp adaptive safe zone. -->
-    <group android:scaleX="0.68" android:scaleY="0.68" android:translateX="21.4" android:translateY="21.4">
-        <path android:fillColor="#F0A24B" android:pathData="M28,12H68A4,4 0 0,1 72,16V35L24,55V16A4,4 0 0,1 28,12Z"/>
-        <path android:fillColor="#2F5D50" android:pathData="M24,58L72,38V78L66,83L60,78L54,83L48,78L42,83L36,78L30,83L24,78Z"/>
-        <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round" android:strokeAlpha="0.9" android:pathData="M32,22H56M32,29H46M32,68H52"/>
+    <!-- Split mark: a receipt torn in two (design canvas "Split — New Identity", viewBox 112), centred in the 66dp safe zone. -->
+    <group android:scaleX="0.62" android:scaleY="0.62" android:translateX="19.3" android:translateY="19.3">
+        <path android:fillColor="#C6F24E" android:pathData="M33,19H53L49,31L57,43L49,55L57,67L49,79L45,87L39,83L33,87L27,83V25Q27,19,33,19Z"/>
+        <path android:fillColor="#F1F3EE" android:pathData="M59,25H79Q85,25,85,31V89L77,93L69,89L61,93L55,85L63,73L55,61L63,49L55,37Z"/>
+        <path android:strokeColor="#0F3D2E" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M34,37H45M34,47H42M69,55H78M67,65H78"/>
     </group>
 </vector>

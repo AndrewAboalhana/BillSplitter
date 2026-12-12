@@ -1,5 +1,16 @@
+/**
+ * AdjustmentsSection — the "ظبط الفاتورة" card of the Review step (canvas › Review items + adjustments).
+ *
+ * - One white card titled "ظبط الفاتورة"; rows in canvas order: خدمة, ضريبة, توصيل, خصم (+ بقشيش, عربون).
+ * - Each row: name, value caption (teal when on, "—" muted when empty), forest/lime switch. Tap the row to edit.
+ * - Turning a row on while its value is 0 opens the editor; saving 0 shows the yellow "القيمة ٠ …" strip under the card.
+ * - [AdjustmentDialog]: percent/amount mode (discount, tip), value field, Save / Cancel.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan.presentation
 
+import androidx.compose.ui.unit.sp
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -43,42 +54,49 @@ import com.billsplitter.app.feature.bill.domain.model.Bill
 private data class AdjInfo(val kind: AdjustmentKind, val emoji: String, val title: String)
 
 private val ADJUSTMENTS = listOf(
-    AdjInfo(AdjustmentKind.Tax, "🧾", tr("الضريبة", "VAT")),
-    AdjInfo(AdjustmentKind.Service, "🛎️", tr("الخدمة", "Service")),
-    AdjInfo(AdjustmentKind.Delivery, "🛵", tr("التوصيل", "Delivery")),
-    AdjInfo(AdjustmentKind.Discount, "🏷️", tr("الخصم", "Discount")),
-    AdjInfo(AdjustmentKind.Tip, "💛", tr("البقشيش", "Tip")),
-    AdjInfo(AdjustmentKind.Deposit, "💵", tr("العربون", "Deposit")),
+    AdjInfo(AdjustmentKind.Service, "🛎️", tr("خدمة", "Service")),
+    AdjInfo(AdjustmentKind.Tax, "🧾", tr("ضريبة", "VAT")),
+    AdjInfo(AdjustmentKind.Delivery, "🛵", tr("توصيل", "Delivery")),
+    AdjInfo(AdjustmentKind.Discount, "🏷️", tr("خصم", "Discount")),
+    AdjInfo(AdjustmentKind.Tip, "💛", tr("بقشيش", "Tip")),
+    AdjInfo(AdjustmentKind.Deposit, "💵", tr("عربون", "Deposit")),
 )
 
 private fun Bill.caption(kind: AdjustmentKind, cur: String): String {
     fun Adjustment.text() = if (percent) "${value.toInputText()}%" else "${value.format2()} $cur"
     return when (kind) {
-        AdjustmentKind.Tax -> if (vatRate > 0.0) "${vatRate.toInputText()}%" else tr("غير مضافة", "Not added")
-        AdjustmentKind.Service -> if (serviceRate > 0.0) "${serviceRate.toInputText()}%" else tr("غير مضافة", "Not added")
-        AdjustmentKind.Discount -> if (discount.value > 0.0) discount.text() else tr("غير مضاف", "Not added")
-        AdjustmentKind.Delivery -> if (delivery.value > 0.0) delivery.text() else tr("غير مضاف", "Not added")
-        AdjustmentKind.Tip -> if (tip.value > 0.0) tip.text() else tr("غير مضاف", "Not added")
-        AdjustmentKind.Deposit -> if (deposit.value > 0.0) deposit.text() else tr("غير مضاف", "Not added")
+        AdjustmentKind.Tax -> if (vatRate > 0.0) "${vatRate.toInputText()}%" else "—"
+        AdjustmentKind.Service -> if (serviceRate > 0.0) "${serviceRate.toInputText()}%" else "—"
+        AdjustmentKind.Discount -> if (discount.value > 0.0) discount.text() else "—"
+        AdjustmentKind.Delivery -> if (delivery.value > 0.0) delivery.text() else "—"
+        AdjustmentKind.Tip -> if (tip.value > 0.0) tip.text() else "—"
+        AdjustmentKind.Deposit -> if (deposit.value > 0.0) deposit.text() else "—"
     }
 }
 
-/** "تعديلات الفاتورة": each extra charge/discount can be switched on or off and customized after the items are scanned. */
+/**
+ * Canvas "Review items + adjustments" › ظبط الفاتورة: one white card, a row per charge/discount with its value
+ * (tap to customize) and a forest/lime switch. Turning one on with value 0 opens the editor (ViewModel shows the toast).
+ */
 @Composable
 internal fun AdjustmentsSection(uiState: ScanUiState, cur: String, onIntent: (ScanIntent) -> Unit) {
-    Text(tr("تعديلات الفاتورة", "Bill adjustments"), style = MaterialTheme.typography.titleMedium)
-    ADJUSTMENTS.chunked(2).forEach { pair ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            pair.forEach { info ->
-                AdjustmentCard(
-                    emoji = info.emoji, title = info.title, caption = uiState.bill.caption(info.kind, cur),
-                    on = uiState.bill.isOn(info.kind),
-                    onToggle = { onIntent(ScanIntent.AdjustmentToggled(info.kind, it)) },
-                    onCustomize = { onIntent(ScanIntent.AdjustmentEditClicked(info.kind)) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
+    com.billsplitter.app.core.ui.SplitCard(gap = 0.dp) {
+        Text(tr("ظبط الفاتورة", "Bill adjustments"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 4.dp))
+        ADJUSTMENTS.forEach { info ->
+            AdjustmentRow(
+                title = info.title, caption = uiState.bill.caption(info.kind, cur), on = uiState.bill.isOn(info.kind),
+                onToggle = { onIntent(ScanIntent.AdjustmentToggled(info.kind, it)) },
+                onCustomize = { onIntent(ScanIntent.AdjustmentEditClicked(info.kind)) },
+            )
         }
+    }
+    // Canvas: soft yellow note right under the card (instead of a snackbar).
+    uiState.adjustmentHint?.let { hint ->
+        Text(
+            hint,
+            style = MaterialTheme.typography.bodySmall.copy(color = Color(0xFF6B5310), lineHeight = 19.sp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color(0xFFFBF3D6)).padding(horizontal = 14.dp, vertical = 10.dp),
+        )
     }
     uiState.editing?.let { kind ->
         AdjustmentDialog(
@@ -90,33 +108,20 @@ internal fun AdjustmentsSection(uiState: ScanUiState, cur: String, onIntent: (Sc
 }
 
 @Composable
-private fun AdjustmentCard(
-    emoji: String, title: String, caption: String, on: Boolean,
-    onToggle: (Boolean) -> Unit, onCustomize: () -> Unit, modifier: Modifier = Modifier,
-) {
-    val shape = RoundedCornerShape(20.dp)
-    Column(modifier.clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, if (on) AppColors.Gold else AppColors.Border), shape)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(emoji, style = MaterialTheme.typography.titleLarge)
-                Switch(
-                    checked = on, onCheckedChange = onToggle,
-                    colors = SwitchDefaults.colors(
-                        checkedTrackColor = AppColors.Gold, checkedThumbColor = Color.White, checkedBorderColor = AppColors.Gold,
-                        uncheckedTrackColor = AppColors.Border, uncheckedThumbColor = Color.White, uncheckedBorderColor = AppColors.Border,
-                    ),
-                )
-            }
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(caption, style = MaterialTheme.typography.bodySmall)
-        }
-        Row(
-            Modifier.fillMaxWidth().background(AppColors.Mint).clickable(onClick = onCustomize).padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(tr("تخصيص", "Customize"), style = MaterialTheme.typography.titleMedium)
-            AppIconView(AppIcon.Sliders, size = 18.dp, tint = AppColors.Text2)
-        }
+private fun AdjustmentRow(title: String, caption: String, on: Boolean, onToggle: (Boolean) -> Unit, onCustomize: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onCustomize).padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(caption, style = MaterialTheme.typography.bodySmall.copy(color = if (on) AppColors.Green else AppColors.Text2, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+        Switch(
+            checked = on, onCheckedChange = onToggle,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = AppColors.Hero, checkedThumbColor = AppColors.Action, checkedBorderColor = AppColors.Hero,
+                uncheckedTrackColor = AppColors.Border, uncheckedThumbColor = Color.White, uncheckedBorderColor = AppColors.Border,
+            ),
+        )
     }
 }
 

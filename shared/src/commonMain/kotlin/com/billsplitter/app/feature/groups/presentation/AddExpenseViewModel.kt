@@ -1,3 +1,8 @@
+/**
+ * AddExpenseViewModel
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.groups.presentation
 
 import com.billsplitter.app.core.i18n.tr
@@ -22,7 +27,11 @@ class AddExpenseViewModel(
 
     override fun onIntent(intent: AddExpenseIntent) {
         when (intent) {
-            AddExpenseIntent.Started -> if (scanSession.active.value) resumeAfterScan() else load()
+            AddExpenseIntent.Started -> when {
+                scanSession.active.value -> resumeAfterScan()
+                scanSession.scanOnOpen.value -> { scanSession.scanOnOpen.value = false; load(); onIntent(AddExpenseIntent.ScanClicked) }
+                else -> load()
+            }
             AddExpenseIntent.RetryClicked -> load()
             AddExpenseIntent.ScanClicked -> {
                 resetBill()

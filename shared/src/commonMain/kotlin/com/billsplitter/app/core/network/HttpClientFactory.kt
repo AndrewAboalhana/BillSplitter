@@ -1,3 +1,8 @@
+/**
+ * HttpClientFactory
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.network
 
 import io.ktor.client.HttpClient

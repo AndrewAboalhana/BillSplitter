@@ -1,6 +1,29 @@
+/**
+ * AuthScreen — sign in / create account (canvas "Split — New Identity" › Auth).
+ *
+ * - Top bar: back circle only.
+ * - Brand block: torn-receipt logo + "split." wordmark (teal dot), "أهلاً بيك" / "اعمل حسابك" 28sp,
+ *   "ادخل علشان فواتيرك وجروباتك تتزامن على كل أجهزتك."
+ * - Segmented دخول / حساب جديد; fields: الاسم (sign-up only), الإيميل, الباسورد (+ "٨ حروف على الأقل" on sign-up).
+ * - Success / error banners from [AuthUiState].
+ * - "أو" + "كمّل بـ Google" (white) / "كمّل بـ Apple" (black) when the platform supports them (SocialSignIn).
+ * - Bottom: lime "دخول" / "إنشاء الحساب"; footer link "أو كمّل كضيف وصوّر من غير حساب" goes back.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.auth.presentation
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import kotlinx.coroutines.launch
+import com.billsplitter.app.core.ui.pressScale
+import com.billsplitter.app.core.ui.AppColors
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.unit.sp
 import com.billsplitter.app.core.i18n.tr
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,9 +81,7 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
     val signUp = uiState.mode == AuthMode.SignUp
     StepScaffold(
         snackbar = snackbar,
-        title = if (signUp) tr("اعمل حسابك", "Create your account") else tr("أهلاً بيك", "Welcome"),
-        subtitle = tr("سجّل دخولك عشان فواتيرك وجروباتك تتزامن.", "Sign in so your bills and groups sync."),
-        onBack = { onIntent(AuthIntent.BackClicked) },
+        topBack = { onIntent(AuthIntent.BackClicked) },
         bottomLabel = when {
             uiState.isLoading -> tr("جاري التحميل...", "Loading...")
             signUp -> tr("إنشاء الحساب", "Create account")
@@ -69,6 +90,16 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
         bottomEnabled = !uiState.isLoading,
         onBottomClick = { onIntent(AuthIntent.SubmitClicked) },
     ) {
+        // Brand block: logo + wordmark (teal dot), big greeting, one-line why.
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                com.billsplitter.app.core.ui.AppLogo(40.dp)
+                com.billsplitter.app.core.ui.Wordmark(28.sp, AppColors.Text, androidx.compose.ui.graphics.Color(0xFF1F8A70))
+            }
+            Text(if (signUp) tr("اعمل حسابك", "Create your account") else tr("أهلاً بيك", "Welcome"), style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+            Text(tr("ادخل علشان فواتيرك وجروباتك تتزامن على كل أجهزتك.", "Sign in so your bills and groups sync across all your devices."), style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.Text2, fontSize = 15.sp, lineHeight = 24.sp))
+        }
+        com.billsplitter.app.core.ui.SegmentedControl(listOf(tr("دخول", "Sign in"), tr("حساب جديد", "New account")), if (signUp) 1 else 0, Modifier.fillMaxWidth()) { if ((it == 1) != signUp) onIntent(AuthIntent.ModeToggled) }
         if (uiState.infoMessage != null) InlineSuccess(uiState.infoMessage)
         if (signUp) LabeledField(tr("الاسم", "Name")) { AppField(uiState.name, { onIntent(AuthIntent.NameChanged(it)) }, tr("اسمك (بيظهر لأصحابك)", "Your name (shown to your friends)"), Modifier.fillMaxWidth()) }
         LabeledField(tr("الإيميل", "Email")) { AppField(uiState.email, { onIntent(AuthIntent.EmailChanged(it)) }, tr("اكتب هنا", "Type here"), Modifier.fillMaxWidth(), keyboardType = KeyboardType.Email) }
@@ -80,13 +111,14 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
             )
         }
         if (uiState.errorMessage != null) InlineError(uiState.errorMessage)
+        if (signUp) Text(tr("٨ حروف على الأقل", "At least 8 characters"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+        SocialButtons(uiState.isLoading, onIntent)
+        // Guest path (canvas footer link): back to the app without an account.
         Text(
-            if (signUp) tr("عندك حساب؟ سجّل دخول", "Have an account? Sign in") else tr("معندكش حساب؟ اعمل واحد", "No account? Create one"),
-            style = MaterialTheme.typography.labelLarge.copy(color = com.billsplitter.app.core.ui.AppColors.Gold),
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).clickableNoRipple { onIntent(AuthIntent.ModeToggled) },
+            tr("أو كمّل كضيف وصوّر من غير حساب", "Or continue as a guest and scan without an account"),
+            style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp), textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clickable { onIntent(AuthIntent.BackClicked) }.padding(vertical = 6.dp),
         )
-        Banner(BannerKind.Info, tr("الحساب بيخلّي فواتيرك وجروباتك تتزامن على كل أجهزتك.", "An account keeps your bills and groups synced across all your devices."))
     }
 }
 
@@ -94,4 +126,56 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
 @Composable
 private fun AuthPreview() {
     AppTheme { AuthContent(AuthUiState(mode = AuthMode.SignUp, errorMessage = tr("الإيميل ده مسجّل قبل كده", "This email is already registered")), remember { SnackbarHostState() }) {} }
+}
+
+/**
+ * "أو" divider + native social buttons: white "كمّل بـ Google" (G mark) and black "كمّل بـ Apple".
+ * Each opens the platform sheet; a token goes to the ViewModel, a real error shows inline, cancel stays quiet.
+ * Hidden entirely when no provider is available on this platform/build.
+ */
+@Composable
+private fun SocialButtons(busy: Boolean, onIntent: (AuthIntent) -> Unit) {
+    val social = com.billsplitter.app.core.auth.rememberSocialSignIn()
+    if (!social.googleAvailable && !social.appleAvailable) return
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun launch(p: com.billsplitter.app.core.auth.SocialProvider) {
+        if (busy) return
+        scope.launch {
+            social.signIn(p)
+                .onSuccess { onIntent(AuthIntent.SocialTokenReceived(p, it)) }
+                .onFailure { e ->
+                    // The reason is shown (short) so setup problems (missing Android OAuth client / SHA-1) are visible.
+                    if (e !is com.billsplitter.app.core.auth.SocialCancelled) onIntent(AuthIntent.SocialFailed(
+                        tr("معرفناش ندخّلك، جرّب تاني", "Couldn't sign you in, try again") + (e.message?.take(120)?.let { "\n($it)" } ?: ""),
+                    ))
+                }
+        }
+    }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f).height(1.dp).background(AppColors.Border))
+        Text(tr("أو", "or"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+        androidx.compose.foundation.layout.Box(Modifier.weight(1f).height(1.dp).background(AppColors.Border))
+    }
+    if (social.googleAvailable) SocialPill(tr("كمّل بـ Google", "Continue with Google"), AppColors.Card, AppColors.Text, border = true, mark = {
+        Text("G", style = MaterialTheme.typography.titleMedium.copy(color = androidx.compose.ui.graphics.Color(0xFF4285F4), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+    }) { launch(com.billsplitter.app.core.auth.SocialProvider.Google) }
+    if (social.appleAvailable) SocialPill(tr("كمّل بـ Apple", "Continue with Apple"), androidx.compose.ui.graphics.Color.Black, androidx.compose.ui.graphics.Color.White, border = false, mark = {
+        Text("\uF8FF", style = MaterialTheme.typography.titleMedium.copy(color = androidx.compose.ui.graphics.Color.White))
+    }) { launch(com.billsplitter.app.core.auth.SocialProvider.Apple) }
+}
+
+@Composable
+private fun SocialPill(label: String, bg: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color, border: Boolean, mark: @Composable () -> Unit, onClick: () -> Unit) {
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(999.dp)
+    Row(
+        Modifier.fillMaxWidth().pressScale(src).height(52.dp).clip(shape).background(bg)
+            .then(if (border) Modifier.border(1.5.dp, AppColors.Border, shape) else Modifier)
+            .clickable(interactionSource = src, indication = androidx.compose.material3.ripple(), onClick = onClick),
+        horizontalArrangement = Arrangement.spacedBy(10.dp, androidx.compose.ui.Alignment.CenterHorizontally),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        mark()
+        Text(label, style = MaterialTheme.typography.labelLarge.copy(color = ink, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+    }
 }

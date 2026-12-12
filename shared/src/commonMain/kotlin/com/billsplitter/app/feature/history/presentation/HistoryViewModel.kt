@@ -1,3 +1,8 @@
+/**
+ * HistoryViewModel
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.history.presentation
 
 import com.billsplitter.app.core.i18n.tr
@@ -37,6 +42,7 @@ class HistoryViewModel(
             HistoryIntent.ClearClicked -> setState { copy(confirmClear = true) }
             HistoryIntent.ClearConfirmed -> { clearHistory(); setState { copy(confirmClear = false, expandedId = null) }; sendEffect(HistoryUiEffect.ShowMessage(tr("اتمسح السجل", "History cleared"))) }
             HistoryIntent.DialogDismissed -> setState { copy(confirmClear = false) }
+            is HistoryIntent.FilterChanged -> setState { copy(filter = intent.filter, expandedId = null) }
         }
     }
 }

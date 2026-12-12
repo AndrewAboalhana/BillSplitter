@@ -1,3 +1,8 @@
+/**
+ * Format
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.ui
 
 import com.billsplitter.app.core.i18n.tr
@@ -101,4 +106,39 @@ fun dueCaption(iso: String, nowMs: Long): String {
         else -> tr("بعد $days يوم", "In $days day")
     }
     return "$iso · $rel"
+}
+
+/**
+ * Friendly date for headers and lists, e.g. "الاتنين، ٧ ديسمبر" / "Monday, 7 Dec".
+ * Uses Cairo time (UTC+2, Egypt has no DST) so "today" flips at local midnight. Pure Kotlin.
+ */
+fun friendlyDate(epochMs: Long): String {
+    val local = epochMs + 2 * 3_600_000L
+    val iso = formatDateTime(local) // yyyy-MM-dd HH:mm
+    val month = iso.substring(5, 7).toInt()
+    val day = iso.substring(8, 10).toInt()
+    val weekday = ((local.floorDiv(86_400_000L) + 4).mod(7L)).toInt() // 1970-01-01 was a Thursday (index 4, Sunday = 0)
+    val arDays = listOf("الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت")
+    val enDays = listOf("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
+    val arMonths = listOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")
+    val enMonths = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    return tr("${arDays[weekday]}، $day ${arMonths[month - 1]}", "${enDays[weekday]}, $day ${enMonths[month - 1]}")
+}
+
+/** "النهارده" / "امبارح" / "3 ديسمبر" in Cairo time — the day caption on history rows. */
+fun dayLabel(epochMs: Long, nowMs: Long): String {
+    val day = (epochMs + 2 * 3_600_000L).floorDiv(86_400_000L)
+    val today = (nowMs + 2 * 3_600_000L).floorDiv(86_400_000L)
+    if (day == today) return tr("النهارده", "Today")
+    if (day == today - 1) return tr("امبارح", "Yesterday")
+    return friendlyDate(epochMs).substringAfter(tr("، ", ", "))
+}
+
+/** True when both instants fall in the same calendar month, Cairo time. */
+fun sameMonth(aMs: Long, bMs: Long): Boolean = formatDateTime(aMs + 2 * 3_600_000L).take(7) == formatDateTime(bMs + 2 * 3_600_000L).take(7)
+
+/** Morning/evening greeting by Cairo hour. */
+fun greeting(epochMs: Long): String {
+    val hour = ((epochMs + 2 * 3_600_000L).mod(86_400_000L) / 3_600_000L).toInt()
+    return if (hour in 5..11) tr("صباح الخير", "Good morning") else tr("مساء الخير", "Good evening")
 }

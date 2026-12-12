@@ -1,3 +1,8 @@
+/**
+ * HistoryUseCases
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.history.domain.usecase
 
 import com.billsplitter.app.feature.bill.domain.model.Bill
@@ -34,6 +39,8 @@ class SaveBillToHistoryUseCase(
                 total = calculateShares.totals(bill).total,
                 itemCount = bill.items.size,
                 people = shares.map { HistoryPerson(it.person.name, it.total) },
+                merchant = bill.merchant,
+                includesMe = bill.people.any { it.isMe },
             ),
         )
     }

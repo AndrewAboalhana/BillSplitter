@@ -1,3 +1,8 @@
+/**
+ * SettingsIntent
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.settings.presentation
 
 import com.billsplitter.app.feature.settings.domain.model.ThemeMode
@@ -15,7 +20,5 @@ sealed interface SettingsIntent {
     data object InstapaySaveClicked : SettingsIntent
     data class ThemeSelected(val mode: ThemeMode) : SettingsIntent
     data class LanguageSelected(val language: com.billsplitter.app.feature.settings.domain.model.AppLanguage) : SettingsIntent
-    data object ProClicked : SettingsIntent
-    data object MemoriesClicked : SettingsIntent
     data object BackClicked : SettingsIntent
 }

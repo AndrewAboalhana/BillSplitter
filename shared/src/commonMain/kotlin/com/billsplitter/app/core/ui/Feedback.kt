@@ -1,3 +1,8 @@
+/**
+ * Feedback
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.ui
 
 import com.billsplitter.app.core.i18n.tr
@@ -48,14 +53,7 @@ fun InlineSuccess(text: String, modifier: Modifier = Modifier) {
 /** Centered spinner block for list screens. */
 @Composable
 fun LoadingBlock(label: String = tr("جاري التحميل...", "Loading..."), modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxWidth().padding(vertical = 36.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        PulsingIllustration(AppIcon.Receipt, AppColors.Mint, AppColors.Gold)
-        Text(label, style = MaterialTheme.typography.bodySmall)
-    }
+    SplitLoader(label, modifier)
 }
 
 /** Empty list or recoverable failure: big emoji, title, detail and an optional action. */
@@ -130,7 +128,7 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
     val shape = RoundedCornerShape(999.dp)
     Box(
         modifier.clip(shape).background(AppColors.Blush)
-            .clickableNoRipple(onClick).padding(horizontal = 24.dp, vertical = 16.dp),
+            .clickableNoRipple(onClick).padding(horizontal = 10.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Red), textAlign = TextAlign.Center) }
+    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Red, fontSize = 15.sp), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
 }

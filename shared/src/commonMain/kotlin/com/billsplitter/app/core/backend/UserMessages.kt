@@ -1,3 +1,8 @@
+/**
+ * UserMessages
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.backend
 
 import com.billsplitter.app.core.i18n.tr
@@ -21,8 +26,6 @@ fun Throwable.toUserMessage(): String {
         "invalid_invite" -> tr("كود الدعوة غلط أو منتهي", "The invite code is wrong or expired")
         "too_many_attempts" -> tr("محاولات كتير غلط — استنى 10 دقايق وجرّب تاني", "Too many wrong attempts — wait 10 minutes and try again")
         "member_limit" -> tr("الجروب وصل للحد الأقصى من الأعضاء", "The group has reached the maximum number of members")
-        "group_read_only" -> tr("الجروب ده للقراءة بس — جدّد Pro علشان تعدّل فيه", "This group is read-only — renew Pro to edit it")
-        "pro_required" -> tr("الميزة دي في Pro", "This feature is in Pro")
         "group_limit" -> tr("الخطة المجانية جروب واحد بس (تعمله أو تدخله). اخرج من جروبك الحالي الأول.", "The free plan allows one group only (create it or join it). Leave your current group first.")
         "invalid_name" -> tr("الاسم مش مقبول — من 1 لـ 60 حرف", "The name isn't accepted — 1 to 60 characters")
         "invalid_title" -> tr("اكتب عنوان للمصروف", "Enter a title for the expense")
@@ -35,9 +38,6 @@ fun Throwable.toUserMessage(): String {
             tr("خلّصت الـ $limit مسحات بتوع النهارده — بيتجدد 12 بالليل. تقدر تدخل الأصناف يدوي", "You've used today's $limit scans — they reset at midnight. You can enter items manually")
         }
         "scan_failed" -> tr("المسح فشل ومحسبناش عليك مسح — جرّب تاني", "The scan failed and we didn't count it — try again")
-        "PGRST202", "42883" -> tr("الميزة دي لسه مش متفعّلة على السيرفر — لازم تحديث قاعدة البيانات (supabase db push)", "This feature isn't enabled on the server yet — the database needs updating (supabase db push)")
-        "memory_limit" -> tr("وصلت للحد الأقصى من الذكريات (200). امسح شوية الأول", "You've reached the memories limit (200). Delete a few first")
-        "too_large" -> tr("الفاتورة كبيرة قوي على الحفظ", "The receipt is too large to save")
         "image_too_large" -> tr("الصورة كبيرة قوي — جرّب صورة أصغر", "The photo is too large — try a smaller one")
         else -> GENERIC
     }

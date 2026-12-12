@@ -1,3 +1,8 @@
+/**
+ * MainActivity
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app
 
 import android.content.Intent
@@ -10,7 +15,11 @@ class MainActivity : ComponentActivity() {
         setAppContent()
         com.billsplitter.app.core.platform.CurrentActivity.set(this)
         // Only on a fresh launch: a recreated activity must not replay an old invite link.
-        if (savedInstanceState == null) handleInviteIntent(intent)
+        if (savedInstanceState == null) { handleInviteIntent(intent); handlePushIntent(intent) }
+        // Android 13+: ask once for notification permission (group activity pushes).
+        if (savedInstanceState == null && android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 41)
     }
 
     override fun onDestroy() {
@@ -23,5 +32,6 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleInviteIntent(intent)
+        handlePushIntent(intent)
     }
 }

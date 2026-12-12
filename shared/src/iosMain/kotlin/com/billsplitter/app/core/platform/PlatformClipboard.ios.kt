@@ -1,3 +1,8 @@
+/**
+ * PlatformClipboard.ios
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.platform
 
 import platform.UIKit.UIPasteboard

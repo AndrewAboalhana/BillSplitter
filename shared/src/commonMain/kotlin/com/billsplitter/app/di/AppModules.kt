@@ -1,3 +1,8 @@
+/**
+ * AppModules
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.di
 
 import com.billsplitter.app.core.navigation.AppNavigator
@@ -21,8 +26,6 @@ import com.billsplitter.app.feature.bill.domain.usecase.UpdateItemUseCase
 import com.billsplitter.app.feature.bill.domain.usecase.UpdateRatesUseCase
 import com.billsplitter.app.feature.home.presentation.HomeViewModel
 import com.billsplitter.app.feature.people.presentation.PeopleViewModel
-import com.billsplitter.app.feature.receipt.presentation.ReceiptStudioViewModel
-import com.billsplitter.app.feature.receipt.presentation.MemoriesViewModel
 import com.billsplitter.app.feature.scan.data.repository.ReceiptScanRepositoryImpl
 import com.billsplitter.app.core.backend.BackendConfig
 import com.billsplitter.app.core.backend.SessionStore
@@ -37,6 +40,7 @@ import com.billsplitter.app.feature.auth.domain.usecase.SignOutUseCase
 import com.billsplitter.app.feature.auth.domain.usecase.SignUpUseCase
 import com.billsplitter.app.feature.auth.presentation.AuthViewModel
 import com.billsplitter.app.feature.groups.data.GroupsRepositoryImpl
+import com.billsplitter.app.feature.notifications.presentation.NotificationsViewModel
 import com.billsplitter.app.feature.groups.domain.repository.GroupsRepository
 import com.billsplitter.app.feature.groups.domain.usecase.AddExpenseUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.AddGhostMemberUseCase
@@ -74,7 +78,6 @@ import com.billsplitter.app.feature.settings.domain.repository.SettingsRepositor
 import com.billsplitter.app.feature.settings.domain.usecase.AcceptAiConsentUseCase
 import com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase
 import com.billsplitter.app.feature.settings.domain.usecase.RevokeAiConsentUseCase
-import com.billsplitter.app.feature.pro.presentation.ProViewModel
 import com.billsplitter.app.feature.settings.presentation.SettingsViewModel
 import com.billsplitter.app.feature.summary.presentation.SummaryViewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -101,6 +104,10 @@ val coreModule = module {
     single { createHttpClient() }
     single { SessionStore(get()) }
     single { SupabaseClient(get(), get(), get()) }
+    single { com.billsplitter.app.core.deeplink.PendingGroupOpen() }
+    // Push: Android overrides PushTokenSource with FCM at startup; iOS keeps NoPushTokenSource for now.
+    single<com.billsplitter.app.core.push.PushTokenSource> { com.billsplitter.app.core.push.NoPushTokenSource }
+    single { com.billsplitter.app.core.push.PushRegistrar(get(), get(), get(), kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)) }
     single { PendingInvite() }
 }
 
@@ -110,16 +117,24 @@ val authModule = module {
     factory { com.billsplitter.app.feature.auth.domain.usecase.HasSessionUseCase(get()) }
     factory { com.billsplitter.app.feature.auth.domain.usecase.EnsureGuestSessionUseCase(get()) }
     factory { SignInUseCase(get()) }
+    factory { com.billsplitter.app.feature.auth.domain.usecase.SignInWithProviderUseCase(get()) }
     factory { SignUpUseCase(get()) }
-    factory { SignOutUseCase(get(), get()) }
-    factory { DeleteAccountUseCase(get(), get()) }
+    factory { SignOutUseCase(get()) }
+    factory { DeleteAccountUseCase(get()) }
     viewModelOf(::AuthViewModel)
 }
 
 val groupsModule = module {
     single { com.billsplitter.app.feature.groups.domain.GroupScanSession() }
     single<GroupsRepository> { GroupsRepositoryImpl(get(), get()) }
+    single<com.billsplitter.app.feature.offers.domain.repository.OffersRepository> { com.billsplitter.app.feature.offers.data.OffersRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.offers.domain.usecase.GetUpcomingOffersUseCase(get()) }
+    single<com.billsplitter.app.feature.notifications.domain.repository.NotificationsRepository> { com.billsplitter.app.feature.notifications.data.NotificationsRepositoryImpl(get(), get()) }
+    factory { com.billsplitter.app.feature.notifications.domain.usecase.GetNotificationsUseCase(get()) }
+    factory { com.billsplitter.app.feature.notifications.domain.usecase.MarkNotificationsReadUseCase(get()) }
     factory { OpenGroupUseCase(get()) }
+    factory { com.billsplitter.app.feature.groups.domain.usecase.GetGroupsOverviewUseCase(get()) }
+    factory { com.billsplitter.app.feature.groups.domain.usecase.SendRemindersUseCase(get()) }
     factory { ObserveActiveGroupIdUseCase(get()) }
     factory { ListGroupsUseCase(get()) }
     factory { SetGroupDueDateUseCase(get()) }
@@ -157,27 +172,14 @@ val billModule = module {
     factory { UpdateItemUseCase(get()) }
     factory { RemoveItemUseCase(get()) }
     factory { UpdateRatesUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.ApplyDetectedAdjustmentsUseCase(get()) }
     factory { com.billsplitter.app.feature.bill.domain.usecase.UpdateAdjustmentUseCase(get()) }
     factory { AddPersonUseCase(get()) }
     factory { RemovePersonUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.MarkMeUseCase(get()) }
     factory { ToggleAssignmentUseCase(get()) }
     factory { AssignAllToEveryoneUseCase(get()) }
     factory { CalculateSharesUseCase() }
-}
-
-val proModule = module {
-    single<com.billsplitter.app.feature.pro.domain.repository.ProRepository> { com.billsplitter.app.feature.pro.data.ProRepositoryImpl(get()) }
-    factory { com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase(get()) }
-    factory { com.billsplitter.app.feature.pro.domain.usecase.RefreshProUseCase(get()) }
-    factory { com.billsplitter.app.feature.pro.domain.usecase.LoadProProductUseCase(get()) }
-    factory { com.billsplitter.app.feature.pro.domain.usecase.ManageSubscriptionUrlUseCase(get()) }
-    factory { com.billsplitter.app.feature.pro.domain.usecase.PurchaseProUseCase(get(), get(), get()) }
-    factory { com.billsplitter.app.feature.pro.domain.usecase.RestorePurchasesUseCase(get(), get()) }
-    single<com.billsplitter.app.feature.pro.domain.repository.SavedPeopleRepository> { com.billsplitter.app.feature.pro.data.SavedPeopleRepositoryImpl(get()) }
-    factory { com.billsplitter.app.feature.pro.domain.usecase.ListSavedPeopleUseCase(get()) }
-    factory { com.billsplitter.app.feature.pro.domain.usecase.SaveSavedPersonUseCase(get()) }
-    factory { com.billsplitter.app.feature.pro.domain.usecase.DeleteSavedPersonUseCase(get()) }
-    viewModelOf(::ProViewModel)
 }
 
 val settingsModule = module {
@@ -186,7 +188,6 @@ val settingsModule = module {
     factory { RevokeAiConsentUseCase(get()) }
     factory { com.billsplitter.app.feature.settings.domain.usecase.SetThemeUseCase(get()) }
     factory { com.billsplitter.app.feature.settings.domain.usecase.SetLanguageUseCase(get()) }
-    factory { com.billsplitter.app.feature.bill.domain.usecase.ApplyDetectedAdjustmentsUseCase(get()) }
     factory { AcceptAiConsentUseCase(get()) }
     viewModelOf(::SettingsViewModel)
     viewModelOf(::AccountBadgeViewModel)
@@ -219,24 +220,13 @@ val historyModule = module {
 
 val presentationModule = module {
     viewModelOf(::HomeViewModel)
+    viewModelOf(::NotificationsViewModel)
     viewModelOf(::PeopleViewModel)
     viewModelOf(::AssignViewModel)
     viewModelOf(::SummaryViewModel)
-    factory { com.billsplitter.app.feature.receipt.domain.usecase.BuildReceiptTextUseCase() }
-    single { com.billsplitter.app.feature.receipt.domain.ReceiptSource() }
-    single<com.billsplitter.app.feature.receipt.domain.repository.CustomThemesRepository> { com.billsplitter.app.feature.receipt.data.CustomThemesRepositoryImpl(get()) }
-    factory { com.billsplitter.app.feature.receipt.domain.usecase.ListCustomThemesUseCase(get()) }
-    factory { com.billsplitter.app.feature.receipt.domain.usecase.SaveCustomThemeUseCase(get()) }
-    factory { com.billsplitter.app.feature.receipt.domain.usecase.DeleteCustomThemeUseCase(get()) }
-    single<com.billsplitter.app.feature.receipt.domain.repository.MemoriesRepository> { com.billsplitter.app.feature.receipt.data.MemoriesRepositoryImpl(get()) }
-    factory { com.billsplitter.app.feature.receipt.domain.usecase.ListMemoriesUseCase(get()) }
-    factory { com.billsplitter.app.feature.receipt.domain.usecase.SaveMemoryUseCase(get()) }
-    factory { com.billsplitter.app.feature.receipt.domain.usecase.DeleteMemoryUseCase(get()) }
-    viewModelOf(::MemoriesViewModel)
-    viewModelOf(::ReceiptStudioViewModel)
 }
 
-val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, proModule, scanModule, onboardingModule, historyModule, presentationModule)
+val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule)
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
 fun KoinApplication.installAppModules(backend: BackendConfig) {

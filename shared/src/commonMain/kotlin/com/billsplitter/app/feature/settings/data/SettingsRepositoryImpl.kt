@@ -1,3 +1,8 @@
+/**
+ * SettingsRepositoryImpl
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.settings.data
 
 import com.billsplitter.app.core.platform.KeyValueStore

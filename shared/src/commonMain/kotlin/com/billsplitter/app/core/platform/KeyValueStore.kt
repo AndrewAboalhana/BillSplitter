@@ -1,3 +1,8 @@
+/**
+ * KeyValueStore
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.platform
 
 /** Tiny persistent key-value store. Android: SharedPreferences. iOS: NSUserDefaults. */

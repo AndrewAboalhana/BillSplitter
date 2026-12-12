@@ -1,3 +1,8 @@
+/**
+ * GroupsRepositoryImpl
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.groups.data
 
 import com.billsplitter.app.core.backend.BackendException
@@ -40,12 +45,16 @@ class GroupsRepositoryImpl(
     override fun openGroup(id: String) { _active.value = id }
 
     override suspend fun listGroups(): Result<List<GroupSummary>> = call {
-        client.get("groups?select=id,name,currency,group_members(count)&order=created_at.desc").rows().map { g ->
+        (runCatching { client.get("groups?select=id,name,currency,icon,group_members(count),expenses(count)&order=created_at.desc") }
+            // Backend without the icon column yet (migration not applied) → load without it instead of failing.
+            .getOrElse { client.get("groups?select=id,name,currency,group_members(count)&order=created_at.desc") }).rows().map { g ->
             GroupSummary(
                 id = g.str("id"),
                 name = g.str("name"),
                 currency = g.str("currency").ifBlank { "EGP" },
                 memberCount = g["group_members"]?.jsonArray?.firstOrNull()?.jsonObject?.get("count")?.jsonPrimitive?.intOrNull ?: 0,
+                icon = g.str("icon").ifBlank { "sparkle" },
+                expenseCount = g["expenses"]?.jsonArray?.firstOrNull()?.jsonObject?.get("count")?.jsonPrimitive?.intOrNull,
             )
         }
     }
@@ -103,8 +112,11 @@ class GroupsRepositoryImpl(
         )
     }
 
-    override suspend fun createGroup(name: String): Result<String> = call {
-        client.rpc("create_group", buildJsonObject { put("p_name", name) }).jsonPrimitive.content
+    override suspend fun createGroup(name: String, icon: String): Result<String> = call {
+        val id = client.rpc("create_group", buildJsonObject { put("p_name", name) }).jsonPrimitive.content
+        // Icon is a second call so create_group (and its group limit) stays untouched; a failure keeps the default icon.
+        if (icon != "sparkle") runCatching { client.rpc("set_group_icon", buildJsonObject { put("p_group", id); put("p_icon", icon) }) }
+        id
     }
 
     override suspend fun addGhostMember(groupId: String, name: String): Result<String> = call {
@@ -130,6 +142,7 @@ class GroupsRepositoryImpl(
             memberCount = r["member_count"]?.jsonPrimitive?.intOrNull ?: 0,
             ghostName = r["ghost_name"]?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull,
             alreadyMember = r["already_member"]?.jsonPrimitive?.booleanOrNull ?: false,
+            inviterName = r["inviter_name"]?.takeIf { it !is kotlinx.serialization.json.JsonNull }?.jsonPrimitive?.contentOrNull?.ifBlank { null },
         )
     }
 
@@ -141,8 +154,15 @@ class GroupsRepositoryImpl(
         client.rpc("leave_group", buildJsonObject { put("p_group", groupId) }); Unit
     }
 
-    override suspend fun removeMember(groupId: String, memberId: String): Result<Unit> = call {
-        client.rpc("remove_member", buildJsonObject { put("p_group", groupId); put("p_member", memberId) }); Unit
+    override suspend fun sendReminders(groupId: String, memberId: String?): Result<Int> = call {
+        val r = client.rpc("send_reminders", buildJsonObject { put("p_group", groupId); if (memberId != null) put("p_member", memberId) })
+        (r as? JsonPrimitive)?.intOrNull ?: 0
+    }
+
+    override suspend fun removeMember(groupId: String, memberId: String): Result<Boolean> = call {
+        // Older backend returned void (null) → treat as deleted; new one returns 'deleted' / 'kept_as_name'.
+        val r = client.rpc("remove_member", buildJsonObject { put("p_group", groupId); put("p_member", memberId) })
+        (r as? JsonPrimitive)?.contentOrNull != "kept_as_name"
     }
 
     override suspend fun createExpense(

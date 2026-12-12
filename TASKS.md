@@ -155,67 +155,11 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - [x] Migration `20261206160000_one_group_limit.sql`: `max_groups_per_user()` (=1, single place), `create_group` raises `group_limit`, `join_group` returns `{ok:false,error:group_limit}`; counts created OR joined; leaving frees the slot. Test `rpc_test_one_group.sql` + CI steps. Client message in `UserMessages.kt`.
 - [ ] Not verified: needs `supabase db push`; existing users with >1 group keep them (limit applies to new create/join only). Pro will raise the limit (feat/pro). No new screen (error text only).
 
-## Phase 16 — Pro, step 1 (server) — branch feat/pro
-- [x] `20261206170000_pro_entitlements.sql`: `entitlements` (service-role only), `is_pro()`, `my_entitlement()`, `max_groups_for()`, read-only groups after lapse (triggers raise `group_read_only`; oldest group stays writable), `saved_people` (+`list_saved_people` hides names when not Pro, rows kept), `save_person`/`delete_saved_person` (`pro_required`), fixed `leave_group` for last member with expenses. Test `rpc_test_pro.sql`, run locally on Postgres 16 + CI.
-- [ ] Next: Figma first (locked/blurred saved people, read-only group state), then verify-purchase Edge Function (Google Play Developer API + RTDN), then client Billing.
-- Not verified: Play API/RTDN not built; nothing deployed.
-- [x] Figma (Screens AR, Pro states): P1 saved-people picker `66:1089`, P2 locked/blurred names after expiry `66:1137`, P3 read-only group `66:1179`, P4 free one-group limit dialog `66:1215`. Not implemented in code yet. EN mirror pending.
-
-## Phase 17 — Pro: purchases, Edge Functions, client billing (branch feat/pro)
-- [x] Figma (Screens AR): P5 Pro active/manage `68:1089`, P6 settings free card `68:1119`, P7 purchase success `68:1138`, P8 payment pending/failed `68:1160`.
-- [x] Server: `20261206180000_pro_purchases.sql` (+ test), Edge Functions `verify-purchase`, `play-rtdn` (+ `_shared`, Deno tests, CI job `edge-functions`). Owner checklist: `docs/PRO-SETUP.md`.
-- [x] Client (written, NOT compiled locally — CI only): `core/platform/PlatformBilling` (Android = Play Billing 8.0.0 via callbacks; iOS stub), `feature/pro` (repo, use cases, ProViewModel/ProScreen), Settings Pro card, `Route.Pro`.
-- [ ] Not done: P5–P8 pixel-polish in code (uses existing kit components), the gating UI in groups/people (P1–P4: locked names, read-only banner, limit dialog) and Receipt Studio — next steps; StoreKit (iOS); EN mirrors.
-- [ ] Not verified: Play Billing API signatures (8.0.0) compile; nothing purchased on a device; Play product ids `pro_monthly` must exist.
-
-## Phase 18 — Pro limits in the app (P1–P4) · branch `feat/pro`
-- [x] Migration `20261206190000_group_writable_rpc.sql` (`group_writable(p_group)`) + test `rpc_test_pro_writable.sql` + CI step.
-- [x] P1/P2 People: saved names (Pro = tap chips, new names auto-saved; lapsed = blurred locked names + "جدّد Pro وارجّع أسماءك"). Figma P1 `66:1089`, P2 `66:1137`.
-- [x] P3 Group detail read-only: banner + renew button, add expense/invite/ghost/settle blocked. Figma P3 `66:1179`.
-- [x] P4 One-group limit dialog on Groups (create) and Join (code) → Pro screen. Figma P4 `66:1215`.
-- [ ] Not compiled locally: client Kotlin is verified by CI only; blur needs Android 12+ to actually blur (older = plain dots). Not tested on device.
-- [x] Pro scan limit: `scan_pro_daily_limit()`=30 (free 3) in `20261206200000_pro_scan_limit.sql`; Pro skips device/IP caps; `scan-receipt` returns/uses `pro`. Test `rpc_test_pro_scan.sql`. Needs `supabase db push` + redeploy `scan-receipt`.
-
-## Phase 19 — Receipt Studio slice 1 · `feat/pro`
-- [x] `feature/receipt`: data-driven themes (default, christmas, ramadan, eid, birthday, midnight), `ReceiptCard` renderer (stamp, tear lines, emojis, caption, watermark), `ReceiptStudioScreen` (Figma R5 `61:1089`: preview + theme grid + caption), entry "🧾 شارك الفاتورة" on Summary. Everyone previews all themes; sharing a Pro theme → Pro screen; free shares default theme with watermark.
-- [x] Share is TEXT for now (BuildReceiptTextUseCase).
-- [ ] Next slices: PNG capture + share (expect/actual bitmap), R6 styles/fonts/paper/stamp, R9 pay-moment animation, R11 memories (needs DB table), R8 group share. Not compiled locally; layout unverified on device. Free-vs-Pro rule per customization (R6) still to decide.
-
-## Phase 20 — Receipt Studio slices 2–5 · `feat/pro`
-- [x] PNG share: card recorded with `rememberGraphicsLayer` → `ImageBitmap.toPngBytes()` (expect/actual) → `PlatformShare.shareImage` (Android FileProvider `${applicationId}.fileprovider`, cache `shared/receipt.png`; iOS UIActivityViewController). Falls back to text if capture fails.
-- [x] R6 styles (font, background, paper, stamp, motion, hide watermark) in `ReceiptStyle`; any custom style or Pro theme = Pro to share, everyone previews. Figma R6 `61:1206`.
-- [x] R9 motion: paper drop + stamp pop + confetti drift in `ReceiptCard` (replay button). Figma R9 `61:1367`/`61:1400`, spec R12 `61:1501`.
-- [x] R11 memories: migration `20261206210000_receipt_memories.sql` (+ test, CI), `MemoriesScreen` (gallery, year recap, delete, locked = blurred placeholder, no content sent when lapsed). Figma R11 `61:1434`. Save from studio.
-- [x] R8 group share: group detail "🧾 شارك حساب الجروب" → studio with group expenses (`ReceiptSource`). Figma R8 `61:1334`.
-- NOT VERIFIED (no device/Mac here): real layout and animation feel on Android/iOS, blur on Android < 12, FileProvider share, iOS PNG/Share (blind-written), Compose APIs `toImageBitmap`/`asSkiaBitmap` are checked by CI compile only. The studio gained buttons "احفظ في ذكرياتي" / "ذكرياتي" that are not yet drawn in Figma (R5 frame needs them).
-- Needs `supabase db push` for memories.
-
-## Phase 21 — studio feedback round · `feat/pro`
-- [x] Fonts really change now: bundled Amiri (كلاسيك), Aref Ruqaa (رقعة), Lalezar (عريض) in composeResources/font (OFL, see OFL-ReceiptFonts.txt). Old Serif/Monospace had no Arabic glyphs.
-- [x] Paper "ورقة قديمة" (sepia wash, dark edges, specks).
-- [x] Custom stamp message (replaces "عيد سعيد" etc.), also in text share and memories.
-- [x] Custom themes: name, paper/ink/accent colors (swatches + hex), emojis, stamp; Pro; stored on the device (`KeyValueStore`, not synced across devices); travel inside saved memories.
-- [x] Watermark text = app name "قسّم الحساب · Split" (`APP_WATERMARK`). Assumed that is what was asked; change the constant if not.
-- [x] Figma R13 `73:1102` (Screens AR): studio v3 with fonts, old paper, stamp message, custom theme editor, save-memory buttons. Not verified on device.
-- [x] Round 3: receipt header word = "Split"; memory-save errors now say clearly when the server lacks the RPC (needs `supabase db push`); "ذكرياتي" button in Settings; "🎨 عدّل ألوان الثيم ده" copies any ready theme into the editor (new custom theme, built-ins untouched). Free = default theme + default style only; everything else Pro to share (preview is free).
-- [x] History: expanded entry has "🧾 شارك / خصّص الفاتورة" → studio with that bill (`ReceiptSource`); free shares default theme, Pro customizes. Figma: button on History not drawn yet. Not verified on device.
-
-## Phase 22 — group expense split by items · `feat/pro`
-- [x] Group "مصروف جديد" → "🧾 قسّم بالأصناف": scan or type items, then the normal assign screen runs with the group's members as the people (member id = person id). Each member pays only for their items + their share of service/VAT/delivery/tip (same `CalculateSharesUseCase`); members with no items get no row; the expense total = sum of member amounts. Saved through the existing `add_expense` RPC with explicit splits (no server change). Tests: `ItemSplitTest`.
-- [x] Free forever: caption, custom stamp message, plain/lined paper, text/no stamp (`ReceiptStyle.usesPro`). Pro: themes, fonts, backgrounds, grid/vintage paper, round/box stamps, motion, custom themes, hiding watermark. Locked options show 🔒.
-- [ ] Figma: "قسّم بالأصناف" button on the expense form and the "اتقسم بالأصناف" banner not drawn yet. Not verified on device.
-
-## Phase 23 — multi-payer expenses (group) · `feat/pro`
-- [x] One group expense can be paid by several members with different amounts: new `expense_payers` table + `create_expense_multi` RPC (payers must add up; main payer = largest kept in `expenses.paid_by`), balances now read `expense_payers`, single-payer RPC records its payer row via trigger, `remove_member` keeps payers. Migration `20261206220000_multi_payer.sql` (**needs `supabase db push`**), test `rpc_test_multi_payer.sql` (CI step added).
-- [x] Expense form: "👥 أكتر من واحد دفع" → amount per member + live "ناقص/زيادة" banner; list shows "A + B" as payers. Client use case validates sum; no Kotlin unit test (repo fake too big) — covered by the SQL test.
-- [ ] Figma: multi-payer form state + item-split button not drawn yet. Not verified on device.
-
-## Phase 24 — Figma cleanup (palette + design system + real design)
-- [x] New variable collections: `Extras Light/Dark`, `Avatar`, `Receipt Themes`; frame `App palette — from code` `83:45` (extras, avatars, receipt themes, fonts, Free vs Pro). `design/tokens.json` synced to `AppColors.kt` (dark values were stale) + receipt themes/fonts; `design/FIGMA.md` rewritten (old v1 text removed); CLAUDE.md font fixed (Readex Pro).
-- [x] Screens AR regrouped into 6 Sections (ids `83:1543`…`83:1548`). The old dark-gold frames (R1–R13, P1–P8, G12, G13) were re-skinned to the new identity: app chrome bound to `Color Light` variables, receipt paper/theme tiles/themed backgrounds kept.
-- [x] New frames: G14 split by items `83:1430`, G15 several payers `83:1488`.
-- Not done: EN page not updated for groups/Pro; re-skinned frames are role-based (some small chips may need a manual tweak); Dark variants of Pro/Receipt frames not drawn.
-
+## Phase 16 — group item split + multi-payer on the rebrand branch, AI auto-detect of adjustments
+- [x] Ported from `feat/pro`: group expense "🧾 قسّم بالأصناف" (each item to specific members; `BuildItemSplitUseCase`, `ItemSplitTest`) and several payers per expense (`expense_payers` table, `create_expense_multi` RPC, balances read payers; migration `20261206220000_multi_payer.sql` + `rpc_test_multi_payer.sql`, CI steps). **Needs `supabase db push`.** When `feat/pro` merges, expect conflicts only in TASKS/ci.yml (same migration file name/content).
+- [x] Scan now detects everything: service %, VAT %, delivery, discount (amount or %), tip (amount or %), deposit (prompt changed in BOTH `ReceiptPrompt.kt` and `scan-receipt/index.ts`; items must not include those lines). `ApplyDetectedAdjustmentsUseCase`: value>0 → on, reported 0 → off, missing → unchanged. Message lists what was found; all still editable. **Redeploy `scan-receipt`.** Tests: `ParseScanJsonTest`, `DetectedAdjustmentsTest`.
+- [x] Toggle fix for all six adjustments: a switch is "on" only with a value; switching on without one opens the editor + toast "اكتب قيمة … الأول — هتتفعّل أول ما تحفظ"; saving 0 shows a toast. (`Bill.isOn/valueOf`, `ScanViewModel.toggleAdjustment`.)
+- [ ] Prompt change not tried on real receipts (needs a deployed function + real photos). Not compiled locally (CI). Figma: see Phase 24 on `feat/pro` for G14/G15 `83:1430`/`83:1488`; Figma G16 `99:1160` (adjustments with AI-detected values + value-first toast; delivery/discount cards still drawn in the "off" style — fix when polishing).
 ## Phase 25 — Scan reliability + speed (`vision.ts`)
 - Cause (unverified on a live deploy): Gemini was called with no `generationConfig`, so thinking tokens ate the output budget → truncated/non-JSON text ("الـ AI مردش JSON صح"); long retry chain (28s×attempts, 110s budget) outlived the client wait → "no internet"/slow.
 - Fix: Gemini `responseMimeType: application/json`, `temperature 0`, `maxOutputTokens 4096`, thinking off (2.5 budget 0 / 3.x level low); join all non-thought parts; OpenAI `json_object`; Anthropic `{` prefill; server now validates + re-serialises JSON (`extractReceiptJson`) so truncated answers fall through to the next provider; per-attempt 18s, total 48s; client HTTP timeout 60s.
@@ -229,14 +173,71 @@ Open: the button does not open the InstaPay app (no verified deep link; copy onl
 - Tests: `I18nTest` (default, switch, placeholders). A script check found 0 placeholder mismatches between ar/en pairs.
 - NOT verified: Gradle/Kotlin compile + UI (CI only), English layout/LTR polish on a device (icons/arrows that assume RTL, e.g. back arrows), receipt-share text in English, AI item names stay as printed on the receipt. Strings inside `remember {}` keep the old language until their key changes.
 - Figma: Settings language card — see node id below (if blank, still to add).
-- Figma: **NOT done** — Figma MCP Starter-plan call limit was hit; still to add: Settings "Language" card (two buttons العربية / English, above the Theme card) + an English (LTR) Settings frame. Add node ids here once drawn.
 
+## Phase 26 — English localisation + language toggle (Settings)
+- Light in-code i18n (`core/i18n/I18n.kt`): `tr(ar, en)` reads Compose snapshot state `I18n.lang`, so screens recompose on change; Arabic stays the default. All UI strings (screens, ViewModel messages, `UserMessages`, invite text, adjustments/auto-detect messages) translated. Never call `tr()` in `const`/top-level `val`/enum constructors (it freezes the language).
+- Settings → new "Language / اللغة" card (`AppLanguage` Ar/En, persisted as `app_language`, `SetLanguageUseCase`, `SettingsIntent.LanguageSelected`). Layout direction follows the language in `AppTheme` (RTL for Arabic, LTR for English).
+- Tests: `I18nTest`. Script check: 0 placeholder mismatches between ar/en pairs.
+- NOT verified: Gradle/Kotlin compile + UI (CI only); English/LTR polish on a device (back arrows/icons that assume RTL); AI item names stay as printed on the receipt; strings cached in `remember {}` keep the old language until their key changes.
+- Figma: Settings language card — node id to be added (see below if present).
+- Figma: **NOT done** — Figma MCP Starter-plan call limit was hit; still to add: Settings "Language" card (two buttons العربية / English, above the Theme card) + an English (LTR) Settings frame.
 ## Phase 27 — Limit can't be reset by clearing app data
 - `DeviceId` now prefers `HardwareId` (Android `ANDROID_ID`, iOS `identifierForVendor`) over the random id stored in app data, so "clear data/reinstall" keeps the same device counter. Remaining gaps: factory reset, rooted/spoofed devices, iOS vendor-wide uninstall; real attestation (Play Integrity / App Attest) stays in `docs/BACKLOG.md`. Existing installs get a new device id once (their device counter starts fresh).
 - NOT verified: compile (CI only), iOS `HardwareId` blind-written.
 
-## Phase 28 — Pro branch gets the rebrand adjustments handling
-- Ported from `feat/rebrand-groups-supabase`: AI auto-detect of delivery/discount/tip/deposit/service/VAT (prompt in `ReceiptPrompt.kt` + `scan-receipt/index.ts`, `DetectedAdjustments`, `ApplyDetectedAdjustmentsUseCase`), and the toggle fix: tapping VAT/service/etc. with value 0 no longer silently fails — it shows a message ("Value is 0 — … stays off", or "Enter a value first — it turns on once you save"). Tests: `DetectedAdjustmentsTest`, `ParseScanJsonTest`. Needs `supabase functions deploy scan-receipt` (prompt changed; untested on real receipts). Compile: CI only.
+## Phase 29 — Split redesign (rebrand branch), step 1: identity
+- Design source: Claude Design canvas "Split — New Identity" (https://claude.ai/artifact/EKaiMNPPCNW74htA7ab9Km). Figma copy pending (Figma MCP Starter limit).
+- Scope agreed: whole canvas on this branch EXCEPT Pro (Pro screens, saved names, group limit, memories, 30 scans, read-only groups) and Receipt Studio.
+- Done: palette (`AppColors` + `design/tokens.json`: forest/lime/teal/coral on mist; new `Action`/`OnAction` for primary buttons), new logo (`AppLogo`, torn receipt), Android adaptive icon, iOS `icon-1024.png` + `store-assets/app-icon.svg`. Store name already "split".
+- Done (step 2): `HeroCard` (forest + teal disc + lime bar) used by every `TotalCard` (Home, Summary, Group balance — lime when you're owed, Settle up); tab bar with rounded top and lime centre scan button (`LocalScanAction`); new Home (scan hero, recent bills / how it works); borderless white cards on light (`CardBorder`); forest splash + onboarding hero. All other screens inherit the palette/components.
+- CI green (android, ios-compile, ios IPA, SQL). Not checked on a device: spacing/contrast, tab bar overlap with content.
+- Not verified: compile (CI), icon rendering on device.
 
-## Scan accuracy regression fix
-- Restored Gemini thinking, maxOutputTokens 16384, timeouts 40s/110s, app HTTP 130s (cherry-pick from rebrand).
+## Phase 30 — Screen-by-screen canvas match (rebrand branch)
+Process (owner rule): one screen at a time against its canvas artboard; every Kotlin file has a handover KDoc (what each section does) signed `Created by Andrew Abo Alhana — AA`.
+- [x] Home — greeting + date, balance hero (net, ليك/عليك, سوّي الحساب) when in groups else scan hero, scan card, group tiles (`GetGroupsOverviewUseCase`, my balance per group), recent bills card. CI android green.
+- [x] Scan / consent (bottom sheet) / scanning / failed + daily-limit card (Pro link omitted on rebrand)
+- [x] Review (top back, found strip, "+ صنف جديد" row, canvas adjustment order, total line)
+- [x] People ("مين معاك؟", initial avatars, ✕ remove, top back; saved names = Pro only)
+- [x] Assign (initial strip with ring, bordered item cards with stacked initials, split-all beside Next)
+- [x] Summary (initial avatars, share sheet + تمام side by side)
+- [x] History (chips الكل/الشهر ده, tinted rows w/ day label, forest month card, coral clear)
+- [x] Groups (header join pill, balance chips) + New group (full screen; icon picker not stored yet)
+- [x] Join (preview card above code field)
+- [x] Group detail (invite circle, initial strip → Manage view, scan + expense buttons) + Group manage view
+- [x] Add expense (scan circle, big amount, white who-paid card) · [ ] Group item split · [x] Settle up (cards with اتدفع/فكّره, InstaPay row) · [x] Invite (big code, checks, share + تمام; no QR yet)
+- [x] Settings (lime initial header) · [x] Auth (brand block, guest link) · [x] Onboarding (forest hero + sample card) · [x] Splash (wordmark) — new `Wordmark` composable
+Note: the 209 KDoc headers added earlier only carry the file name; each file gets its real handover description when its screen is done.
+
+## Phase 31 — Home bell + "قريباً مع Split" offers (rebrand branch)
+- [x] Canvas: Home bell links to new **Notifications** artboard; Home gets "قريباً مع Split" offers carousel.
+- [x] Backend: `supabase/migrations/20261208120000_offers.sql` — read-only `offers` table (RLS: active, not ended). Fill rows from the dashboard; section hidden while empty.
+- [x] Code: `feature/offers` (Offer, OffersRepository(+Impl), GetUpcomingOffersUseCase); Home bell (coral dot when offers exist) + offers carousel; new `Route.Notifications` + Notifications screen (offers list / empty state).
+- [ ] Group activity notifications (new expense, settle reminders) need push → BACKLOG. Not verified on device.
+
+## Phase 32 — Scan accuracy regression fix
+- Reverted the "thinking off" part of 0c3fc82: gemini-3.x uses default thinking, 2.5 gets 1024 budget; maxOutputTokens 16384 (thinking counted against 4096 truncated long receipts). Attempt timeout 40 s, chain budget 110 s; app HTTP timeout 130 s so it outlives the server. Needs `supabase functions deploy scan-receipt` (shared by both branches). Not verified against real receipts here.
+- All Phase 30 screens restyled without waiting for CI (owner asked); compile errors, if any, get fixed from the owner's Android build.
+- Home first paint: splash waits (≤4 s) for HomeViewModel `ready` (groups + offers) so Home no longer jumps. Offers read with `publicGet` (anon key when signed out). Tab bar sheet now runs under the system nav bar.
+
+## Phase 33 — Notifications A1 (DB feed)
+- [x] `20261208130000_notifications.sql`: `notifications` table (own rows via RLS), triggers on expenses/settlements, `notify_due_soon()` (pg_cron 07:00 UTC when the extension is enabled), `mark_notifications_read()`. Test `rpc_test_notifications.sql` passes on local Postgres 16; added to CI.
+- [ ] Apply on Supabase (SQL editor) + enable pg_cron.
+- [x] A2 in-app feed: `feature/notifications` domain/data, Notifications screen (النهارده / قبل كده + offers), mark-all-read on open, Home bell dot = unread count, tap → group. Not compiled locally.
+- [x] A3 Android: `google-services.json` (com.aa.split), FCM (`FcmTokenSource`, `SplitMessagingService`, channel `split_activity`, Android 13 permission), shared `PushTokenSource`/`PushRegistrar` → `register_push_token` RPC (`20261208140000_push_tokens.sql`, test passes locally). iOS → `docs/IOS-PENDING.md`. Not compiled locally.
+- [x] A4 code: Edge Function `send-push` (FCM HTTP v1, RS256 grant via WebCrypto, deletes dead tokens), guarded by `x-push-secret`. Setup in chat: secrets `FCM_SERVICE_ACCOUNT_B64` + `PUSH_WEBHOOK_SECRET`, deploy with `--no-verify-jwt`, Database Webhook on notifications INSERT. Not run yet.
+- [x] Owner-only expenses: trigger `expense_owner_only` (all expense RPCs), add/scan buttons hidden for members. `remove_member` now returns 'deleted' | 'kept_as_name' and the app says which (member with history stays as a name so balances stay right). Migration `20261208150000_owner_expenses_remove_result.sql`, test passes locally.
+- [x] A4 hook as SQL (pg_net + Vault) instead of the Dashboard webhook: `20261208160000_push_trigger.sql`. Not in CI.
+- [x] Push tap opens the group (Android: `group_id` extra → `PendingGroupOpen` → AppRoot). iOS tap → IOS-PENDING.
+- [x] A5 reminders: `send_reminders(p_group, p_member)` (1/day per sender→receiver, migration `20261208170000_reminders.sql`, test passes locally). "فكّره"/"فكّر الكل" send push; name-only members fall back to the share sheet.
+- [x] B1 group icon: `groups.icon` + `set_group_icon` (`20261208180000_group_icon_dead_tokens.sql`, test passes locally); `GroupIcons` (sparkle/home/receipt/activity with fixed tints) used by New group picker, Groups list, Home tiles; forest "اعمل الجروب". Dead push tokens now removed via `remove_push_tokens` RPC (anon + webhook secret).
+- [x] B2 expense count in the groups list (`expenses(count)`, fallback when not available). B3 inviter name (`20261208190000_invite_inviter.sql`, test passes). B4 manage view per canvas: date card with quick chips, inline add-by-name, lime "ادعيه", actions card (share summary / settlements / revoke / leave).
+- [x] B5 invite QR via qrose 1.0.1 (forest rounded modules, white tile).
+- [x] B6 group item split: Assign in group mode = canvas "وزّع الأصناف" (per-item member toggles, "كل واحد عليه" with service/VAT, تمام). Canvas "فاتورة للجروب" (method chooser) is covered by the AddExpense segmented control.
+- [x] C1 merchant: prompt asks for "merchant" (ReceiptPrompt.kt + index.ts together), parsed + test, stored on Bill/History (old entries default ""), History/Home show the shop name + its first letter. Needs `supabase functions deploy scan-receipt`. Not tried on real receipts.
+- [x] C2 "فيها أنا": "ده أنا" chip per person in People (MarkMeUseCase, one per bill) → saved as includesMe in History (no name matching). C3 Review zero-value yellow strip under the adjustments card. C4 Settings InstaPay as a list row + editor dialog. C5 Onboarding: 3 swipeable pages with dots, "التالي" → "يلا نبدأ".
+- [x] Motion pass: screen transitions (AnimatedContent, RTL-aware), SplitLoader (bobbing logo + bouncing dots) replaces the old loader, GroupDetailSkeleton shimmer, ScanOrbit + easing progress + spinning step dots on scanning, press-scale on all buttons, SplitCard animateContentSize, Assign animated borders/checks + tinted sharer initials; "قسّم على الكل" one line (canvas updated).
+- [x] Google sign-in (Android, Credential Manager + nonce → Supabase id_token) and Apple/Google hooks for iOS (IosSocialBridge, Swift side in IOS-PENDING). Buttons hidden when not configured. Needs GOOGLE_WEB_CLIENT_ID (gradle property / CI secret) + Supabase Google provider.
+- [x] Back stack: navigate() ignores duplicates, tabs sit on Home (back from a tab → Home, not exit), replace()/back(n) for Join→Group and group item split (one transition). Confirm dialog buttons: side by side, tighter padding + single line (delete-account fits). Scanning: dots removed.
+- [x] Group detail: "صوّر فاتورة" + "مصروف" pinned at the bottom (StepScaffold bottomBar), owner only.
+- [x] Privacy policy (EN + AR, privacy-policy.html + docs/PRIVACY-POLICY.md): Gemini scanning, 3/day limits, Google sign-in, Firebase push + tokens, notifications feed, offers, InstaPay, local history.

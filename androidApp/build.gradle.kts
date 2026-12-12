@@ -1,5 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
+    // FCM push (Android only). Needs androidApp/google-services.json whose package_name = APP_ID.
+    alias(libs.plugins.google.services)
 }
 
 // applicationId is the ONE thing to change before first publish. Use scripts/set-app-id.sh
@@ -11,6 +13,8 @@ val verName = providers.gradleProperty("VERSION_NAME").getOrElse("1.0.0")
 fun backendValue(name: String) = providers.gradleProperty(name).orElse(providers.environmentVariable(name)).getOrElse("")
 val supabaseUrl = backendValue("SUPABASE_URL")
 val supabaseAnonKey = backendValue("SUPABASE_ANON_KEY")
+// Google OAuth *Web* client id (public) for native Google sign-in; empty → button hidden.
+val googleWebClientId = backendValue("GOOGLE_WEB_CLIENT_ID")
 
 android {
     namespace = "com.billsplitter.app.android"
@@ -24,6 +28,7 @@ android {
         versionName = verName
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     buildFeatures { buildConfig = true }
@@ -61,5 +66,10 @@ dependencies {
     implementation(project(":shared"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.ktx)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+    implementation(platform(libs.koin.bom))
+    implementation(libs.koin.android)
+    implementation(libs.coroutines.core)
     debugImplementation(libs.compose.ui.tooling)
 }

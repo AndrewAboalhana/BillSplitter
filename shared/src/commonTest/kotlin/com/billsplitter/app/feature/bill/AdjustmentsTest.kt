@@ -1,3 +1,8 @@
+/**
+ * AdjustmentsTest
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.bill
 
 import com.billsplitter.app.feature.bill.domain.model.Adjustment

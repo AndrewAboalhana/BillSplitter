@@ -1,3 +1,8 @@
+/**
+ * ScanQuotaRepositoryImpl
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan.data.repository
 
 import com.billsplitter.app.core.backend.SupabaseClient

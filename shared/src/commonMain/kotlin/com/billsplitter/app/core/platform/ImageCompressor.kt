@@ -1,3 +1,8 @@
+/**
+ * ImageCompressor
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.platform
 
 /** Downscale to [maxSide] px on the longest edge, JPEG-encode, return raw JPEG bytes. */

@@ -1,8 +1,24 @@
-﻿package com.billsplitter.app.feature.people.presentation
+/**
+ * PeopleScreen — "مين معاك؟" (canvas "Split — New Identity" › People).
+ *
+ * - Top bar: back circle + "مين معاك؟" (no bottom back button).
+ * - Input row: "اسم الشخص" field (54dp, 16dp radius) + forest square add button with a lime plus.
+ * - People card: one white card, a row per person — 42dp initial avatar cycling lime / mint / peach / blue tints,
+ *   bold name, "ده أنا" chip (lime on the person who is you → History "فيها أنا"), muted ✕ to remove; hairline dividers. Empty → [EmptyState] hint.
+ * - Bottom: lime "التالي · N أشخاص".
+ * The canvas "أسماء محفوظة" (saved names) chips are a Pro feature and live on the Pro branch only.
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
+package com.billsplitter.app.feature.people.presentation
 
+import com.billsplitter.app.core.ui.AppColors
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -25,8 +41,6 @@ import com.billsplitter.app.core.ui.AppTheme
 import com.billsplitter.app.core.ui.Avatar
 import com.billsplitter.app.core.ui.DelButton
 import com.billsplitter.app.core.ui.Hint
-import com.billsplitter.app.core.ui.PersonChip
-import androidx.compose.ui.draw.blur
 import com.billsplitter.app.core.ui.ListCard
 import com.billsplitter.app.core.ui.SecTitle
 import com.billsplitter.app.core.ui.StepScaffold
@@ -46,7 +60,6 @@ import org.koin.compose.viewmodel.koinViewModel
 fun PeopleScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAssign: () -> Unit,
-    onNavigateToPro: () -> Unit,
     viewModel: PeopleViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -57,7 +70,6 @@ fun PeopleScreen(
         when (effect) {
             PeopleUiEffect.Navigation.NavigateBack -> onNavigateBack()
             PeopleUiEffect.Navigation.ToAssign -> onNavigateToAssign()
-            PeopleUiEffect.Navigation.ToPro -> onNavigateToPro()
             is PeopleUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
         }
     }
@@ -69,25 +81,38 @@ fun PeopleScreen(
 private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, onIntent: (PeopleIntent) -> Unit) {
     StepScaffold(
         snackbar = snackbar,
-        title = tr("الأشخاص", "People"),
-        onBack = { onIntent(PeopleIntent.BackClicked) },
-        bottomLabel = tr("التالي", "Next"),
+        title = tr("مين معاك؟", "Who's with you?"),
+        topBack = { onIntent(PeopleIntent.BackClicked) },
+        bottomLabel = if (uiState.people.isEmpty()) tr("التالي", "Next") else tr("التالي · ${uiState.people.size} أشخاص", "Next · ${uiState.people.size} people"),
         onBottomClick = { onIntent(PeopleIntent.NextClicked) },
     ) {
-        LabeledField(tr("اسم الشخص", "Person's name")) {
-            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, tr("اكتب هنا", "Type here"), Modifier.fillMaxWidth())
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            AppField(uiState.nameInput, { onIntent(PeopleIntent.NameChanged(it)) }, tr("اسم الشخص", "Person's name"), Modifier.weight(1f))
+            com.billsplitter.app.core.ui.SquareAddButton({ onIntent(PeopleIntent.AddClicked) })
         }
-        GoldButton(tr("إضافة", "Add"), { onIntent(PeopleIntent.AddClicked) }, Modifier.fillMaxWidth())
-        SavedPeopleSection(uiState, onIntent)
         if (uiState.people.isEmpty()) {
             EmptyState(AppIcon.Users, tr("مفيش أشخاص لسه", "No people yet"), tr("ضيف اسمك وأسماء صحابك.", "Add your name and your friends' names."))
         } else {
-            Text(tr("صحابك في الفاتورة", "Your friends on the bill"), style = MaterialTheme.typography.titleMedium)
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                uiState.people.forEach { p ->
-                    PersonRow(
-                        avatar = p.emoji, colorIndex = p.colorIndex, name = p.name, caption = "", trailing = null,
-                        trailingContent = { DelButton { onIntent(PeopleIntent.RemoveClicked(p.id)) } },
+            com.billsplitter.app.core.ui.SplitCard(gap = 0.dp, padding = 16.dp) {
+                uiState.people.forEachIndexed { i, p ->
+                    if (i > 0) com.billsplitter.app.core.ui.RowDivider()
+                    com.billsplitter.app.core.ui.ListRow(
+                        title = p.name, caption = null,
+                        leading = { InitialAvatar(p.name, i) },
+                        trailingContent = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            // "ده أنا": lime when this is you, outlined grey otherwise; one per bill.
+                            com.billsplitter.app.core.ui.StatusChip(
+                                tr("ده أنا", "That's me"),
+                                if (p.isMe) com.billsplitter.app.core.ui.ChipKind.Lime else com.billsplitter.app.core.ui.ChipKind.Neutral,
+                                Modifier.clickable { onIntent(PeopleIntent.MeClicked(p.id)) },
+                            )
+                            com.billsplitter.app.core.ui.AppIconView(
+                                AppIcon.Close, size = 20.dp, tint = AppColors.Text2,
+                                modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { onIntent(PeopleIntent.RemoveClicked(p.id)) },
+                            )
+                            }
+                        },
                     )
                 }
             }
@@ -95,42 +120,20 @@ private fun PeopleContent(uiState: PeopleUiState, snackbar: SnackbarHostState, o
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-/** Figma P1 (Pro: tap a saved name to add it) and P2 (lapsed: blurred names + renew). */
+/** 42dp circle with the first letter of the name; tint cycles like the canvas. */
 @Composable
-private fun SavedPeopleSection(uiState: PeopleUiState, onIntent: (PeopleIntent) -> Unit) {
-    val usable = uiState.saved.filter { !it.locked && it.name != null }
-    when {
-        uiState.isPro && usable.isNotEmpty() -> {
-            Text(tr("أسماء محفوظة", "Saved names"), style = MaterialTheme.typography.titleMedium)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                val onBill = uiState.people.map { it.name.lowercase() }.toSet()
-                usable.forEachIndexed { i, s ->
-                    PersonChip(
-                        emoji = "👤", name = s.name.orEmpty(), colorIndex = i,
-                        selected = s.name.orEmpty().lowercase() in onBill,
-                        onClick = { onIntent(PeopleIntent.SavedClicked(s.id)) },
-                    )
-                }
-            }
-        }
-        !uiState.isPro && uiState.lockedCount > 0 -> {
-            Text(tr("أسماء محفوظة 🔒", "Saved names 🔒"), style = MaterialTheme.typography.titleMedium)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                repeat(minOf(uiState.lockedCount, 8)) { i ->
-                    Text(
-                        "••••••", modifier = Modifier.blur(6.dp).padding(horizontal = 14.dp, vertical = 8.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-            }
-            Hint(tr("عندك ${uiState.lockedCount} اسم محفوظ. جدّد Pro وهترجعلك كلهم.", "You have ${uiState.lockedCount} saved names. Renew Pro and they all come back."))
-            GoldButton(tr("جدّد Pro وارجّع أسماءك", "Renew Pro and get your names back"), { onIntent(PeopleIntent.UnlockClicked) }, Modifier.fillMaxWidth())
-        }
+private fun InitialAvatar(name: String, index: Int) {
+    val (bg, fg) = when (index % 4) {
+        0 -> AppColors.Action to AppColors.OnAction
+        1 -> AppColors.Mint to AppColors.OnMint
+        2 -> AppColors.Peach to AppColors.OnPeach
+        else -> androidx.compose.ui.graphics.Color(0xFFE6ECF7) to androidx.compose.ui.graphics.Color(0xFF2B4C7E)
+    }
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(42.dp).clip(androidx.compose.foundation.shape.CircleShape).background(bg),
+        contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        Text(name.trim().take(1), style = MaterialTheme.typography.titleMedium.copy(color = fg, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
     }
 }
 

@@ -1,3 +1,8 @@
+/**
+ * ScanViewModel
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan.presentation
 
 import com.billsplitter.app.core.i18n.tr
@@ -62,18 +67,22 @@ class ScanViewModel(
         when (intent) {
             ScanIntent.CameraClicked, ScanIntent.GalleryClicked -> requestPicker(intent)
             is ScanIntent.ImagePicked -> scan(intent.bytes)
-            ScanIntent.EnterManuallyClicked -> { setState { copy(errorMessage = null) }; enableManualEntry() }
-            ScanIntent.RetryClicked -> setState { copy(errorMessage = null) }
+            ScanIntent.EnterManuallyClicked -> { setState { copy(errorMessage = null, limitReached = false) }; enableManualEntry() }
+            ScanIntent.RetryClicked -> setState { copy(errorMessage = null, limitReached = false) }
             is ScanIntent.AddItem -> add(intent.name, intent.priceText)
             is ScanIntent.ItemRemoved -> removeItem(intent.id)
-            is ScanIntent.AdjustmentToggled -> toggleAdjustment(intent.kind, intent.on)
+            is ScanIntent.AdjustmentToggled -> { setState { copy(adjustmentHint = null) }; toggleAdjustment(intent.kind, intent.on) }
             is ScanIntent.AdjustmentEditClicked -> setState { copy(editing = intent.kind) }
             ScanIntent.AdjustmentEditDismissed -> setState { copy(editing = null) }
             is ScanIntent.AdjustmentSaved -> {
                 val value = intent.valueText.toDoubleOrZero().coerceAtLeast(0.0)
                 updateAdjustment(intent.kind, on = value > 0.0, value = value, percent = intent.percent)
-                setState { copy(editing = null) }
-                if (value <= 0.0) sendEffect(ScanUiEffect.Ui.ShowMessage(tr("القيمة 0 — ${adjustmentTitle(intent.kind)} مقفولة. اكتب قيمة أكبر من صفر علشان تتفعّل", "Value is 0 — ${adjustmentTitle(intent.kind)} stays off. Enter a value above zero to turn it on")))
+                setState {
+                    copy(
+                        editing = null,
+                        adjustmentHint = if (value <= 0.0) tr("القيمة ٠ — ${adjustmentTitle(intent.kind)} مقفول. اكتب قيمة أكبر من صفر علشان يتفعّل.", "Value is 0 — ${adjustmentTitle(intent.kind)} stays off. Enter a value above zero to turn it on.") else null,
+                    )
+                }
             }
             ScanIntent.ConsentAccepted -> {
                 acceptAiConsent()
@@ -114,7 +123,7 @@ class ScanViewModel(
             setState { copy(isLoading = false) }
             val fresh = observeQuota().value
             if (fresh?.exhausted == true) setState {
-                copy(errorMessage = tr("خلّصت الـ ${fresh.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي", "You've used today's ${fresh.limit} scans — they reset at midnight (Cairo time). You can enter items manually"))
+                copy(limitReached = true, quotaLimit = fresh.limit, errorMessage = tr("خلّصت الـ ${fresh.limit} مسحات بتوع النهارده — بيتجدد 12 بالليل (توقيت القاهرة). تقدر تدخل الأصناف يدوي", "You've used today's ${fresh.limit} scans — they reset at midnight (Cairo time). You can enter items manually"))
             } else requestPicker(source)
         }
     }

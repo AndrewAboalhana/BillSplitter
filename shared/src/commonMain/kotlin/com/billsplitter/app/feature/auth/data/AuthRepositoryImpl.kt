@@ -1,3 +1,8 @@
+/**
+ * AuthRepositoryImpl
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.auth.data
 
 import com.billsplitter.app.core.backend.AuthSession
@@ -39,6 +44,10 @@ class AuthRepositoryImpl(
     override suspend fun signIn(email: String, password: String): Result<Unit> = call {
         val s = client.signIn(email, password)
         sessions.save(s)
+    }
+
+    override suspend fun signInWithIdToken(provider: String, idToken: String, nonce: String?, name: String?): Result<Unit> = call {
+        sessions.save(client.signInWithIdToken(provider, idToken, nonce, name))
     }
 
     override suspend fun signUp(name: String, email: String, password: String): Result<SignUpOutcome> = call {

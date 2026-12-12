@@ -1,3 +1,8 @@
+/**
+ * InviteLinksTest
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core
 
 import com.billsplitter.app.core.deeplink.InviteLinks

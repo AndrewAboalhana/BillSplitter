@@ -1,6 +1,51 @@
-﻿package com.billsplitter.app.feature.scan.presentation
+/**
+ * ScanScreen — "New bill" step 1 (canvas "Split — New Identity" › Scan / Scanning / Scan failed + Review).
+ *
+ * One screen, four phases driven by [ScanUiState.phase]:
+ * 1. Upload ("فاتورة جديدة"): top bar with the back circle (no bottom bar). A tall forest viewfinder (tilted mock
+ *    receipt + lime frame), then two pills: lime "الكاميرا" and ghost "المعرض", and the "أدخّل الأصناف يدوي" link.
+ *    First scan → AI-consent bottom sheet ([ConsentDialog]): mint check tile, title, privacy copy, "موافق" / "مش دلوقتي".
+ * 2. Scanning: full forest screen — ScanOrbit (rotating lime arc, scan line over the logo, breathing discs),
+ *    "بنقرا الفاتورة…", an easing lime progress bar, three steps with spinning/check dots.
+ * 3. Failed:
+ *    - read error → white card (peach receipt tile, "مقدرناش نقرا الفاتورة", the reason, "جرّب تاني" / "أدخّل يدوي")
+ *      + "نصايح لصورة أحسن" tips card;
+ *    - daily limit ([ScanUiState.limitReached]) → forest card "خلّصت مسحات النهارده" with the "n / n" peach chip,
+ *      reset note (midnight Cairo) and a lime "أدخّل يدوي" pill. (The canvas Pro link is Pro-branch only.)
+ * 4. Review ("راجع الأصناف"): mint strip "استخرجنا N أصناف + اكتشفنا الخدمة والضريبة"; white items card (name, price,
+ *    muted trash) ending with a "+ صنف جديد" link that reveals name/price fields; "ظبط الفاتورة" card
+ *    ([AdjustmentsSection]); a "الإجمالي" line; lime "التالي" at the bottom.
+ *
+ * State: [ScanUiState]; actions: [ScanIntent]; navigation/pickers: [ScanUiEffect].
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
+package com.billsplitter.app.feature.scan.presentation
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.clickable
+import com.billsplitter.app.core.ui.ChipKind
+import com.billsplitter.app.core.ui.StatusChip
 import com.billsplitter.app.core.i18n.tr
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.alpha
+import com.billsplitter.app.core.ui.AppLogo
+import com.billsplitter.app.core.ui.IconTile
+import com.billsplitter.app.core.ui.InfoStrip
+import com.billsplitter.app.core.ui.PillButton
+import com.billsplitter.app.core.ui.PillStyle
+import com.billsplitter.app.core.ui.RowDivider
+import com.billsplitter.app.core.ui.SplitCard
+import com.billsplitter.app.core.ui.StepDot
+import com.billsplitter.app.core.ui.StripKind
+import com.billsplitter.app.core.ui.TextLink
+import com.billsplitter.app.core.ui.Viewfinder
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -107,74 +152,164 @@ fun ScanScreen(
 
 @Composable
 private fun ScanContent(uiState: ScanUiState, snackbar: SnackbarHostState, onIntent: (ScanIntent) -> Unit) {
+    if (uiState.phase == ScanPhase.Scanning) {
+        ScanningScreen()
+        return
+    }
     val failed = uiState.phase == ScanPhase.Upload && uiState.errorMessage != null
-    val (title, subtitle) = when {
-        failed -> tr("مقدرناش نقرأ الفاتورة", "We couldn't read the receipt") to tr("جرّب صورة أوضح أو أدخل الأصناف يدوي.", "Try a clearer photo or enter the items manually.")
-        uiState.phase == ScanPhase.Scanning -> tr("بنقرأ الفاتورة…", "Reading the receipt…") to tr("ثواني وهنجهّز كل حاجة", "A few seconds and we'll have everything ready")
-        uiState.phase == ScanPhase.Items -> tr("راجع الأصناف", "Review the items") to tr("اتأكد إن الأسعار مظبوطة قبل ما نكمّل.", "Make sure the prices are right before we continue.")
-        else -> tr("فاتورة جديدة", "New bill") to tr("صوّر الفاتورة أو ارفعها من المعرض.", "Snap the receipt or upload it from the gallery.")
+    val title = when {
+        uiState.phase == ScanPhase.Items -> tr("راجع الأصناف", "Review the items")
+        else -> tr("فاتورة جديدة", "New bill")
     }
     StepScaffold(
         snackbar = snackbar,
         title = title,
-        subtitle = subtitle,
-        onBack = if (uiState.phase == ScanPhase.Scanning) null else { { onIntent(ScanIntent.BackClicked) } },
-        secondaryLabel = if (failed) tr("أدخل يدوي", "Enter manually") else tr("رجوع", "Back"),
-        bottomLabel = when { failed -> tr("جرّب تاني", "Try again"); uiState.phase == ScanPhase.Items -> tr("التالي", "Next"); else -> null },
-        onBottomClick = { if (failed) onIntent(ScanIntent.RetryClicked) else onIntent(ScanIntent.NextClicked) },
+        // Upload/failed use the top back circle only (canvas); review keeps the bottom "رجوع" + "التالي" bar.
+        topBack = { onIntent(ScanIntent.BackClicked) },
+        bottomLabel = if (uiState.phase == ScanPhase.Items) tr("التالي", "Next") else null,
+        onBottomClick = { onIntent(ScanIntent.NextClicked) },
     ) {
-        when (uiState.phase) {
-            ScanPhase.Upload -> UploadSection(uiState.errorMessage, onIntent)
-            ScanPhase.Scanning -> ScanningSection()
-            ScanPhase.Items -> ItemsSection(uiState, onIntent)
+        when {
+            failed && uiState.limitReached -> LimitSection(uiState.quotaLimit, onIntent)
+            failed -> FailedSection(uiState.errorMessage.orEmpty(), onIntent)
+            uiState.phase == ScanPhase.Upload -> UploadSection(onIntent)
+            else -> ItemsSection(uiState, onIntent)
         }
     }
 
     if (uiState.showConsentDialog) ConsentDialog(onAccept = { onIntent(ScanIntent.ConsentAccepted) }, onDismiss = { onIntent(ScanIntent.ConsentDismissed) })
 }
 
+/** Canvas "New bill": viewfinder, camera (lime) + gallery (ghost), manual link. */
 @Composable
-private fun UploadSection(error: String?, onIntent: (ScanIntent) -> Unit) {
-    if (error != null) {
-        // Figma "AR/13 Error scan failed". The failed state's secondary pill is "enter manually" (wired below).
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { StateIllustration(AppIcon.Alert, AppColors.Blush, AppColors.Red) }
-        Banner(BannerKind.Error, error)
-        Text(tr("نصايح لصورة أحسن", "Tips for a better photo"), style = MaterialTheme.typography.titleMedium)
-        FeatureRow(AppIcon.Camera, tr("إضاءة كويسة", "Good lighting"), tr("صوّر الفاتورة في مكان منوّر", "Take the photo somewhere well lit"))
-        FeatureRow(AppIcon.Receipt, tr("الفاتورة كاملة", "The whole receipt"), tr("خلّي الفاتورة مفرودة وتظهر بالكامل", "Keep the receipt flat and fully visible"))
-        GhostButton(tr("أدخل يدوي", "Enter manually"), { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.fillMaxWidth())
-        return
+private fun UploadSection(onIntent: (ScanIntent) -> Unit) {
+    Viewfinder(height = 540.dp)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PillButton(tr("الكاميرا", "Camera"), { onIntent(ScanIntent.CameraClicked) }, Modifier.weight(1f), icon = AppIcon.Camera)
+        PillButton(tr("المعرض", "Gallery"), { onIntent(ScanIntent.GalleryClicked) }, Modifier.weight(1f), style = PillStyle.Ghost, icon = AppIcon.Image)
     }
-    UploadZone(onGallery = { onIntent(ScanIntent.GalleryClicked) }, onCamera = { onIntent(ScanIntent.CameraClicked) })
-    SoftButton(tr("أدخل الأصناف يدوي", "Enter items manually"), { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.fillMaxWidth())
-    Banner(BannerKind.Info, tr("بعد القراءة تقدر تضيف الأصناف وتعدّلها.", "After reading you can add and edit the items."))
+    TextLink(tr("أدخّل الأصناف يدوي", "Enter items manually"), { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.fillMaxWidth())
+}
+
+/** Canvas "Scan failed + daily limit". */
+@Composable
+private fun FailedSection(error: String, onIntent: (ScanIntent) -> Unit) {
+    SplitCard(padding = 22.dp) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(AppIcon.Receipt, AppColors.Peach, AppColors.OnPeach, size = 64.dp, iconSize = 30.dp)
+            Text(tr("مقدرناش نقرا الفاتورة", "We couldn't read the receipt"), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+            Text(error, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2), textAlign = TextAlign.Center)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PillButton(tr("جرّب تاني", "Try again"), { onIntent(ScanIntent.RetryClicked) }, Modifier.weight(1f))
+                PillButton(tr("أدخّل يدوي", "Enter manually"), { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.weight(1f), style = PillStyle.Ghost)
+            }
+        }
+    }
+    SplitCard(gap = 10.dp) {
+        Text(tr("نصايح لصورة أحسن", "Tips for a better photo"), style = MaterialTheme.typography.titleMedium)
+        TipLine(tr("إضاءة كويسة", "Good lighting"), tr("صوّر في مكان منوّر", "Somewhere well lit"))
+        TipLine(tr("الفاتورة كاملة", "The whole receipt"), tr("مفرودة وباينة كلها", "Flat and fully visible"))
+    }
+}
+
+/** Canvas "Scan failed + daily limit" forest card (Pro link removed on this branch). */
+@Composable
+private fun LimitSection(limit: Int, onIntent: (ScanIntent) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AppColors.Hero).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("خلّصت مسحات النهارده", "Today's scans are used up"), style = MaterialTheme.typography.titleMedium.copy(color = AppColors.OnHero), modifier = Modifier.weight(1f))
+            StatusChip("$limit / $limit", ChipKind.Owe)
+        }
+        Text(
+            tr("بتتجدد ١٢ بالليل بتوقيت القاهرة. تقدر تدخّل الأصناف يدوي.", "They reset at midnight Cairo time. You can enter the items manually."),
+            style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f), lineHeight = 21.sp),
+        )
+        PillButton(tr("أدخّل يدوي", "Enter manually"), { onIntent(ScanIntent.EnterManuallyClicked) }, Modifier.fillMaxWidth())
+    }
 }
 
 @Composable
-private fun ScanningSection() {
-    // Figma "AR/06 Scanning": illustration + three progress rows. Row copy is ours (the file only names the rows).
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { PulsingIllustration(AppIcon.Receipt, AppColors.Mint, AppColors.Gold) }
-    FeatureRow(AppIcon.Camera, tr("بنقرأ الصورة", "Reading the photo"), tr("بنحدد الأصناف والأسعار", "Finding items and prices"), Modifier.breathing(0))
-    FeatureRow(AppIcon.Calc, tr("بنحسب", "Calculating"), tr("المجموع والخدمة والضريبة", "Total, service and VAT"), Modifier.breathing(300))
-    FeatureRow(AppIcon.Users, tr("بنجهّز التقسيم", "Preparing the split"), tr("تقدر توزّع على صحابك بعد لحظات", "You can split with your friends in a moment"), Modifier.breathing(600))
+private fun TipLine(title: String, body: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        com.billsplitter.app.core.ui.AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.Green)
+        Text("$title — $body", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text))
+    }
 }
 
+/** Canvas "Reading the receipt": full forest screen, discs + logo, three steps. */
+@Composable
+private fun ScanningScreen() {
+    androidx.compose.foundation.layout.Box(
+        Modifier.fillMaxSize().background(AppColors.Hero).windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(Modifier.fillMaxWidth().widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
+            // Rotating lime arc + scan line sweeping over the logo + breathing discs.
+            com.billsplitter.app.core.ui.ScanOrbit(Modifier.align(Alignment.CenterHorizontally))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(tr("بنقرا الفاتورة…", "Reading the receipt…"), style = MaterialTheme.typography.headlineMedium.copy(color = AppColors.OnHero))
+                Text(tr("ثواني وكل حاجة تبقى جاهزة", "A few seconds and everything is ready"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.OnHero.copy(alpha = 0.75f)))
+            }
+            var step by remember { mutableIntStateOf(0) }
+            LaunchedEffect(Unit) { while (step < 2) { delay(1800); step++ } }
+            // Smooth overall progress: eases toward the current step and keeps creeping while the last one runs.
+            val progress by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = when (step) { 0 -> 0.3f; 1 -> 0.62f; else -> 0.9f },
+                animationSpec = androidx.compose.animation.core.tween(1600, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                label = "scanProgress",
+            )
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f))) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(RoundedCornerShape(3.dp)).background(AppColors.Action))
+            }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f)).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                listOf(
+                    if (step > 0) tr("قرينا الصورة", "Photo read") else tr("بنقرا الصورة", "Reading the photo"),
+                    tr("بنطلّع الأصناف والأسعار", "Finding items and prices"),
+                    tr("الخدمة والضريبة والتوصيل", "Service, VAT and delivery"),
+                ).forEachIndexed { i, t ->
+                    val st = when { i < step -> 2; i == step -> 1; else -> 0 }
+                    val a by androidx.compose.animation.core.animateFloatAsState(if (st == 0) 0.55f else 1f, androidx.compose.animation.core.tween(400), label = "stepAlpha")
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.alpha(a)) {
+                        StepDot(st)
+                        androidx.compose.animation.AnimatedContent(t, label = "stepText") { txt -> Text(txt, style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.OnHero)) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Canvas "Review items + adjustments": found-strip, items in one card with an add row, adjustments, total. */
 @Composable
 private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
     val cur = currencyLabel(uiState.currency)
     if (uiState.items.isEmpty()) {
-        Banner(BannerKind.Info, tr("مفيش أصناف لسه. ضيف من تحت.", "No items yet. Add some below."))
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        uiState.items.forEach { item ->
-            ItemRowCard(
-                name = item.name, caption = "", price = item.price.format2(), selectable = false,
-                trailingContent = { DelButton { onIntent(ScanIntent.ItemRemoved(item.id)) } },
-            )
+        InfoStrip(tr("مفيش أصناف لسه. ضيف من تحت.", "No items yet. Add some below."), StripKind.Info)
+    } else {
+        val found = buildList {
+            if (uiState.bill.serviceRate > 0.0) add(tr("الخدمة", "service"))
+            if (uiState.bill.vatRate > 0.0) add(tr("الضريبة", "VAT"))
         }
+        val extra = if (found.isEmpty()) "" else tr(" + اكتشفنا ", " + found ") + found.joinToString(tr(" و", " and "))
+        InfoStrip(tr("استخرجنا ${uiState.items.size} أصناف", "Found ${uiState.items.size} items") + extra, StripKind.Success, icon = AppIcon.Check)
     }
-    AddItemRow(onIntent)
-
+    SplitCard(padding = 16.dp, gap = 0.dp) {
+        uiState.items.forEachIndexed { i, item ->
+            if (i > 0) RowDivider()
+            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(item.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Text(item.price.format2(), style = MaterialTheme.typography.titleMedium)
+                com.billsplitter.app.core.ui.AppIconView(AppIcon.Trash, size = 18.dp, tint = AppColors.Text3, modifier = Modifier.clip(CircleShape).clickable { onIntent(ScanIntent.ItemRemoved(item.id)) })
+            }
+        }
+        AddItemRow(onIntent)
+    }
     AdjustmentsSection(uiState, cur, onIntent)
     Totals(uiState, cur)
 }
@@ -183,8 +318,20 @@ private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
 private fun AddItemRow(onIntent: (ScanIntent) -> Unit) {
     var name by remember { mutableStateOf("") }
     var price by remember { mutableStateOf("") }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
-        AppField(name, { name = it }, tr("اسم الصنف...", "Item name..."), Modifier.weight(1f))
+    var open by remember { mutableStateOf(false) }
+    // Canvas: a "+ صنف جديد" link row; tapping it reveals the name/price fields.
+    if (!open) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { open = true }.padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            com.billsplitter.app.core.ui.AppIconView(AppIcon.Plus, size = 18.dp, tint = AppColors.Gold)
+            Text(tr("صنف جديد", "New item"), style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold, fontSize = 14.sp))
+        }
+        return
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppField(name, { name = it }, tr("صنف جديد...", "New item..."), Modifier.weight(1f))
         AppField(price, { price = it }, tr("السعر", "Price"), Modifier.width(90.dp), KeyboardType.Decimal, textAlign = TextAlign.Center)
         AddButton {
             onIntent(ScanIntent.AddItem(name, price))
@@ -193,21 +340,13 @@ private fun AddItemRow(onIntent: (ScanIntent) -> Unit) {
     }
 }
 
-/** Figma BreakdownCard under the items. */
+/** Canvas: a single "الإجمالي" line above the "التالي" button (the full breakdown lives on Summary). */
 @Composable
 private fun Totals(uiState: ScanUiState, cur: String) {
-    val t = uiState.totals
-    val bill = uiState.bill
-    val rows = buildList {
-        add(tr("المجموع الفرعي", "Subtotal") to t.net.format2())
-        if (t.discount > 0) add(tr("الخصم", "Discount") to "-${t.discount.format2()}")
-        if (t.service > 0) add(tr("الخدمة ${bill.effectiveServiceRate.toInputText()}%", "Service ${bill.effectiveServiceRate.toInputText()}%") to t.service.format2())
-        if (t.vat > 0) add(tr("الضريبة ${bill.effectiveVatRate.toInputText()}%", "VAT ${bill.effectiveVatRate.toInputText()}%") to t.vat.format2())
-        if (t.delivery > 0) add(tr("التوصيل", "Delivery") to t.delivery.format2())
-        if (t.tip > 0) add(tr("البقشيش", "Tip") to t.tip.format2())
-        if (t.deposit > 0) add(tr("العربون", "Deposit") to "-${t.deposit.format2()}")
+    Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(tr("الإجمالي", "Total"), style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.Text2), modifier = Modifier.weight(1f))
+        Text("${uiState.totals.total.format2()} $cur", style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
     }
-    BreakdownCard(rows, tr("الإجمالي", "Total"), "${t.total.format2()} $cur")
 }
 
 private val previewItems = listOf(BillItem("i0", tr("برجر كلاسيك", "Classic burger"), 185.0), BillItem("i1", tr("بيتزا مارجريتا", "Margherita pizza"), 160.0), BillItem("i2", tr("عصير برتقال", "Orange juice"), 45.0))

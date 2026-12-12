@@ -1,3 +1,8 @@
+/**
+ * SetThemeUseCase
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.settings.domain.usecase
 
 import com.billsplitter.app.feature.settings.domain.model.ThemeMode

@@ -1,3 +1,8 @@
+/**
+ * ApplyDetectedAdjustmentsUseCase
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.bill.domain.usecase
 
 import com.billsplitter.app.feature.bill.domain.model.Adjustment
@@ -14,6 +19,7 @@ class ApplyDetectedAdjustmentsUseCase(private val repository: BillRepository) {
             if (value == null) this else Adjustment(on = value > 0.0, value = value.coerceAtLeast(0.0), percent = percent)
         b.copy(
             currency = d.currency ?: b.currency,
+            merchant = d.merchant ?: b.merchant,
             serviceRate = d.serviceRate?.coerceAtLeast(0.0) ?: b.serviceRate,
             serviceOn = d.serviceRate?.let { it > 0.0 } ?: b.serviceOn,
             vatRate = d.vatRate?.coerceAtLeast(0.0) ?: b.vatRate,

@@ -1,10 +1,15 @@
+/**
+ * GroupDetailUiState
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.groups.presentation
 
 import com.billsplitter.app.core.base.BaseUiState
 import com.billsplitter.app.feature.groups.domain.model.GroupDetail
 import com.billsplitter.app.feature.groups.domain.model.Transfer
 
-enum class GroupView { Overview, Settle }
+enum class GroupView { Overview, Settle, Manage }
 
 data class GroupDetailUiState(
     override val isLoading: Boolean = false,
