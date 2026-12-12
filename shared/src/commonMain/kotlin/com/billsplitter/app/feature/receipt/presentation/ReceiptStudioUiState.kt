@@ -16,6 +16,9 @@ data class ThemeEditor(
     val stamp: String = "",
 )
 
+/** Canvas pages: studio ("استوديو الفاتورة"), theme gallery ("ثيمات الفاتورة"), styles ("خصّص الفاتورة"). The theme editor ("ثيم جديد") shows whenever [ReceiptStudioUiState.editor] is set. */
+enum class StudioPage { Main, Themes, Customize }
+
 data class ReceiptStudioUiState(
     override val isLoading: Boolean = false,
     override val errorMessage: String? = null,
@@ -28,6 +31,7 @@ data class ReceiptStudioUiState(
     /** Bumped to replay the card motion. */
     val playKey: Int = 0,
     val editor: ThemeEditor? = null,
+    val page: StudioPage = StudioPage.Main,
 ) : BaseUiState {
     /** Sharing a Pro theme or any custom style needs Pro; the default theme with default style is free. */
     val needsPro: Boolean get() = (theme.pro || style.usesPro) && !isPro

@@ -93,7 +93,13 @@ class ReceiptStudioViewModel(
             ReceiptStudioIntent.MemoriesClicked -> sendEffect(ReceiptStudioUiEffect.Navigation.ToMemories)
             ReceiptStudioIntent.ShareClicked -> share()
             ReceiptStudioIntent.UpgradeClicked -> sendEffect(ReceiptStudioUiEffect.Navigation.ToPro)
-            ReceiptStudioIntent.BackClicked -> sendEffect(ReceiptStudioUiEffect.Navigation.NavigateBack)
+            is ReceiptStudioIntent.PageOpened -> setState { copy(page = intent.page) }
+            // Back peels one layer: editor → sub-page → studio → leave.
+            ReceiptStudioIntent.BackClicked -> when {
+                uiState.value.editor != null -> setState { copy(editor = null) }
+                uiState.value.page != StudioPage.Main -> setState { copy(page = StudioPage.Main) }
+                else -> sendEffect(ReceiptStudioUiEffect.Navigation.NavigateBack)
+            }
         }
     }
 

@@ -26,5 +26,6 @@ sealed interface ReceiptStudioIntent {
     data object MemoriesClicked : ReceiptStudioIntent
     data object ShareClicked : ReceiptStudioIntent
     data object UpgradeClicked : ReceiptStudioIntent
+    data class PageOpened(val page: StudioPage) : ReceiptStudioIntent
     data object BackClicked : ReceiptStudioIntent
 }

@@ -1,4 +1,47 @@
+/**
+ * ReceiptStudioScreen — Receipt Studio on the Split identity. Four canvas artboards, one screen (pages in state):
+ *
+ * - "استوديو الفاتورة" (Main): top back + forest share circle (lime icon); forest radial stage holding the live
+ *   [ReceiptCard] tilted −2° with a drop shadow (also the PNG capture target); "الثيمات" + "كل الثيمات (N)" link;
+ *   four 62dp theme tiles (selected = 2.5dp forest border; Pro ones get a lime "Pro" dot when free); lime chip
+ *   "خصّص أكتر"; caption field; lime "احفظ في ذكرياتي" pill (Pro) + "ذكرياتي" link.
+ * - "ثيمات الفاتورة" (Themes): filter chips (الكل / بتوعي), 3-column tiles (96dp paper swatch with faint lines and the
+ *   tilted stamp text; lime "Pro" badge on locked ones) + a "ثيم جديد" tile.
+ * - "خصّص الفاتورة" (Customize): preview + chip rows — الخط, الورق, الختم, الأنيميشن (selected = forest/lime,
+ *   locked = lock icon) + stamp text, app-mark toggle (Pro), replay.
+ * - "ثيم جديد" (editor): preview tile, name, paper / text / accent swatches (+ hex), emoji + stamp fields, save.
+ *
+ * Free users can try everything; sharing a Pro look routes to the paywall (bottom pill label changes).
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.receipt.presentation
+
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import com.billsplitter.app.core.platform.PlatformBackHandler
+import com.billsplitter.app.core.ui.AppIcon
+import com.billsplitter.app.core.ui.AppIconView
+import com.billsplitter.app.core.ui.ChipKind
+import com.billsplitter.app.core.ui.InfoStrip
+import com.billsplitter.app.core.ui.PillButton
+import com.billsplitter.app.core.ui.PillStyle
+import com.billsplitter.app.core.ui.StatusChip
+import com.billsplitter.app.core.ui.StripKind
+import com.billsplitter.app.core.ui.TextLink
+import com.billsplitter.app.feature.receipt.domain.model.ReceiptTheme
 
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.background
@@ -17,7 +60,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import com.billsplitter.app.core.ui.AppColors
-import com.billsplitter.app.core.ui.GoldButton
 import com.billsplitter.app.feature.receipt.domain.model.ThemeSwatches
 import com.billsplitter.app.feature.receipt.domain.model.colorToHex
 import com.billsplitter.app.feature.receipt.domain.model.parseHexColor
@@ -29,7 +71,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -44,12 +85,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.base.CollectEffects
 import com.billsplitter.app.core.platform.PlatformShare
 import com.billsplitter.app.core.ui.AppField
-import com.billsplitter.app.core.ui.Banner
-import com.billsplitter.app.core.ui.BannerKind
 import com.billsplitter.app.core.ui.LabeledField
-import com.billsplitter.app.core.ui.PersonChip
 import com.billsplitter.app.core.ui.StepScaffold
-import com.billsplitter.app.core.ui.SoftButton
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptBackground
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptFont
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptMotion
@@ -59,7 +96,6 @@ import com.billsplitter.app.feature.receipt.domain.model.ReceiptStyle
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Figma R5 (customize v2): live preview + theme grid. Styles/motion (R6) and the PNG capture come in the next slices. */
 @Composable
 fun ReceiptStudioScreen(
     onNavigateBack: () -> Unit,
@@ -92,24 +128,6 @@ fun ReceiptStudioScreen(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ThemeEditorCard(e: ThemeEditor, onIntent: (ReceiptStudioIntent) -> Unit) {
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AppColors.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("ثيم جديد", "New theme"), style = MaterialTheme.typography.titleMedium)
-        LabeledField(tr("اسم الثيم", "Theme name")) { AppField(e.name, { onIntent(ReceiptStudioIntent.EditorName(it)) }, tr("مثلاً: ثيم الشلة", "e.g. Squad theme"), Modifier.fillMaxWidth()) }
-        ColorPick(tr("لون الورقة", "Paper color"), e.paper, ThemeSwatches.paper) { onIntent(ReceiptStudioIntent.EditorPaper(it)) }
-        ColorPick(tr("لون الكتابة", "Text color"), e.ink, ThemeSwatches.ink) { onIntent(ReceiptStudioIntent.EditorInk(it)) }
-        ColorPick(tr("لون التمييز", "Accent color"), e.accent, ThemeSwatches.accent) { onIntent(ReceiptStudioIntent.EditorAccent(it)) }
-        LabeledField(tr("إيموجي (بينهم مسافة)", "Emoji (separated by spaces)")) { AppField(e.emojis, { onIntent(ReceiptStudioIntent.EditorEmojis(it)) }, "🎉 🍕", Modifier.fillMaxWidth()) }
-        LabeledField(tr("رسالة الختم", "Stamp text")) { AppField(e.stamp, { onIntent(ReceiptStudioIntent.EditorStamp(it)) }, tr("تم الدفع", "PAID"), Modifier.fillMaxWidth()) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            SoftButton(tr("إلغاء", "Cancel"), { onIntent(ReceiptStudioIntent.EditorCancelled) }, Modifier.weight(1f))
-            GoldButton(tr("احفظ الثيم", "Save theme"), { onIntent(ReceiptStudioIntent.EditorSaved) }, Modifier.weight(1f))
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
 private fun ColorPick(title: String, current: Long, swatches: List<Long>, onPick: (Long) -> Unit) {
     Text(title, style = MaterialTheme.typography.labelLarge)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -126,66 +144,235 @@ private fun ColorPick(title: String, current: Long, swatches: List<Long>, onPick
     AppField(hex, { v -> hex = v; parseHexColor(v)?.let(onPick) }, "#RRGGBB", Modifier.fillMaxWidth())
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+
 @Composable
-private fun <T> StyleRow(title: String, options: List<T>, selected: T, label: (T) -> String, locked: (T) -> Boolean = { false }, onPick: (T) -> Unit) {
-    Text(title, style = MaterialTheme.typography.titleMedium)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEachIndexed { i, o -> PersonChip(emoji = "", name = label(o) + if (locked(o)) " 🔒" else "", colorIndex = i, selected = o == selected, onClick = { onPick(o) }) }
+private fun ReceiptStudioContent(uiState: ReceiptStudioUiState, snackbar: SnackbarHostState, layer: GraphicsLayer, onIntent: (ReceiptStudioIntent) -> Unit) {
+    PlatformBackHandler(enabled = uiState.editor != null || uiState.page != StudioPage.Main) { onIntent(ReceiptStudioIntent.BackClicked) }
+    val editor = uiState.editor
+    val title = when {
+        editor != null -> tr("ثيم جديد", "New theme")
+        uiState.page == StudioPage.Themes -> tr("ثيمات الفاتورة", "Receipt themes")
+        uiState.page == StudioPage.Customize -> tr("خصّص الفاتورة", "Customize receipt")
+        else -> tr("استوديو الفاتورة", "Receipt Studio")
+    }
+    StepScaffold(
+        snackbar = snackbar,
+        title = title,
+        topBack = { onIntent(ReceiptStudioIntent.BackClicked) },
+        topAction = if (editor == null) ({ ShareCircle { onIntent(ReceiptStudioIntent.ShareClicked) } }) else null,
+        bottomLabel = when {
+            editor != null -> tr("احفظ الثيم", "Save theme")
+            uiState.page == StudioPage.Themes -> null
+            uiState.needsPro -> tr("افتح الشكل ده بـ Pro", "Unlock this look with Pro")
+            else -> tr("شارك الفاتورة", "Share receipt")
+        },
+        onBottomClick = { onIntent(if (editor != null) ReceiptStudioIntent.EditorSaved else ReceiptStudioIntent.ShareClicked) },
+    ) {
+        when {
+            editor != null -> EditorPage(editor, onIntent)
+            uiState.page == StudioPage.Themes -> ThemesPage(uiState, onIntent)
+            else -> {
+                Stage(uiState, layer)
+                if (uiState.page == StudioPage.Customize) CustomizePage(uiState, onIntent) else MainPage(uiState, onIntent)
+            }
+        }
+    }
+}
+
+/** 44dp forest circle with the lime share icon (canvas top-bar action). */
+@Composable
+private fun ShareCircle(onClick: () -> Unit) {
+    Box(Modifier.size(44.dp).clip(CircleShape).background(AppColors.Hero).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        AppIconView(AppIcon.Share, size = 20.dp, tint = AppColors.Action)
+    }
+}
+
+/** Forest radial stage; the tilted card inside is recorded into [layer] for the PNG share. */
+@Composable
+private fun Stage(uiState: ReceiptStudioUiState, layer: GraphicsLayer) {
+    Box(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+            .background(Brush.radialGradient(listOf(AppColors.Accent, AppColors.Hero), center = Offset(700f, 120f), radius = 900f))
+            .padding(horizontal = 30.dp, vertical = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        ReceiptCard(
+            uiState.data, uiState.theme, uiState.caption, watermark = !uiState.isPro || uiState.style.watermark,
+            style = uiState.style, playKey = uiState.playKey,
+            modifier = Modifier.widthIn(max = 300.dp).rotate(-2f).shadow(22.dp, RoundedCornerShape(4.dp)).drawWithContent {
+                layer.record { this@drawWithContent.drawContent() }
+                drawLayer(layer)
+            },
+        )
+    }
+}
+
+@Composable
+private fun MainPage(uiState: ReceiptStudioUiState, onIntent: (ReceiptStudioIntent) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(tr("الثيمات", "Themes"), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
+        TextLink(tr("كل الثيمات (${uiState.themes.size})", "All themes (${uiState.themes.size})"), { onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Themes)) }, color = AppColors.Accent)
+    }
+    // Selected theme first, then the next three — always four tiles like the canvas.
+    val quick = (listOf(uiState.theme) + uiState.themes.filter { it.id != uiState.theme.id }).take(4)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        quick.forEach { t -> ThemeSquare(t, t.id == uiState.theme.id, t.pro && !uiState.isPro) { onIntent(ReceiptStudioIntent.ThemeSelected(t.id)) } }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatusChip(tr("خصّص أكتر", "Customize more"), ChipKind.Lime, Modifier.clip(RoundedCornerShape(999.dp)).clickable { onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Customize)) })
+    }
+    LabeledField(tr("جملة على الفاتورة (اختياري)", "Note on the receipt (optional)")) {
+        AppField(uiState.caption, { onIntent(ReceiptStudioIntent.CaptionChanged(it)) }, tr("مثلاً: الغدا الجاي على كريم", "e.g. Next lunch is on Karim"), Modifier.fillMaxWidth())
+    }
+    PillButton(
+        tr("احفظ في ذكرياتي", "Save to my memories") + if (uiState.isPro) "" else " (Pro)",
+        { onIntent(ReceiptStudioIntent.SaveMemoryClicked) }, Modifier.fillMaxWidth().height(54.dp), icon = AppIcon.Image,
+    )
+    TextLink(tr("ذكرياتي", "My memories"), { onIntent(ReceiptStudioIntent.MemoriesClicked) })
+}
+
+/** 62dp theme square with "ق" in the theme ink; selected = thick forest border; locked = lime corner dot. */
+@Composable
+private fun ThemeSquare(t: ReceiptTheme, selected: Boolean, locked: Boolean, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.clickable(onClick = onClick)) {
+        Box(
+            Modifier.size(62.dp).clip(RoundedCornerShape(18.dp)).background(Color(t.paper))
+                .border(if (selected) 2.5.dp else 1.5.dp, if (selected) AppColors.Hero else AppColors.Border, RoundedCornerShape(18.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("ق", style = MaterialTheme.typography.titleMedium.copy(color = Color(t.ink), fontWeight = FontWeight.Bold))
+            if (locked) Box(Modifier.align(Alignment.TopEnd).padding(5.dp).size(10.dp).clip(CircleShape).background(AppColors.Action).border(1.5.dp, AppColors.Hero, CircleShape))
+        }
+        Text(t.label, maxLines = 1, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium))
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ReceiptStudioContent(uiState: ReceiptStudioUiState, snackbar: SnackbarHostState, layer: GraphicsLayer, onIntent: (ReceiptStudioIntent) -> Unit) {
-    StepScaffold(
-        snackbar = snackbar,
-        title = tr("ستوديو الفاتورة", "Receipt Studio"),
-        onBack = { onIntent(ReceiptStudioIntent.BackClicked) },
-        bottomLabel = if (uiState.needsPro) tr("👑 افتح الثيم بـ Pro", "👑 Unlock theme with Pro") else tr("شارك", "Share"),
-        onBottomClick = { onIntent(ReceiptStudioIntent.ShareClicked) },
-    ) {
-        ReceiptCard(
-            uiState.data, uiState.theme, uiState.caption, watermark = !uiState.isPro || uiState.style.watermark,
-            style = uiState.style, playKey = uiState.playKey,
-            modifier = Modifier.drawWithContent {
-                layer.record { this@drawWithContent.drawContent() }
-                drawLayer(layer)
-            },
-        )
-        Text(tr("الثيمات", "Themes"), style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            uiState.themes.forEachIndexed { i, t ->
-                PersonChip(
-                    emoji = t.emojis.firstOrNull() ?: "🧾",
-                    name = t.label + if (t.pro && !uiState.isPro) " 🔒" else "",
-                    colorIndex = i, selected = t.id == uiState.theme.id,
-                    onClick = { onIntent(ReceiptStudioIntent.ThemeSelected(t.id)) },
-                )
+private fun ThemesPage(uiState: ReceiptStudioUiState, onIntent: (ReceiptStudioIntent) -> Unit) {
+    var mine by remember { mutableStateOf(false) }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(tr("الكل", "All"), !mine) { mine = false }
+        FilterChip(tr("بتوعي", "Mine"), mine) { mine = true }
+    }
+    val list = if (mine) uiState.themes.filter { it.custom } else uiState.themes
+    val cells: List<ReceiptTheme?> = list + listOf(null) // null = "new theme" tile
+    cells.chunked(3).forEach { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            row.forEach { t ->
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (t == null) {
+                        Box(
+                            Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(16.dp)).background(AppColors.Card)
+                                .border(1.5.dp, AppColors.Border, RoundedCornerShape(16.dp)).clickable { onIntent(ReceiptStudioIntent.NewThemeClicked) },
+                            contentAlignment = Alignment.Center,
+                        ) { AppIconView(AppIcon.Plus, size = 24.dp, tint = AppColors.Text2) }
+                        Text(tr("ثيم جديد", "New theme"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium))
+                    } else {
+                        ThemeTile(t, t.id == uiState.theme.id, t.pro && !uiState.isPro) {
+                            onIntent(ReceiptStudioIntent.ThemeSelected(t.id)); onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Main))
+                        }
+                        Text(t.label, maxLines = 1, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium))
+                    }
+                }
+            }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+    if (uiState.theme.custom) PillButton(tr("امسح الثيم ده", "Delete this theme"), { onIntent(ReceiptStudioIntent.DeleteThemeClicked) }, Modifier.fillMaxWidth(), style = PillStyle.Danger)
+}
+
+@Composable
+private fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    StatusChip(text, if (selected) ChipKind.Lime else ChipKind.Neutral, Modifier.clip(RoundedCornerShape(999.dp)).clickable(onClick = onClick))
+}
+
+/** 96dp paper swatch: two faint ink lines and the theme stamp tilted −8°; lime "Pro" badge on locked ones. */
+@Composable
+private fun ThemeTile(t: ReceiptTheme, selected: Boolean, locked: Boolean, onClick: () -> Unit) {
+    val ink = Color(t.ink)
+    Box(Modifier.fillMaxWidth().height(96.dp)) {
+        Column(
+            Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(Color(t.paper))
+                .border(if (selected) 3.dp else 1.dp, if (selected) AppColors.Hero else AppColors.Border, RoundedCornerShape(16.dp))
+                .clickable(onClick = onClick).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(Modifier.fillMaxWidth(0.8f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ink.copy(alpha = 0.18f)))
+            Box(Modifier.fillMaxWidth(0.55f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ink.copy(alpha = 0.18f)))
+            Spacer(Modifier.weight(1f))
+            Text(
+                t.stampLabel, maxLines = 1,
+                modifier = Modifier.rotate(-8f).border(1.5.dp, ink, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
+                style = MaterialTheme.typography.labelSmall.copy(color = ink, fontSize = 9.sp, fontWeight = FontWeight.Bold),
+            )
+        }
+        if (locked) StatusChip("Pro", ChipKind.Lime, Modifier.align(Alignment.TopStart).offset(x = (-4).dp, y = (-8).dp))
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun <T> ChipRow(title: String, options: List<T>, selected: T, label: (T) -> String, locked: (T) -> Boolean = { false }, onPick: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(title, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            options.forEach { o ->
+                val sel = o == selected
+                Row(
+                    Modifier.clip(RoundedCornerShape(999.dp)).background(if (sel) AppColors.Hero else AppColors.Card)
+                        .border(1.5.dp, if (sel) AppColors.Hero else AppColors.Border, RoundedCornerShape(999.dp))
+                        .clickable { onPick(o) }.padding(horizontal = 13.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label(o), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, color = if (sel) AppColors.Action else AppColors.Text, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Medium))
+                    if (locked(o)) AppIconView(AppIcon.Sparkle, size = 12.dp, tint = if (sel) AppColors.Action else AppColors.Text2)
+                }
             }
         }
-        SoftButton(tr("➕ اعمل ثيم بألوانك", "➕ Make a theme with your colors") + if (uiState.isPro) "" else " (Pro)", { onIntent(ReceiptStudioIntent.NewThemeClicked) }, Modifier.fillMaxWidth())
-        SoftButton(tr("🎨 عدّل ألوان الثيم ده", "🎨 Edit this theme's colors") + if (uiState.isPro) "" else " (Pro)", { onIntent(ReceiptStudioIntent.EditThemeClicked) }, Modifier.fillMaxWidth())
-        if (uiState.theme.custom) com.billsplitter.app.core.ui.DangerButton(tr("امسح الثيم ده", "Delete this theme"), { onIntent(ReceiptStudioIntent.DeleteThemeClicked) }, Modifier.fillMaxWidth())
-        uiState.editor?.let { ThemeEditorCard(it, onIntent) }
-        StyleRow(tr("الخط", "Font"), ReceiptFont.entries, uiState.style.font, { it.label }, { !uiState.isPro && ReceiptStyle.isProFont(it) }) { onIntent(ReceiptStudioIntent.FontSelected(it)) }
-        StyleRow(tr("الخلفية", "Background"), ReceiptBackground.entries, uiState.style.background, { it.label }, { !uiState.isPro && ReceiptStyle.isProBackground(it) }) { onIntent(ReceiptStudioIntent.BackgroundSelected(it)) }
-        StyleRow(tr("الورقة", "Paper"), ReceiptPaper.entries, uiState.style.paper, { it.label }, { !uiState.isPro && ReceiptStyle.isProPaper(it) }) { onIntent(ReceiptStudioIntent.PaperSelected(it)) }
-        StyleRow(tr("الختم", "Stamp"), ReceiptStamp.entries, uiState.style.stamp, { it.label }, { !uiState.isPro && ReceiptStyle.isProStamp(it) }) { onIntent(ReceiptStudioIntent.StampSelected(it)) }
-        StyleRow(tr("الحركة", "Animation"), ReceiptMotion.entries, uiState.style.motion, { it.label }, { !uiState.isPro && ReceiptStyle.isProMotion(it) }) { onIntent(ReceiptStudioIntent.MotionSelected(it)) }
-        if (uiState.style.motion != ReceiptMotion.None) SoftButton(tr("▶ شغّل الحركة تاني", "▶ Replay animation"), { onIntent(ReceiptStudioIntent.ReplayClicked) }, Modifier.fillMaxWidth())
-        if (uiState.isPro) {
-            StyleRow(tr("علامة التطبيق", "App mark"), listOf(true, false), uiState.style.watermark, { if (it) tr("ظاهرة", "Visible") else tr("مخفية", "Hidden") }) { onIntent(ReceiptStudioIntent.WatermarkToggled(it)) }
-        }
-        LabeledField(tr("رسالة الختم (بدل ${uiState.theme.stampLabel})", "Stamp text (instead of ${uiState.theme.stampLabel})")) {
-            AppField(uiState.style.stampText, { onIntent(ReceiptStudioIntent.StampTextChanged(it)) }, uiState.theme.stampLabel, Modifier.fillMaxWidth())
-        }
-        LabeledField(tr("جملة على الفاتورة (اختياري)", "Note on the receipt (optional)")) {
-            AppField(uiState.caption, { onIntent(ReceiptStudioIntent.CaptionChanged(it)) }, tr("مثلاً: الغدا على أحمد المرة الجاية", "e.g. Lunch is on Ahmed next time"), Modifier.fillMaxWidth())
-        }
-        SoftButton(if (uiState.isPro) tr("🖼 احفظ في ذكرياتي", "🖼 Save to my memories") else tr("🖼 احفظ في ذكرياتي (Pro)", "🖼 Save to my memories (Pro)"), { onIntent(ReceiptStudioIntent.SaveMemoryClicked) }, Modifier.fillMaxWidth())
-        SoftButton(tr("ذكرياتي", "My memories"), { onIntent(ReceiptStudioIntent.MemoriesClicked) }, Modifier.fillMaxWidth())
-        if (uiState.needsPro) Banner(BannerKind.Info, tr("جرّب الثيم براحتك. المشاركة بالثيمات المميزة من Pro.", "Try themes freely. Sharing premium themes needs Pro."))
-        if (!uiState.isPro) Banner(BannerKind.Info, tr("مجاناً: الثيم الأساسي + جملة على الفاتورة + رسالة ختم من عندك + ورقة سادة أو سطور. الباقي في Pro 🔒", "Free: basic theme + a note on the receipt + your own stamp text + plain or lined paper. The rest is in Pro 🔒"))
+    }
+}
+
+@Composable
+private fun CustomizePage(uiState: ReceiptStudioUiState, onIntent: (ReceiptStudioIntent) -> Unit) {
+    val free = !uiState.isPro
+    ChipRow(tr("الخط", "Font"), ReceiptFont.entries, uiState.style.font, { it.label }, { free && ReceiptStyle.isProFont(it) }) { onIntent(ReceiptStudioIntent.FontSelected(it)) }
+    ChipRow(tr("الورق", "Paper"), ReceiptPaper.entries, uiState.style.paper, { it.label }, { free && ReceiptStyle.isProPaper(it) }) { onIntent(ReceiptStudioIntent.PaperSelected(it)) }
+    ChipRow(tr("الخلفية", "Background"), ReceiptBackground.entries, uiState.style.background, { it.label }, { free && ReceiptStyle.isProBackground(it) }) { onIntent(ReceiptStudioIntent.BackgroundSelected(it)) }
+    ChipRow(tr("الختم", "Stamp"), ReceiptStamp.entries, uiState.style.stamp, { it.label }, { free && ReceiptStyle.isProStamp(it) }) { onIntent(ReceiptStudioIntent.StampSelected(it)) }
+    ChipRow(tr("الأنيميشن", "Animation"), ReceiptMotion.entries, uiState.style.motion, { it.label }, { free && ReceiptStyle.isProMotion(it) }) { onIntent(ReceiptStudioIntent.MotionSelected(it)) }
+    if (uiState.style.motion != ReceiptMotion.None) TextLink(tr("شغّل الأنيميشن تاني", "Replay animation"), { onIntent(ReceiptStudioIntent.ReplayClicked) })
+    if (uiState.isPro) ChipRow(tr("علامة التطبيق", "App mark"), listOf(true, false), uiState.style.watermark, { if (it) tr("ظاهرة", "Visible") else tr("مخفية", "Hidden") }) { onIntent(ReceiptStudioIntent.WatermarkToggled(it)) }
+    LabeledField(tr("نص الختم (بدل ${uiState.theme.stampLabel})", "Stamp text (instead of ${uiState.theme.stampLabel})")) {
+        AppField(uiState.style.stampText, { onIntent(ReceiptStudioIntent.StampTextChanged(it)) }, uiState.theme.stampLabel, Modifier.fillMaxWidth())
+    }
+    TextLink(tr("عدّل ألوان الثيم ده", "Edit this theme's colors") + if (uiState.isPro) "" else " (Pro)", { onIntent(ReceiptStudioIntent.EditThemeClicked) })
+    if (free) InfoStrip(tr("مجاناً: الثيم الأساسي، جملة وختم من عندك، ورق سادة أو سطور. الباقي في Pro.", "Free: the basic theme, your own note and stamp, plain or lined paper. The rest is Pro."), StripKind.Info)
+}
+
+/** Canvas "ثيم جديد": live mini preview, name, three colour pickers, emoji + stamp side by side. */
+@Composable
+private fun EditorPage(e: ThemeEditor, onIntent: (ReceiptStudioIntent) -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Color(e.paper)).border(1.dp, AppColors.Border, RoundedCornerShape(20.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(e.name.ifBlank { tr("ثيم جديد", "New theme") } + " " + e.emojis.split(" ").firstOrNull().orEmpty(), style = MaterialTheme.typography.titleSmall.copy(color = Color(e.ink), fontWeight = FontWeight.Bold))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(e.ink).copy(alpha = 0.2f)))
+        Text(tr("كريم ٢٩٦", "Karim 296"), style = MaterialTheme.typography.bodySmall.copy(color = Color(e.ink)))
+        Text(tr("سارة ٩٢", "Sara 92"), style = MaterialTheme.typography.bodySmall.copy(color = Color(e.ink)))
+        Text(
+            e.stamp.ifBlank { tr("خالصين", "PAID") },
+            modifier = Modifier.rotate(-8f).border(2.dp, Color(e.accent), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+            style = MaterialTheme.typography.labelLarge.copy(color = Color(e.accent), fontWeight = FontWeight.Bold),
+        )
+    }
+    LabeledField(tr("اسم الثيم", "Theme name")) { AppField(e.name, { onIntent(ReceiptStudioIntent.EditorName(it)) }, tr("مثلاً: ثيم الشلة", "e.g. Squad theme"), Modifier.fillMaxWidth()) }
+    ColorPick(tr("لون الورق", "Paper color"), e.paper, ThemeSwatches.paper) { onIntent(ReceiptStudioIntent.EditorPaper(it)) }
+    ColorPick(tr("لون الكلام", "Text color"), e.ink, ThemeSwatches.ink) { onIntent(ReceiptStudioIntent.EditorInk(it)) }
+    ColorPick(tr("لون مميز", "Accent color"), e.accent, ThemeSwatches.accent) { onIntent(ReceiptStudioIntent.EditorAccent(it)) }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        LabeledField(tr("إيموجي", "Emoji"), Modifier.weight(1f)) { AppField(e.emojis, { onIntent(ReceiptStudioIntent.EditorEmojis(it)) }, "🌴 🍕 🎉", Modifier.fillMaxWidth()) }
+        LabeledField(tr("نص الختم", "Stamp text"), Modifier.weight(1f)) { AppField(e.stamp, { onIntent(ReceiptStudioIntent.EditorStamp(it)) }, tr("خالصين", "PAID"), Modifier.fillMaxWidth()) }
     }
 }
