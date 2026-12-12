@@ -20,48 +20,166 @@ import com.billsplitter.app.feature.scan.presentation.ScanScreen
 import com.billsplitter.app.feature.settings.presentation.SettingsScreen
 import com.billsplitter.app.feature.summary.presentation.SummaryScreen
 import org.koin.compose.koinInject
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.ResetBillUseCase
+import com.billsplitter.app.core.ui.toInputText
+import com.billsplitter.app.feature.bill.domain.repository.BillRepository
+import com.billsplitter.app.feature.bill.domain.usecase.CalculateSharesUseCase
+import com.billsplitter.app.feature.groups.domain.GroupScanSession
 import org.koin.compose.viewmodel.koinViewModel
 import androidx.compose.runtime.CompositionLocalProvider
-import com.billsplitter.app.core.ui.LocalApiBadge
-import com.billsplitter.app.feature.settings.presentation.ApiBadgeViewModel
+import com.billsplitter.app.core.ui.LocalAccountBadge
+import com.billsplitter.app.core.ui.LocalSettingsAction
+import com.billsplitter.app.core.deeplink.PendingInvite
+import com.billsplitter.app.feature.auth.presentation.AuthScreen
+import com.billsplitter.app.feature.groups.presentation.AddExpenseScreen
+import com.billsplitter.app.feature.groups.presentation.GroupDetailScreen
+import com.billsplitter.app.feature.groups.presentation.GroupsScreen
+import com.billsplitter.app.feature.groups.presentation.JoinGroupScreen
+import com.billsplitter.app.feature.settings.presentation.AccountBadgeViewModel
+import com.billsplitter.app.core.ui.AppTab
+import com.billsplitter.app.core.ui.LocalTabAction
+import com.billsplitter.app.feature.history.presentation.HistoryScreen
+import com.billsplitter.app.feature.onboarding.domain.IsOnboardingSeenUseCase
+import com.billsplitter.app.feature.onboarding.presentation.OnboardingScreen
 
 /** Shared entry point for both platforms. Android: setContent { AppRoot() }. iOS: ComposeUIViewController { AppRoot() }. */
 @Composable
 fun AppRoot() {
-    AppTheme {
+    val themeMode by koinInject<com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase>()().collectAsStateWithLifecycle()
+    AppTheme(themeMode.theme) {
         var showSplash by remember { mutableStateOf(true) }
-        LaunchedEffect(Unit) { delay(1200); showSplash = false }
+        val onboardingSeen = koinInject<IsOnboardingSeenUseCase>()
+        val startNavigator = koinInject<AppNavigator>()
+        LaunchedEffect(Unit) {
+            if (!onboardingSeen()) startNavigator.resetTo(Route.Onboarding)
+            delay(1200); showSplash = false
+        }
         if (showSplash) { SplashScreen(); return@AppTheme }
 
         val navigator = koinInject<AppNavigator>()
         val stack by navigator.stack.collectAsStateWithLifecycle()
         PlatformBackHandler(enabled = stack.size > 1) { navigator.back() }
 
-        val badge by koinViewModel<ApiBadgeViewModel>().badge.collectAsStateWithLifecycle()
-        CompositionLocalProvider(LocalApiBadge provides badge) {
+        val badge by koinViewModel<AccountBadgeViewModel>().badge.collectAsStateWithLifecycle()
+        // An invite link opened the app (or arrived while signed out): jump to the join screen once.
+        val pendingInvite = koinInject<PendingInvite>()
+        val groupScan = koinInject<GroupScanSession>()
+        val authUser = koinInject<ObserveAuthUserUseCase>()
+        val resetBill = koinInject<ResetBillUseCase>()
+        // A different account must never see the previous one's in-progress bill.
+        LaunchedEffect(Unit) {
+            authUser().map { it?.id }.distinctUntilChanged().drop(1).collect {
+                resetBill(); groupScan.active.value = false; groupScan.scannedAmount.value = null
+                groupScan.splitByItems.value = false; groupScan.itemSplit.value = null
+            }
+        }
+        val billRepo = koinInject<BillRepository>()
+        val calculateShares = koinInject<CalculateSharesUseCase>()
+        val membersToPeople = koinInject<com.billsplitter.app.feature.groups.domain.usecase.MembersToBillPeopleUseCase>()
+        val buildItemSplit = koinInject<com.billsplitter.app.feature.groups.domain.usecase.BuildItemSplitUseCase>()
+        val pendingCode by pendingInvite.code.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingCode) {
+            if (pendingCode != null && navigator.current != Route.JoinGroup && navigator.current != Route.Auth) navigator.navigate(Route.JoinGroup)
+        }
+
+        val openSettings = { if (navigator.current != Route.Settings) navigator.navigate(Route.Settings) }
+        val openTab: (AppTab) -> Unit = { tab ->
+            val target = when (tab) { AppTab.Home -> Route.Home; AppTab.Groups -> Route.Groups; AppTab.History -> Route.History; AppTab.Settings -> Route.Settings }
+            if (navigator.current != target) navigator.resetTo(target)
+        }
+        CompositionLocalProvider(LocalAccountBadge provides badge, LocalSettingsAction provides openSettings, LocalTabAction provides openTab) {
             when (stack.last()) {
+                Route.Onboarding -> OnboardingScreen(
+                    onStart = { navigator.resetTo(Route.Home) },
+                    onSignIn = { navigator.resetTo(Route.Home); navigator.navigate(Route.Auth) },
+                )
+                Route.History -> HistoryScreen(onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) })
                 Route.Home -> HomeScreen(
                     onNavigateToScan = { navigator.navigate(Route.Scan) },
                     onNavigateToSettings = { navigator.navigate(Route.Settings) },
+                    onNavigateToGroups = { navigator.navigate(Route.Groups) },
                 )
                 Route.Scan -> ScanScreen(
                     onNavigateBack = navigator::back,
-                    onNavigateToPeople = { navigator.navigate(Route.People) },
+                    onNavigateToPeople = {
+                        if (groupScan.active.value && groupScan.splitByItems.value) {
+                            // Group expense by items: the group's members become the people, then the normal assignment screen runs.
+                            billRepo.update { it.copy(people = membersToPeople(groupScan.members.value), assignments = emptyMap()) }
+                            navigator.navigate(Route.Assign)
+                        } else if (groupScan.active.value) {
+                            // Group expense: take the scanned total (service + VAT) back to the form instead of splitting per item.
+                            groupScan.scannedAmount.value = calculateShares.totals(billRepo.bill.value).total.toInputText()
+                            navigator.back()
+                        } else navigator.navigate(Route.People)
+                    },
                     onNavigateToSettings = { navigator.navigate(Route.Settings) },
+                    onNavigateToAuth = { navigator.navigate(Route.Auth) },
                 )
                 Route.People -> PeopleScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToAssign = { navigator.navigate(Route.Assign) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.Assign -> AssignScreen(
                     onNavigateBack = navigator::back,
-                    onNavigateToSummary = { navigator.navigate(Route.Summary) },
+                    onNavigateToSummary = {
+                        if (groupScan.active.value && groupScan.splitByItems.value) {
+                            // Back to the expense form (Assign and Scan are popped); it reads the per-member amounts.
+                            groupScan.itemSplit.value = buildItemSplit(billRepo.bill.value)
+                            navigator.back(); navigator.back()
+                        } else navigator.navigate(Route.Summary)
+                    },
                 )
                 Route.Summary -> SummaryScreen(
                     onNavigateBack = navigator::back,
                     onNewBill = { navigator.resetTo(Route.Home) },
+                    onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
                 )
-                Route.Settings -> SettingsScreen(onNavigateBack = navigator::back)
+                Route.Settings -> SettingsScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                    onNavigateToMemories = { navigator.navigate(Route.Memories) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                )
+                Route.Pro -> com.billsplitter.app.feature.pro.presentation.ProScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                )
+                Route.Auth -> AuthScreen(onDone = navigator::back, onNavigateBack = navigator::back)
+                Route.Groups -> GroupsScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToGroup = { navigator.navigate(Route.GroupDetail) },
+                    onNavigateToJoin = { navigator.navigate(Route.JoinGroup) },
+                    onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                )
+                Route.GroupDetail -> GroupDetailScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                    onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
+                )
+                Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) })
+                Route.ReceiptStudio -> com.billsplitter.app.feature.receipt.presentation.ReceiptStudioScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                    onNavigateToMemories = { navigator.navigate(Route.Memories) },
+                )
+                Route.Memories -> com.billsplitter.app.feature.receipt.presentation.MemoriesScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                )
+                Route.JoinGroup -> JoinGroupScreen(
+                    onNavigateBack = navigator::back,
+                    // Replace the join screen with the group: back from the group lands on the groups list / home.
+                    onNavigateToGroup = { navigator.back(); navigator.navigate(Route.GroupDetail) },
+                    onNavigateToAuth = { navigator.navigate(Route.Auth) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                )
             }
         }
     }

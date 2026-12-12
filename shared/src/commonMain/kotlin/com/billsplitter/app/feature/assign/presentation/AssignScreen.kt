@@ -1,5 +1,6 @@
 ﻿package com.billsplitter.app.feature.assign.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,6 +38,14 @@ import com.billsplitter.app.core.ui.format2
 import com.billsplitter.app.feature.bill.domain.model.Bill
 import com.billsplitter.app.feature.bill.domain.model.BillItem
 import com.billsplitter.app.feature.bill.domain.model.Person
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import com.billsplitter.app.core.ui.ItemRowCard
+import com.billsplitter.app.core.ui.PersonPill
+import com.billsplitter.app.core.ui.SoftButton
+import com.billsplitter.app.core.ui.StepProgress
 import androidx.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -63,73 +72,58 @@ fun AssignScreen(
 @Composable
 private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, onIntent: (AssignIntent) -> Unit) {
     val bill = uiState.bill
+    val cur = currencyLabel(bill.currency)
+    // Each person's running share of the raw item prices (items split evenly between everyone assigned to them).
+    val owed = bill.people.associate { p ->
+        p.id to bill.items.sumOf { item ->
+            val who = bill.assignments[item.id].orEmpty()
+            if (p.id in who) item.price / who.size else 0.0
+        }
+    }
     StepScaffold(
         snackbar = snackbar,
-        step = 2,
+        title = tr("مين أكل إيه؟", "Who ate what?"),
+        subtitle = tr("اختار الشخص واضغط على الأصناف بتاعته.", "Pick a person and tap their items."),
         onBack = { onIntent(AssignIntent.BackClicked) },
-        bottomLabel = "التالي →",
+        bottomLabel = tr("التالي", "Next"),
         onBottomClick = { onIntent(AssignIntent.NextClicked) },
     ) {
-        Progress(bill)
-        GhostButton("👥 قسّم الكل على الكل", { onIntent(AssignIntent.SplitAllClicked) }, Modifier.fillMaxWidth())
-        bill.items.forEach { item -> AssignCard(item, bill, onIntent) }
-    }
-}
-
-/** Figma "ProgressRow" (web .prog-wrap). */
-@Composable
-private fun Progress(bill: Bill) {
-    val total = bill.items.size
-    val done = bill.assignedCount
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("$done/$total تم التعيين", style = MaterialTheme.typography.labelMedium)
-        Box(Modifier.weight(1f).height(4.dp).clip(RoundedCornerShape(4.dp)).background(AppColors.Bg3)) {
-            Box(
-                Modifier.fillMaxWidth(if (total == 0) 0f else done.toFloat() / total).fillMaxHeight()
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(Brush.horizontalGradient(listOf(AppColors.Gold, AppColors.Green)))
-            )
-        }
-    }
-}
-
-/** Figma "AssignCard" (web .assign-card): green when at least one person is assigned. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AssignCard(item: BillItem, bill: Bill, onIntent: (AssignIntent) -> Unit) {
-    val assigned = bill.assignments[item.id].orEmpty()
-    val ok = assigned.isNotEmpty()
-    val shape = RoundedCornerShape(15.dp)
-    Column(
-        Modifier.fillMaxWidth().clip(shape)
-            .background(if (ok) AppColors.Green.copy(alpha = 0.025f) else AppColors.Card)
-            .border(BorderStroke(1.5.dp, if (ok) AppColors.Green.copy(alpha = 0.28f) else AppColors.Border), shape)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalArrangement = Arrangement.spacedBy(9.dp),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(item.name, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Text))
-                if (!ok) Text("⚠️ لم يُعيَّن", style = MaterialTheme.typography.labelSmall.copy(color = AppColors.Red))
-                if (assigned.size > 1) {
-                    Text("÷${assigned.size} أشخاص • ${(item.price / assigned.size).format2()} / شخص", style = MaterialTheme.typography.labelSmall)
-                }
-            }
-            Text(item.price.format2(), style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold))
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        val total = bill.items.size
+        val done = bill.assignedCount
+        StepProgress(tr("اتوزّع $done من $total", "Assigned $done of $total"), if (total == 0) 0f else done.toFloat() / total)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             bill.people.forEach { p ->
-                PersonChip(p.emoji, p.name, p.colorIndex, selected = p.id in assigned) { onIntent(AssignIntent.PersonToggled(item.id, p.id)) }
+                PersonPill(
+                    avatar = p.emoji, colorIndex = p.colorIndex, name = p.name,
+                    amount = (owed[p.id] ?: 0.0).format2(),
+                    selected = p.id == uiState.activePersonId,
+                    onClick = { onIntent(AssignIntent.PersonSelected(p.id)) },
+                    modifier = Modifier.width(112.dp),
+                )
+            }
+        }
+        SoftButton(tr("قسّم الكل على الكل", "Split everything between everyone"), { onIntent(AssignIntent.SplitAllClicked) }, Modifier.fillMaxWidth())
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            bill.items.forEach { item ->
+                val who = bill.assignments[item.id].orEmpty()
+                val names = bill.people.filter { it.id in who }.joinToString(tr("، ", ", ")) { it.name }
+                ItemRowCard(
+                    name = item.name,
+                    caption = if (who.isEmpty()) tr("لسه مش متوزّع", "Not assigned yet") else names,
+                    price = item.price.format2(),
+                    assigned = uiState.activePersonId in who,
+                    onClick = { onIntent(AssignIntent.ItemClicked(item.id)) },
+                )
             }
         }
     }
 }
 
 private val previewBill = Bill(
-    items = listOf(BillItem("i0", "برجر كلاسيك", 185.0), BillItem("i1", "بيتزا مارجريتا", 160.0), BillItem("i2", "عصير برتقال", 45.0)),
-    people = listOf(Person("p0", "أحمد", "😊", 0), Person("p1", "سارة", "😎", 1), Person("p2", "كريم", "🤩", 2)),
+    items = listOf(BillItem("i0", tr("برجر كلاسيك", "Classic burger"), 185.0), BillItem("i1", tr("بيتزا مارجريتا", "Margherita pizza"), 160.0), BillItem("i2", tr("عصير برتقال", "Orange juice"), 45.0)),
+    people = listOf(Person("p0", tr("أحمد", "Ahmed"), "😊", 0), Person("p1", tr("سارة", "Sara"), "😎", 1), Person("p2", tr("كريم", "Karim"), "🤩", 2)),
     assignments = mapOf("i0" to setOf("p0", "p1"), "i1" to setOf("p2")),
-    currency = "ج.م",
+    currency = tr("ج.م", "EGP"),
 )
 
 @Preview

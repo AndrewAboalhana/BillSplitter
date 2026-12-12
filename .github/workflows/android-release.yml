@@ -24,6 +24,8 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: ./gradlew :androidApp:bundleRelease -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=${GITHUB_REF_NAME#v}
       - name: Upload to Play (internal)
         env: { APP_ID: "${{ vars.APP_ID }}" }

@@ -1,0 +1,132 @@
+package com.billsplitter.app.feature.receipt.presentation
+
+import com.billsplitter.app.core.i18n.tr
+import androidx.lifecycle.viewModelScope
+import com.billsplitter.app.core.base.BaseViewModel
+import com.billsplitter.app.core.ui.format2
+import com.billsplitter.app.feature.bill.domain.usecase.CalculateSharesUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.ObserveBillUseCase
+import com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase
+import com.billsplitter.app.feature.receipt.domain.model.ReceiptData
+import com.billsplitter.app.feature.receipt.domain.model.ReceiptLine
+import com.billsplitter.app.feature.receipt.domain.model.ReceiptThemes
+import com.billsplitter.app.feature.receipt.domain.ReceiptSource
+import com.billsplitter.app.feature.receipt.domain.usecase.BuildReceiptTextUseCase
+import com.billsplitter.app.feature.receipt.domain.usecase.SaveMemoryUseCase
+import com.billsplitter.app.feature.receipt.domain.usecase.ListCustomThemesUseCase
+import com.billsplitter.app.feature.receipt.domain.usecase.SaveCustomThemeUseCase
+import com.billsplitter.app.feature.receipt.domain.usecase.DeleteCustomThemeUseCase
+import com.billsplitter.app.feature.receipt.domain.model.ReceiptTheme
+import com.billsplitter.app.core.ui.nowMs
+import com.billsplitter.app.core.backend.toUserMessage
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+
+class ReceiptStudioViewModel(
+    observeBill: ObserveBillUseCase,
+    private val calculateShares: CalculateSharesUseCase,
+    observePro: ObserveProStateUseCase,
+    private val buildText: BuildReceiptTextUseCase,
+    private val source: ReceiptSource,
+    private val saveMemory: SaveMemoryUseCase,
+    private val listCustom: ListCustomThemesUseCase,
+    private val saveCustom: SaveCustomThemeUseCase,
+    private val deleteCustom: DeleteCustomThemeUseCase,
+) : BaseViewModel<ReceiptStudioIntent, ReceiptStudioUiState, ReceiptStudioUiEffect>(ReceiptStudioUiState()) {
+
+    private var lastOverride: ReceiptData? = null
+
+    init {
+        refreshThemes()
+        viewModelScope.launch {
+            // Group screens put their own data in ReceiptSource (R8); otherwise the solo bill is shown.
+            combine(observeBill(), source.override) { bill, override ->
+                override ?: ReceiptData(
+                    lines = calculateShares(bill).map { ReceiptLine(it.person.name, it.total.format2()) },
+                    total = calculateShares.totals(bill).total.format2(),
+                    currency = bill.currency.ifBlank { tr("ج.م", "EGP") },
+                )
+            }.collect { data ->
+                // A new source (history entry, group) brings its own caption; plain bill edits keep what the user typed.
+                val sourceChanged = source.override.value !== lastOverride
+                lastOverride = source.override.value
+                setState { copy(data = data, caption = if (sourceChanged) source.caption.value else caption) }
+            }
+        }
+        viewModelScope.launch { observePro().collect { p -> setState { copy(isPro = p.isPro) } } }
+    }
+
+    override fun onIntent(intent: ReceiptStudioIntent) {
+        when (intent) {
+            // Everyone can preview any theme; the lock is applied when sharing.
+            is ReceiptStudioIntent.ThemeSelected -> setState { copy(theme = ReceiptThemes.byId(intent.id)) }
+            is ReceiptStudioIntent.CaptionChanged -> setState { copy(caption = intent.text.take(60)) }
+            is ReceiptStudioIntent.FontSelected -> setState { copy(style = style.copy(font = intent.value)) }
+            is ReceiptStudioIntent.BackgroundSelected -> setState { copy(style = style.copy(background = intent.value)) }
+            is ReceiptStudioIntent.PaperSelected -> setState { copy(style = style.copy(paper = intent.value)) }
+            is ReceiptStudioIntent.StampSelected -> setState { copy(style = style.copy(stamp = intent.value)) }
+            is ReceiptStudioIntent.MotionSelected -> setState { copy(style = style.copy(motion = intent.value), playKey = playKey + 1) }
+            is ReceiptStudioIntent.WatermarkToggled -> setState { copy(style = style.copy(watermark = intent.show)) }
+            ReceiptStudioIntent.ReplayClicked -> setState { copy(playKey = playKey + 1) }
+            is ReceiptStudioIntent.StampTextChanged -> setState { copy(style = style.copy(stampText = intent.text.take(30))) }
+            ReceiptStudioIntent.NewThemeClicked ->
+                if (!uiState.value.isPro) sendEffect(ReceiptStudioUiEffect.Navigation.ToPro) else setState { copy(editor = ThemeEditor()) }
+            ReceiptStudioIntent.EditThemeClicked -> {
+                // Start from the selected theme's look; saving creates a new custom theme (built-in themes stay untouched).
+                val t = uiState.value.theme
+                if (!uiState.value.isPro) sendEffect(ReceiptStudioUiEffect.Navigation.ToPro)
+                else setState { copy(editor = ThemeEditor(name = (t.label + tr(" (معدّل)", " (edited)")).take(20), paper = t.paper, ink = t.ink, accent = t.accent, emojis = t.emojis.joinToString(" "), stamp = t.stamp)) }
+            }
+            ReceiptStudioIntent.EditorCancelled -> setState { copy(editor = null) }
+            is ReceiptStudioIntent.EditorName -> editor { copy(name = intent.v.take(20)) }
+            is ReceiptStudioIntent.EditorPaper -> editor { copy(paper = intent.v) }
+            is ReceiptStudioIntent.EditorInk -> editor { copy(ink = intent.v) }
+            is ReceiptStudioIntent.EditorAccent -> editor { copy(accent = intent.v) }
+            is ReceiptStudioIntent.EditorEmojis -> editor { copy(emojis = intent.v.take(12)) }
+            is ReceiptStudioIntent.EditorStamp -> editor { copy(stamp = intent.v.take(30)) }
+            ReceiptStudioIntent.EditorSaved -> saveEditor()
+            ReceiptStudioIntent.DeleteThemeClicked -> {
+                val t = uiState.value.theme
+                if (t.custom) { deleteCustom(t.id); setState { copy(theme = ReceiptThemes.default) }; refreshThemes() }
+            }
+            ReceiptStudioIntent.SaveMemoryClicked -> saveToMemories()
+            ReceiptStudioIntent.MemoriesClicked -> sendEffect(ReceiptStudioUiEffect.Navigation.ToMemories)
+            ReceiptStudioIntent.ShareClicked -> share()
+            ReceiptStudioIntent.UpgradeClicked -> sendEffect(ReceiptStudioUiEffect.Navigation.ToPro)
+            ReceiptStudioIntent.BackClicked -> sendEffect(ReceiptStudioUiEffect.Navigation.NavigateBack)
+        }
+    }
+
+    private fun refreshThemes() = setState { copy(themes = ReceiptThemes.all + listCustom()) }
+
+    private fun editor(block: ThemeEditor.() -> ThemeEditor) = setState { copy(editor = editor?.block()) }
+
+    private fun saveEditor() {
+        val e = uiState.value.editor ?: return
+        if (!uiState.value.isPro) { sendEffect(ReceiptStudioUiEffect.Navigation.ToPro); return }
+        val theme = ReceiptTheme(
+            id = "c" + nowMs(), nameAr = e.name.trim().ifBlank { tr("ثيمي", "My theme") }, paper = e.paper, ink = e.ink, accent = e.accent,
+            emojis = e.emojis.trim().split(' ').filter { it.isNotBlank() }.ifEmpty { if (e.emojis.isNotBlank()) listOf(e.emojis.trim()) else emptyList() },
+            stamp = e.stamp.trim().ifBlank { tr("تم الدفع", "PAID") }, pro = true, custom = true,
+        )
+        saveCustom(theme)
+        setState { copy(editor = null, theme = theme) }
+        refreshThemes()
+    }
+
+    private fun saveToMemories() {
+        val s = uiState.value
+        if (!s.isPro) { sendEffect(ReceiptStudioUiEffect.Navigation.ToPro); return }
+        viewModelScope.launch {
+            saveMemory(s.caption.ifBlank { tr("فاتورة", "Receipt") }, s.theme, s.style, s.data, s.caption)
+                .onSuccess { sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(tr("اتحفظت في ذكرياتك ✨", "Saved to your memories ✨"))) }
+                .onFailure { e -> sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(e.toUserMessage())) }
+        }
+    }
+
+    private fun share() {
+        val s = uiState.value
+        if (s.needsPro) { sendEffect(ReceiptStudioUiEffect.Navigation.ToPro); return }
+        sendEffect(ReceiptStudioUiEffect.Ui.ShareText(buildText(s.data, s.theme, s.caption, watermark = !s.isPro || s.style.watermark, stampText = s.style.stampText)))
+    }
+}

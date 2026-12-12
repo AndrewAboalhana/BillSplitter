@@ -1,5 +1,6 @@
 package com.billsplitter.app.feature.bill.domain.usecase
 
+import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.feature.bill.domain.model.BillItem
 import com.billsplitter.app.feature.bill.domain.repository.BillRepository
 
@@ -7,7 +8,7 @@ import com.billsplitter.app.feature.bill.domain.repository.BillRepository
 class ReplaceItemsUseCase(private val repository: BillRepository) {
     operator fun invoke(items: List<Pair<String, Double>>) = repository.update { bill ->
         bill.copy(
-            items = items.mapIndexed { i, (name, price) -> BillItem("i$i", name.ifBlank { "صنف" }, price) },
+            items = items.mapIndexed { i, (name, price) -> BillItem("i$i", name.ifBlank { tr("صنف", "Item") }, price) },
             assignments = emptyMap(),
         )
     }
