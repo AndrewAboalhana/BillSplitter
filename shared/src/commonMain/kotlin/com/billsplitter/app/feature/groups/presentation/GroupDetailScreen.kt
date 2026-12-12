@@ -20,6 +20,7 @@
  */
 package com.billsplitter.app.feature.groups.presentation
 
+import androidx.compose.foundation.layout.width
 import io.github.alexzhirkevich.qrose.options.roundCorners
 import io.github.alexzhirkevich.qrose.options.solid
 import androidx.compose.foundation.layout.fillMaxSize
@@ -467,14 +468,21 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         horizontalArrangement = if (d.members.size <= 4) Arrangement.SpaceAround else Arrangement.spacedBy(14.dp),
                     ) {
                         d.members.forEachIndexed { mi, m ->
-                            Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            // Fixed 84dp column: long names ellipsize, amount on its own line, so nothing overlaps or gets cut.
+                            Column(Modifier.width(84.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                                 InitialAvatar(m.name, mi, 48.dp)
-                                Text(m.name + if (m.isMe) tr(" (أنت)", " (you)") else "", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), maxLines = 1)
-                                when {
-                                    m.balanceCents > 0 -> com.billsplitter.app.core.ui.StatusChip(tr("ليه ${m.balanceCents.formatCents()}", "Owed ${m.balanceCents.formatCents()}"), com.billsplitter.app.core.ui.ChipKind.Owed)
-                                    m.balanceCents < 0 -> com.billsplitter.app.core.ui.StatusChip(tr("عليه ${(-m.balanceCents).formatCents()}", "Owes ${(-m.balanceCents).formatCents()}"), com.billsplitter.app.core.ui.ChipKind.Owe)
-                                    else -> com.billsplitter.app.core.ui.StatusChip(tr("متسوّي", "Settled"), com.billsplitter.app.core.ui.ChipKind.Neutral)
+                                Text(
+                                    if (m.isMe) tr("أنت", "You") else m.name,
+                                    style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+                                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                                )
+                                val (label, color) = when {
+                                    m.balanceCents > 0 -> tr("ليه ${m.balanceCents.formatCents()}", "+${m.balanceCents.formatCents()}") to AppColors.OnMint
+                                    m.balanceCents < 0 -> tr("عليه ${(-m.balanceCents).formatCents()}", "−${(-m.balanceCents).formatCents()}") to AppColors.OnPeach
+                                    else -> tr("متسوّي", "Settled") to AppColors.Text2
                                 }
+                                Text(label, style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 11.sp), maxLines = 1)
                             }
                         }
                     }
