@@ -39,6 +39,7 @@ class ReceiptStudioViewModel(
     private val listCustom: ListCustomThemesUseCase,
     private val saveCustom: SaveCustomThemeUseCase,
     private val deleteCustom: DeleteCustomThemeUseCase,
+    private val getInstapay: com.billsplitter.app.feature.groups.domain.usecase.GetMyInstapayAddressUseCase,
 ) : BaseViewModel<ReceiptStudioIntent, ReceiptStudioUiState, ReceiptStudioUiEffect>(ReceiptStudioUiState()) {
 
     private var lastOverride: ReceiptData? = null
@@ -61,6 +62,7 @@ class ReceiptStudioViewModel(
             }
         }
         viewModelScope.launch { observePro().collect { p -> setState { copy(isPro = p.isPro) } } }
+        viewModelScope.launch { getInstapay().onSuccess { a -> setState { copy(instapayAddress = a.trim()) } } }
     }
 
     override fun onIntent(intent: ReceiptStudioIntent) {
@@ -69,7 +71,27 @@ class ReceiptStudioViewModel(
             is ReceiptStudioIntent.ThemeSelected -> setState { copy(theme = ReceiptThemes.byId(intent.id)) }
             is ReceiptStudioIntent.CaptionChanged -> setState { copy(caption = intent.text.take(60)) }
             is ReceiptStudioIntent.FontSelected -> setState { copy(style = style.copy(font = intent.value)) }
-            is ReceiptStudioIntent.BackgroundSelected -> setState { copy(style = style.copy(background = intent.value)) }
+            is ReceiptStudioIntent.BackgroundSelected ->
+                if (intent.value == com.billsplitter.app.feature.receipt.domain.model.ReceiptBackground.Photo && uiState.value.photo == null) sendEffect(ReceiptStudioUiEffect.Ui.PickPhoto)
+                else setState { copy(style = style.copy(background = intent.value)) }
+            is ReceiptStudioIntent.PhotoPicked -> setState { copy(photo = intent.bytes, style = style.copy(background = com.billsplitter.app.feature.receipt.domain.model.ReceiptBackground.Photo)) }
+            ReceiptStudioIntent.ChangePhotoClicked -> sendEffect(ReceiptStudioUiEffect.Ui.PickPhoto)
+            is ReceiptStudioIntent.SignatureSaved -> setState {
+                copy(style = style.copy(signature = com.billsplitter.app.feature.receipt.domain.model.Signature.of(intent.strokes)), page = StudioPage.Customize)
+            }
+            ReceiptStudioIntent.InstapayToggled -> {
+                val s = uiState.value
+                when {
+                    s.style.instapayQr -> setState { copy(style = style.copy(instapayQr = false)) }
+                    s.instapayAddress.isBlank() -> sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(tr("ضيف عنوان إنستاباي من حسابي الأول", "Add your InstaPay address in Account first")))
+                    else -> setState { copy(style = style.copy(instapayQr = true, instapayAddress = s.instapayAddress)) }
+                }
+            }
+            is ReceiptStudioIntent.StickerToggled -> setState {
+                val cur = style.stickers
+                val next = if (intent.emoji in cur) cur - intent.emoji else if (cur.size < com.billsplitter.app.feature.receipt.domain.model.ReceiptStyle.MAX_STICKERS) cur + intent.emoji else cur
+                copy(style = style.copy(stickers = next), playKey = playKey + 1)
+            }
             is ReceiptStudioIntent.PaperSelected -> setState { copy(style = style.copy(paper = intent.value)) }
             is ReceiptStudioIntent.StampSelected -> setState { copy(style = style.copy(stamp = intent.value)) }
             is ReceiptStudioIntent.MotionSelected -> setState { copy(style = style.copy(motion = intent.value), playKey = playKey + 1) }
@@ -104,6 +126,7 @@ class ReceiptStudioViewModel(
             // Back peels one layer: editor → sub-page → studio → leave.
             ReceiptStudioIntent.BackClicked -> when {
                 uiState.value.editor != null -> setState { copy(editor = null) }
+                uiState.value.page == StudioPage.Signature || uiState.value.page == StudioPage.Stickers -> setState { copy(page = StudioPage.Customize) }
                 uiState.value.page != StudioPage.Main -> setState { copy(page = StudioPage.Main) }
                 else -> sendEffect(ReceiptStudioUiEffect.Navigation.NavigateBack)
             }

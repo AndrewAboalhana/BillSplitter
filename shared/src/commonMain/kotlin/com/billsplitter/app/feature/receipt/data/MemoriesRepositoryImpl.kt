@@ -69,6 +69,10 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
         })
         put("font", s.font.id); put("background", s.background.id); put("paper", s.paper.id)
         put("stamp", s.stamp.id); put("motion", s.motion.id); put("watermark", s.watermark)
+        // Extras (Pro). The background photo stays on the device: a memory with "photo" shows the calm background instead.
+        if (s.signature.isNotEmpty) put("signature", s.signature.encode())
+        if (s.instapayQr && s.instapayAddress.isNotBlank()) put("instapay", s.instapayAddress)
+        if (s.stickers.isNotEmpty()) put("stickers", s.stickers.joinToString(" "))
     }
 
     private fun dataJson(d: ReceiptData) = buildJsonObject {
@@ -106,6 +110,10 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
                     motion = ReceiptMotion.entries.firstOrNull { f -> f.id == it["motion"].str() } ?: ReceiptMotion.None,
                     watermark = it["watermark"]?.jsonPrimitive?.booleanOrNull ?: true,
                     stampText = it["stamp_text"].str().orEmpty(),
+                    signature = com.billsplitter.app.feature.receipt.domain.model.Signature.decode(it["signature"].str()),
+                    instapayQr = !it["instapay"].str().isNullOrBlank(),
+                    instapayAddress = it["instapay"].str().orEmpty(),
+                    stickers = it["stickers"].str().orEmpty().split(' ').filter { s -> s.isNotBlank() }.take(com.billsplitter.app.feature.receipt.domain.model.ReceiptStyle.MAX_STICKERS),
                 )
             },
             data = d?.let {

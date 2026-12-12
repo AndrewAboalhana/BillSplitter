@@ -9,6 +9,9 @@
  *   tilted stamp text; lime "Pro" badge on locked ones) + a "ثيم جديد" tile.
  * - "خصّص الفاتورة" (Customize): preview + chip rows — الخط, الورق, الختم, الأنيميشن (selected = forest/lime,
  *   locked = lock icon) + stamp text, app-mark toggle (Pro), replay.
+ * - Extras (canvas "الختم والإضافات" + "الورق والخلفية"): background "صورتك" (gallery photo, device-only), "توقيعك"
+ *   (finger signature pad page), "QR إنستاباي" (saved address → QR block), "ستيكرز" (grid page, max 4), and the
+ *   "فوانيس" animation (swinging lanterns) in the animation row. All Pro.
  * - "ثيم جديد" (editor): preview tile, name, paper / text / accent swatches (+ hex), emoji + stamp fields, save.
  *
  * Free users can try everything; sharing a Pro look routes to the paywall (bottom pill label changes).
@@ -17,6 +20,25 @@
  */
 package com.billsplitter.app.feature.receipt.presentation
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import com.billsplitter.app.core.platform.compressToJpeg
+import com.billsplitter.app.feature.receipt.domain.model.Signature
+import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
+import io.github.vinceglb.filekit.readBytes
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.decodeToImageBitmap
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -108,6 +130,13 @@ fun ReceiptStudioScreen(
     val share = koinInject<PlatformShare>()
     val layer = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
+    // "صورتك": gallery → compressed off the main thread → state (device only).
+    val photoPicker = rememberFilePickerLauncher(type = FileKitType.Image) { file ->
+        if (file != null) scope.launch {
+            val bytes = withContext(Dispatchers.Default) { runCatching { compressToJpeg(file.readBytes(), maxSide = 1280, quality = 85) }.getOrNull() }
+            if (bytes != null) viewModel.onIntent(ReceiptStudioIntent.PhotoPicked(bytes))
+        }
+    }
 
     CollectEffects(viewModel.effect) { effect ->
         when (effect) {
@@ -115,6 +144,7 @@ fun ReceiptStudioScreen(
             ReceiptStudioUiEffect.Navigation.ToPro -> onNavigateToPro()
             ReceiptStudioUiEffect.Navigation.ToMemories -> onNavigateToMemories()
             is ReceiptStudioUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
+            ReceiptStudioUiEffect.Ui.PickPhoto -> photoPicker.launch()
             is ReceiptStudioUiEffect.Ui.ShareText -> scope.launch {
                 // Capture the visible card as a PNG; any failure falls back to the plain-text share.
                 val png = runCatching { layer.toImageBitmap().toPngBytes() }.getOrNull()
@@ -149,10 +179,13 @@ private fun ColorPick(title: String, current: Long, swatches: List<Long>, onPick
 private fun ReceiptStudioContent(uiState: ReceiptStudioUiState, snackbar: SnackbarHostState, layer: GraphicsLayer, onIntent: (ReceiptStudioIntent) -> Unit) {
     PlatformBackHandler(enabled = uiState.editor != null || uiState.page != StudioPage.Main) { onIntent(ReceiptStudioIntent.BackClicked) }
     val editor = uiState.editor
+    val photo = remember(uiState.photo) { uiState.photo?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() } }
     val title = when {
         editor != null -> tr("ثيم جديد", "New theme")
         uiState.page == StudioPage.Themes -> tr("ثيمات الفاتورة", "Receipt themes")
         uiState.page == StudioPage.Customize -> tr("خصّص الفاتورة", "Customize receipt")
+        uiState.page == StudioPage.Signature -> tr("توقيعك", "Your signature")
+        uiState.page == StudioPage.Stickers -> tr("ستيكرز", "Stickers")
         else -> tr("استوديو الفاتورة", "Receipt Studio")
     }
     StepScaffold(
@@ -162,17 +195,28 @@ private fun ReceiptStudioContent(uiState: ReceiptStudioUiState, snackbar: Snackb
         topAction = if (editor == null) ({ ShareCircle { onIntent(ReceiptStudioIntent.ShareClicked) } }) else null,
         bottomLabel = when {
             editor != null -> tr("احفظ الثيم", "Save theme")
-            uiState.page == StudioPage.Themes -> null
+            uiState.page == StudioPage.Themes || uiState.page == StudioPage.Signature -> null
+            uiState.page == StudioPage.Stickers -> tr("تمام", "Done")
             uiState.needsPro -> tr("افتح الشكل ده بـ Pro", "Unlock this look with Pro")
             else -> tr("شارك الفاتورة", "Share receipt")
         },
-        onBottomClick = { onIntent(if (editor != null) ReceiptStudioIntent.EditorSaved else ReceiptStudioIntent.ShareClicked) },
+        onBottomClick = {
+            onIntent(
+                when {
+                    editor != null -> ReceiptStudioIntent.EditorSaved
+                    uiState.page == StudioPage.Stickers -> ReceiptStudioIntent.PageOpened(StudioPage.Customize)
+                    else -> ReceiptStudioIntent.ShareClicked
+                },
+            )
+        },
     ) {
         when {
             editor != null -> EditorPage(editor, onIntent)
             uiState.page == StudioPage.Themes -> ThemesPage(uiState, onIntent)
+            uiState.page == StudioPage.Signature -> SignaturePad(uiState.style.signature, uiState.theme) { onIntent(ReceiptStudioIntent.SignatureSaved(it)) }
+            uiState.page == StudioPage.Stickers -> { Stage(uiState, layer, photo); StickersPage(uiState, onIntent) }
             else -> {
-                Stage(uiState, layer)
+                Stage(uiState, layer, photo)
                 if (uiState.page == StudioPage.Customize) CustomizePage(uiState, onIntent) else MainPage(uiState, onIntent)
             }
         }
@@ -189,7 +233,7 @@ private fun ShareCircle(onClick: () -> Unit) {
 
 /** Forest radial stage; the tilted card inside is recorded into [layer] for the PNG share. */
 @Composable
-private fun Stage(uiState: ReceiptStudioUiState, layer: GraphicsLayer) {
+private fun Stage(uiState: ReceiptStudioUiState, layer: GraphicsLayer, photo: ImageBitmap?) {
     Box(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
             .background(Brush.radialGradient(listOf(AppColors.Accent, AppColors.Hero), center = Offset(700f, 120f), radius = 900f))
@@ -198,7 +242,7 @@ private fun Stage(uiState: ReceiptStudioUiState, layer: GraphicsLayer) {
     ) {
         ReceiptCard(
             uiState.data, uiState.theme, uiState.caption, watermark = !uiState.isPro || uiState.style.watermark,
-            style = uiState.style, playKey = uiState.playKey,
+            style = uiState.style, playKey = uiState.playKey, photo = photo,
             modifier = Modifier.widthIn(max = 300.dp).rotate(-2f).shadow(22.dp, RoundedCornerShape(4.dp)).drawWithContent {
                 layer.record { this@drawWithContent.drawContent() }
                 drawLayer(layer)
@@ -339,7 +383,12 @@ private fun CustomizePage(uiState: ReceiptStudioUiState, onIntent: (ReceiptStudi
     ChipRow(tr("الخط", "Font"), ReceiptFont.entries, uiState.style.font, { it.label }, { free && ReceiptStyle.isProFont(it) }) { onIntent(ReceiptStudioIntent.FontSelected(it)) }
     ChipRow(tr("الورق", "Paper"), ReceiptPaper.entries, uiState.style.paper, { it.label }, { free && ReceiptStyle.isProPaper(it) }) { onIntent(ReceiptStudioIntent.PaperSelected(it)) }
     ChipRow(tr("الخلفية", "Background"), ReceiptBackground.entries, uiState.style.background, { it.label }, { free && ReceiptStyle.isProBackground(it) }) { onIntent(ReceiptStudioIntent.BackgroundSelected(it)) }
+    if (uiState.style.background == ReceiptBackground.Photo && uiState.photo != null) {
+        TextLink(tr("غيّر الصورة", "Change photo"), { onIntent(ReceiptStudioIntent.ChangePhotoClicked) }, color = AppColors.Accent)
+        Text(tr("الصورة بتفضل على موبايلك بس — مش بتترفع ولا بتتحفظ في ذكرياتي.", "The photo stays on your phone — it isn't uploaded or saved to memories."), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 12.sp))
+    }
     ChipRow(tr("الختم", "Stamp"), ReceiptStamp.entries, uiState.style.stamp, { it.label }, { free && ReceiptStyle.isProStamp(it) }) { onIntent(ReceiptStudioIntent.StampSelected(it)) }
+    ExtrasRow(uiState, onIntent)
     ChipRow(tr("الأنيميشن", "Animation"), ReceiptMotion.entries, uiState.style.motion, { it.label }, { free && ReceiptStyle.isProMotion(it) }) { onIntent(ReceiptStudioIntent.MotionSelected(it)) }
     if (uiState.style.motion != ReceiptMotion.None) TextLink(tr("شغّل الأنيميشن تاني", "Replay animation"), { onIntent(ReceiptStudioIntent.ReplayClicked) })
     if (uiState.isPro) ChipRow(tr("علامة التطبيق", "App mark"), listOf(true, false), uiState.style.watermark, { if (it) tr("ظاهرة", "Visible") else tr("مخفية", "Hidden") }) { onIntent(ReceiptStudioIntent.WatermarkToggled(it)) }
@@ -374,5 +423,110 @@ private fun EditorPage(e: ThemeEditor, onIntent: (ReceiptStudioIntent) -> Unit) 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LabeledField(tr("إيموجي", "Emoji"), Modifier.weight(1f)) { AppField(e.emojis, { onIntent(ReceiptStudioIntent.EditorEmojis(it)) }, "🌴 🍕 🎉", Modifier.fillMaxWidth()) }
         LabeledField(tr("نص الختم", "Stamp text"), Modifier.weight(1f)) { AppField(e.stamp, { onIntent(ReceiptStudioIntent.EditorStamp(it)) }, tr("خالصين", "PAID"), Modifier.fillMaxWidth()) }
+    }
+}
+
+/** Canvas "الختم والإضافات" extras: signature, InstaPay QR, stickers. Selected = forest/lime, Pro mark when free. */
+@Composable
+private fun ExtrasRow(uiState: ReceiptStudioUiState, onIntent: (ReceiptStudioIntent) -> Unit) {
+    val st = uiState.style
+    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+        Text(tr("الإضافات", "Extras"), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ExtraChip(tr("توقيعك", "Signature"), st.signature.isNotEmpty, !uiState.isPro) { onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Signature)) }
+            ExtraChip(tr("QR إنستاباي", "InstaPay QR"), st.instapayQr, !uiState.isPro) { onIntent(ReceiptStudioIntent.InstapayToggled) }
+            ExtraChip(tr("ستيكرز", "Stickers") + if (st.stickers.isNotEmpty()) " ${st.stickers.size}" else "", st.stickers.isNotEmpty(), !uiState.isPro) { onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Stickers)) }
+        }
+    }
+}
+
+@Composable
+private fun ExtraChip(text: String, on: Boolean, locked: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) AppColors.Hero else AppColors.Card)
+            .border(1.5.dp, if (on) AppColors.Hero else AppColors.Border, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick).padding(horizontal = 13.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (on) AppIconView(AppIcon.Check, size = 12.dp, tint = AppColors.Action)
+        Text(text, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, color = if (on) AppColors.Action else AppColors.Text, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium))
+        if (locked) AppIconView(AppIcon.Sparkle, size = 12.dp, tint = if (on) AppColors.Action else AppColors.Text2)
+    }
+}
+
+/**
+ * "توقيعك" pad: a paper-coloured card you sign with your finger (strokes in the theme ink, normalised 0..1),
+ * dashed baseline, "امسح" to clear and lime "استخدم التوقيع" to apply. Saving an empty pad removes the signature.
+ */
+@Composable
+private fun SignaturePad(initial: Signature, theme: ReceiptTheme, onSave: (List<List<Pair<Float, Float>>>) -> Unit) {
+    val strokes = remember { mutableStateListOf<List<Pair<Float, Float>>>().apply { addAll(initial.strokes) } }
+    var current by remember { mutableStateOf<List<Pair<Float, Float>>>(emptyList()) }
+    val ink = Color(theme.ink)
+    Text(tr("وقّع بصباعك جوه المربع.", "Sign with your finger inside the box."), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp))
+    Box(
+        Modifier.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(24.dp)).background(Color(theme.paper))
+            .border(1.5.dp, AppColors.Border, RoundedCornerShape(24.dp)),
+    ) {
+        Canvas(
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                detectDragGestures(
+                    onDragStart = { o -> current = listOf(o.x / size.width to o.y / size.height) },
+                    onDrag = { change, _ ->
+                        change.consume()
+                        current = current + ((change.position.x / size.width).coerceIn(0f, 1f) to (change.position.y / size.height).coerceIn(0f, 1f))
+                    },
+                    onDragEnd = { if (current.size > 1) strokes.add(current); current = emptyList() },
+                    onDragCancel = { current = emptyList() },
+                )
+            },
+        ) {
+            val base = size.height * 0.78f
+            drawLine(ink.copy(alpha = 0.25f), Offset(24.dp.toPx(), base), Offset(size.width - 24.dp.toPx(), base), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)))
+            (strokes + listOf(current)).forEach { st ->
+                if (st.size < 2) return@forEach
+                val path = Path()
+                st.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x * size.width, y * size.height) else path.lineTo(x * size.width, y * size.height) }
+                drawPath(path, ink, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+            }
+        }
+        if (strokes.isEmpty() && current.isEmpty()) Text(
+            tr("وقّع هنا", "Sign here"), modifier = Modifier.align(Alignment.Center),
+            style = MaterialTheme.typography.titleMedium.copy(color = ink.copy(alpha = 0.25f)),
+        )
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PillButton(tr("امسح", "Clear"), { strokes.clear(); current = emptyList() }, Modifier.weight(1f).height(54.dp), style = PillStyle.Ghost)
+        PillButton(if (strokes.isEmpty()) tr("من غير توقيع", "No signature") else tr("استخدم التوقيع", "Use signature"), { onSave(strokes.toList()) }, Modifier.weight(1f).height(54.dp))
+    }
+}
+
+/** "ستيكرز": 6-column emoji grid; up to 4 picked (lime ring + order number). Preview above updates live. */
+@Composable
+private fun StickersPage(uiState: ReceiptStudioUiState, onIntent: (ReceiptStudioIntent) -> Unit) {
+    val picked = uiState.style.stickers
+    Text(
+        tr("اختار لحد ${ReceiptStyle.MAX_STICKERS} ستيكرز (${picked.size}/${ReceiptStyle.MAX_STICKERS}).", "Pick up to ${ReceiptStyle.MAX_STICKERS} stickers (${picked.size}/${ReceiptStyle.MAX_STICKERS})."),
+        style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp),
+    )
+    ReceiptStyle.STICKERS.chunked(6).forEach { row ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            row.forEach { e ->
+                val idx = picked.indexOf(e)
+                Box(
+                    Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(16.dp)).background(if (idx >= 0) AppColors.Mint else AppColors.Card)
+                        .border(if (idx >= 0) 2.dp else 1.dp, if (idx >= 0) AppColors.Hero else AppColors.Border, RoundedCornerShape(16.dp))
+                        .clickable { onIntent(ReceiptStudioIntent.StickerToggled(e)) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(e, fontSize = 24.sp)
+                    if (idx >= 0) Box(
+                        Modifier.align(Alignment.TopStart).padding(4.dp).size(16.dp).clip(CircleShape).background(AppColors.Action),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("${idx + 1}", style = MaterialTheme.typography.labelSmall.copy(color = AppColors.OnAction, fontSize = 10.sp, fontWeight = FontWeight.Bold)) }
+                }
+            }
+            repeat(6 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
     }
 }

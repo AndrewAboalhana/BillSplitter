@@ -34,5 +34,14 @@ sealed interface ReceiptStudioIntent {
     data object ShareClicked : ReceiptStudioIntent
     data object UpgradeClicked : ReceiptStudioIntent
     data class PageOpened(val page: StudioPage) : ReceiptStudioIntent
+    /** Canvas "صورتك": a gallery photo as the background (compressed, device only). */
+    data class PhotoPicked(val bytes: ByteArray) : ReceiptStudioIntent
+    data object ChangePhotoClicked : ReceiptStudioIntent
+    /** Canvas "توقيعك": strokes normalised 0..1 from the signature pad; empty = remove. */
+    data class SignatureSaved(val strokes: List<List<Pair<Float, Float>>>) : ReceiptStudioIntent
+    /** Canvas "QR إنستاباي". */
+    data object InstapayToggled : ReceiptStudioIntent
+    /** Canvas "ستيكرز": toggle one sticker (max 4). */
+    data class StickerToggled(val emoji: String) : ReceiptStudioIntent
     data object BackClicked : ReceiptStudioIntent
 }

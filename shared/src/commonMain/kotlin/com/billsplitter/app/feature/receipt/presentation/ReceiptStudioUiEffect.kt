@@ -17,5 +17,7 @@ sealed interface ReceiptStudioUiEffect {
     sealed interface Ui : ReceiptStudioUiEffect {
         data class ShareText(val text: String) : Ui
         data class ShowMessage(val message: String) : Ui
+        /** Open the gallery picker for the background photo. */
+        data object PickPhoto : Ui
     }
 }

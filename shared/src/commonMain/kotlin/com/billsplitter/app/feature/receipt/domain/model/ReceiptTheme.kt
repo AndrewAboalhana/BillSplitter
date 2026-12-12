@@ -54,10 +54,10 @@ data class ReceiptData(
 
 /** Figma R6 "styles & motion". Everything beyond [ReceiptStyle.Default] is Pro. */
 enum class ReceiptFont(val id: String, val nameAr: String, val nameEn: String) { Default("default", "الأساسي", "Basic"), Classic("classic", "كلاسيك", "Classic"), Ruqaa("ruqaa", "رقعة", "Naskh"), Display("display", "عريض", "Bold") ; val label: String get() = tr(nameAr, nameEn) }
-enum class ReceiptBackground(val id: String, val nameAr: String, val nameEn: String) { None("none", "بدون", "None"), Soft("soft", "هادي", "Calm"), Bold("bold", "جريء", "Bold") ; val label: String get() = tr(nameAr, nameEn) }
+enum class ReceiptBackground(val id: String, val nameAr: String, val nameEn: String) { None("none", "بدون", "None"), Soft("soft", "هادي", "Calm"), Bold("bold", "جريء", "Bold"), Photo("photo", "صورتك", "Your photo") ; val label: String get() = tr(nameAr, nameEn) }
 enum class ReceiptPaper(val id: String, val nameAr: String, val nameEn: String) { Plain("plain", "سادة", "Plain"), Lined("lined", "سطور", "Lined"), Grid("grid", "مربعات", "Grid"), Vintage("vintage", "ورقة قديمة", "Old paper") ; val label: String get() = tr(nameAr, nameEn) }
 enum class ReceiptStamp(val id: String, val nameAr: String, val nameEn: String) { Text("text", "نص", "Fade"), Round("round", "دائري", "Round"), Box("box", "مربع", "Square"), None("none", "بدون", "None") ; val label: String get() = tr(nameAr, nameEn) }
-enum class ReceiptMotion(val id: String, val nameAr: String, val nameEn: String) { None("none", "بدون", "None"), Drop("drop", "نزول الورقة", "Paper drop"), Confetti("confetti", "كونفيتي", "Confetti") ; val label: String get() = tr(nameAr, nameEn) }
+enum class ReceiptMotion(val id: String, val nameAr: String, val nameEn: String) { None("none", "بدون", "None"), Drop("drop", "نزول الورقة", "Paper drop"), Confetti("confetti", "كونفيتي", "Confetti"), Lanterns("lanterns", "فوانيس", "Lanterns") ; val label: String get() = tr(nameAr, nameEn) }
 
 data class ReceiptStyle(
     val font: ReceiptFont = ReceiptFont.Default,
@@ -69,6 +69,13 @@ data class ReceiptStyle(
     val watermark: Boolean = true,
     /** Custom stamp message; blank = the theme's own. */
     val stampText: String = "",
+    /** Hand-drawn signature (Pro), see [Signature]. Empty = none. */
+    val signature: Signature = Signature.Empty,
+    /** InstaPay QR + address printed on the receipt (Pro). Address comes from the user's saved InstaPay address. */
+    val instapayQr: Boolean = false,
+    val instapayAddress: String = "",
+    /** Up to [MAX_STICKERS] emoji stickers placed around the paper (Pro). */
+    val stickers: List<String> = emptyList(),
 ) {
     /**
      * Free forever: caption, custom stamp message, plain/lined paper, text/no stamp, default font and background.
@@ -78,10 +85,14 @@ data class ReceiptStyle(
         get() = font != ReceiptFont.Default || background != ReceiptBackground.None ||
             paper == ReceiptPaper.Grid || paper == ReceiptPaper.Vintage ||
             stamp == ReceiptStamp.Round || stamp == ReceiptStamp.Box ||
-            motion != ReceiptMotion.None || !watermark
+            motion != ReceiptMotion.None || !watermark ||
+            signature.isNotEmpty || instapayQr || stickers.isNotEmpty()
 
     companion object {
         val Default = ReceiptStyle()
+        const val MAX_STICKERS = 4
+        /** Sticker palette (canvas "ستيكرز"): occasions + food + fun. */
+        val STICKERS = listOf("🎉", "🥳", "🎂", "🍕", "🍔", "☕", "🌙", "🏮", "⭐", "❤️", "🔥", "😂", "🙌", "💸", "🧾", "🌴", "🎄", "🐑")
         fun isProFont(f: ReceiptFont) = f != ReceiptFont.Default
         fun isProBackground(b: ReceiptBackground) = b != ReceiptBackground.None
         fun isProPaper(p: ReceiptPaper) = p == ReceiptPaper.Grid || p == ReceiptPaper.Vintage
@@ -109,3 +120,36 @@ fun parseHexColor(text: String): Long? {
 }
 
 fun colorToHex(argb: Long): String = "#" + (argb and 0xFFFFFF).toString(16).padStart(6, '0').uppercase()
+
+/**
+ * A signature as strokes of points normalised to 0..1 (x across, y down) so it scales with the receipt.
+ * [encode] packs it as "x,y x,y;x,y …" with two decimals → small enough for the memory `style` JSON (≤ 6 KB).
+ */
+data class Signature(val strokes: List<List<Pair<Float, Float>>>) {
+    val isNotEmpty: Boolean get() = strokes.any { it.size > 1 }
+    fun encode(): String = strokes.filter { it.size > 1 }.joinToString(";") { st -> st.joinToString(" ") { (x, y) -> "${q(x)},${q(y)}" } }
+
+    companion object {
+        val Empty = Signature(emptyList())
+        /** Points kept per signature; extra points are dropped evenly. */
+        const val MAX_POINTS = 600
+        private fun q(v: Float): String = ((v.coerceIn(0f, 1f) * 100).toInt()).toString()
+        fun decode(text: String?): Signature {
+            if (text.isNullOrBlank()) return Empty
+            return Signature(text.split(';').map { st ->
+                st.trim().split(' ').mapNotNull { pt ->
+                    val (a, b) = pt.split(',').takeIf { it.size == 2 } ?: return@mapNotNull null
+                    val x = a.toIntOrNull() ?: return@mapNotNull null; val y = b.toIntOrNull() ?: return@mapNotNull null
+                    x / 100f to y / 100f
+                }
+            }.filter { it.size > 1 })
+        }
+        /** Thin a stroke list to at most [MAX_POINTS] points in total. */
+        fun of(strokes: List<List<Pair<Float, Float>>>): Signature {
+            val total = strokes.sumOf { it.size }
+            if (total <= MAX_POINTS) return Signature(strokes)
+            val step = (total + MAX_POINTS - 1) / MAX_POINTS
+            return Signature(strokes.map { st -> st.filterIndexed { i, _ -> i % step == 0 || i == st.lastIndex } })
+        }
+    }
+}

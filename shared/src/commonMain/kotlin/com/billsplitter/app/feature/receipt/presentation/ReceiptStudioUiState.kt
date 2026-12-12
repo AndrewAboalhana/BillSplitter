@@ -24,7 +24,7 @@ data class ThemeEditor(
 )
 
 /** Canvas pages: studio ("استوديو الفاتورة"), theme gallery ("ثيمات الفاتورة"), styles ("خصّص الفاتورة"). The theme editor ("ثيم جديد") shows whenever [ReceiptStudioUiState.editor] is set. */
-enum class StudioPage { Main, Themes, Customize }
+enum class StudioPage { Main, Themes, Customize, Signature, Stickers }
 
 data class ReceiptStudioUiState(
     override val isLoading: Boolean = false,
@@ -39,6 +39,10 @@ data class ReceiptStudioUiState(
     val playKey: Int = 0,
     val editor: ThemeEditor? = null,
     val page: StudioPage = StudioPage.Main,
+    /** Background photo, JPEG ≤ 1280px, device-only (never uploaded or saved to memories). */
+    val photo: ByteArray? = null,
+    /** The user's saved InstaPay address (Settings); blank = not set → QR toggle explains where to add it. */
+    val instapayAddress: String = "",
 ) : BaseUiState {
     /** Sharing a Pro theme or any custom style needs Pro; the default theme with default style is free. */
     val needsPro: Boolean get() = (theme.pro || style.usesPro) && !isPro
