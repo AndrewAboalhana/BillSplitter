@@ -5,6 +5,9 @@
  */
 package com.billsplitter.app.core.ui
 
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.runtime.getValue
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,7 +53,7 @@ fun SplitCard(
 ) {
     val shape = RoundedCornerShape(22.dp)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.CardBorder), shape).padding(padding),
+        modifier.fillMaxWidth().animateContentSize(androidx.compose.animation.core.spring(stiffness = 500f)).clip(shape).background(AppColors.Card).border(BorderStroke(1.dp, AppColors.CardBorder), shape).padding(padding),
         verticalArrangement = Arrangement.spacedBy(gap),
         content = content,
     )
@@ -107,10 +110,11 @@ fun PillButton(
         PillStyle.Danger -> AppColors.Peach to AppColors.OnPeach
     }
     val shape = RoundedCornerShape(999.dp)
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Row(
-        modifier.height(54.dp).clip(shape).background(bg.copy(alpha = if (enabled) 1f else 0.45f))
+        modifier.pressScale(src).height(54.dp).clip(shape).background(bg.copy(alpha = if (enabled) 1f else 0.45f))
             .then(if (style == PillStyle.Ghost) Modifier.border(BorderStroke(1.5.dp, AppColors.Border), shape) else Modifier)
-            .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp),
+            .clickable(interactionSource = src, indication = androidx.compose.material3.ripple(), enabled = enabled, onClick = onClick).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -199,12 +203,25 @@ fun Viewfinder(modifier: Modifier = Modifier, height: Dp = 300.dp, caption: Stri
 /** Round step indicator used on the scanning screen. */
 @Composable
 fun StepDot(state: Int) {
-    // 2 = done, 1 = in progress, 0 = waiting
-    when (state) {
-        2 -> Box(Modifier.size(28.dp).clip(CircleShape).background(AppColors.Action), contentAlignment = Alignment.Center) { AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.OnAction) }
-        1 -> Box(Modifier.size(28.dp).clip(CircleShape).border(BorderStroke(3.dp, AppColors.Action), CircleShape))
-        else -> Box(Modifier.size(28.dp).clip(CircleShape).border(BorderStroke(2.dp, AppColors.OnHero.copy(alpha = 0.3f)), CircleShape))
+    // 2 = done, 1 = in progress (spinning arc), 0 = waiting. Crossfades between states.
+    androidx.compose.animation.Crossfade(state, label = "step") { st ->
+        when (st) {
+            2 -> Box(Modifier.size(28.dp).clip(CircleShape).background(AppColors.Action), contentAlignment = Alignment.Center) { AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.OnAction) }
+            1 -> {
+                val t = androidx.compose.animation.core.rememberInfiniteTransition(label = "spin")
+                val a by t.animateFloat(0f, 360f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(900, easing = androidx.compose.animation.core.LinearEasing)), label = "a")
+                val lime = AppColors.Action
+                val ring = AppColors.OnHero.copy(alpha = 0.2f)
+                androidx.compose.foundation.Canvas(Modifier.size(28.dp)) {
+                    val w = 3.dp.toPx()
+                    drawCircle(ring, style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                    drawArc(lime, a, 100f, false, style = androidx.compose.ui.graphics.drawscope.Stroke(w, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+                }
+            }
+            else -> Box(Modifier.size(28.dp).clip(CircleShape).border(BorderStroke(2.dp, AppColors.OnHero.copy(alpha = 0.3f)), CircleShape))
+        }
     }
+
 }
 
 /** A row inside a [SplitCard] list: leading content, title + caption, trailing amount (optionally coloured). */

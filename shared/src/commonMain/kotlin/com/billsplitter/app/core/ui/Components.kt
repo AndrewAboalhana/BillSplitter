@@ -49,32 +49,36 @@ import androidx.compose.ui.unit.sp
 /** Figma Button/Primary: pill, brand/primary, 17 semibold. */
 @Composable
 fun GoldButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
         modifier
+            .pressScale(src)
             .alpha(if (enabled) 1f else 0.4f)
             .clip(RoundedCornerShape(999.dp))
             .background(AppColors.Action)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(interactionSource = src, indication = androidx.compose.material3.ripple(), enabled = enabled, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnAction), textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnAction), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
 /** Figma Button/Secondary: pill, surface + 1dp border. */
 @Composable
 fun GhostButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val src = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
         modifier
+            .pressScale(src)
             .clip(RoundedCornerShape(999.dp))
             .background(AppColors.Card)
             .border(BorderStroke(1.dp, AppColors.Border), RoundedCornerShape(999.dp))
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = src, indication = androidx.compose.material3.ripple(), onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Text), textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Text), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

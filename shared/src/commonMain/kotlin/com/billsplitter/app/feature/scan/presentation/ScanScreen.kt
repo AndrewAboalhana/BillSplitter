@@ -5,8 +5,8 @@
  * 1. Upload ("فاتورة جديدة"): top bar with the back circle (no bottom bar). A tall forest viewfinder (tilted mock
  *    receipt + lime frame), then two pills: lime "الكاميرا" and ghost "المعرض", and the "أدخّل الأصناف يدوي" link.
  *    First scan → AI-consent bottom sheet ([ConsentDialog]): mint check tile, title, privacy copy, "موافق" / "مش دلوقتي".
- * 2. Scanning: full forest screen — breathing discs + logo, "بنقرا الفاتورة…", three progress steps
- *    (photo read → items & prices → service/VAT/delivery).
+ * 2. Scanning: full forest screen — ScanOrbit (rotating lime arc, scan line over the logo, breathing discs),
+ *    "بنقرا الفاتورة…" + bouncing dots, an easing lime progress bar, three steps with spinning/check dots.
  * 3. Failed:
  *    - read error → white card (peach receipt tile, "مقدرناش نقرا الفاتورة", the reason, "جرّب تاني" / "أدخّل يدوي")
  *      + "نصايح لصورة أحسن" tips card;
@@ -22,6 +22,7 @@
  */
 package com.billsplitter.app.feature.scan.presentation
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.clickable
 import com.billsplitter.app.core.ui.ChipKind
 import com.billsplitter.app.core.ui.StatusChip
@@ -246,17 +247,24 @@ private fun ScanningScreen() {
         contentAlignment = Alignment.Center,
     ) {
         Column(Modifier.fillMaxWidth().widthIn(max = 560.dp), verticalArrangement = Arrangement.spacedBy(26.dp)) {
-            androidx.compose.foundation.layout.Box(Modifier.align(Alignment.CenterHorizontally).size(200.dp), contentAlignment = Alignment.Center) {
-                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().clip(CircleShape).background(AppColors.Accent.copy(alpha = 0.35f)).breathing(0))
-                androidx.compose.foundation.layout.Box(Modifier.size(140.dp).clip(CircleShape).background(AppColors.Accent.copy(alpha = 0.6f)))
-                AppLogo(80.dp, background = AppColors.Action, left = AppColors.OnAction, right = AppColors.Accent)
-            }
+            // Rotating lime arc + scan line sweeping over the logo + breathing discs.
+            com.billsplitter.app.core.ui.ScanOrbit(Modifier.align(Alignment.CenterHorizontally))
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(tr("بنقرا الفاتورة…", "Reading the receipt…"), style = MaterialTheme.typography.headlineMedium.copy(color = AppColors.OnHero))
                 Text(tr("ثواني وكل حاجة تبقى جاهزة", "A few seconds and everything is ready"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.OnHero.copy(alpha = 0.75f)))
+                com.billsplitter.app.core.ui.BouncingDots(color = AppColors.Action, dot = 7.dp)
             }
             var step by remember { mutableIntStateOf(0) }
             LaunchedEffect(Unit) { while (step < 2) { delay(1800); step++ } }
+            // Smooth overall progress: eases toward the current step and keeps creeping while the last one runs.
+            val progress by androidx.compose.animation.core.animateFloatAsState(
+                targetValue = when (step) { 0 -> 0.3f; 1 -> 0.62f; else -> 0.9f },
+                animationSpec = androidx.compose.animation.core.tween(1600, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                label = "scanProgress",
+            )
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f))) {
+                androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(RoundedCornerShape(3.dp)).background(AppColors.Action))
+            }
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f)).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -267,9 +275,10 @@ private fun ScanningScreen() {
                     tr("الخدمة والضريبة والتوصيل", "Service, VAT and delivery"),
                 ).forEachIndexed { i, t ->
                     val st = when { i < step -> 2; i == step -> 1; else -> 0 }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.alpha(if (st == 0) 0.55f else 1f)) {
+                    val a by androidx.compose.animation.core.animateFloatAsState(if (st == 0) 0.55f else 1f, androidx.compose.animation.core.tween(400), label = "stepAlpha")
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.alpha(a)) {
                         StepDot(st)
-                        Text(t, style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.OnHero))
+                        androidx.compose.animation.AnimatedContent(t, label = "stepText") { txt -> Text(txt, style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.OnHero)) }
                     }
                 }
             }

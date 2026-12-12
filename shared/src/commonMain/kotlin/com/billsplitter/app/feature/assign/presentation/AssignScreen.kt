@@ -7,7 +7,7 @@
  *   item name, overlapping 22dp initials of everyone sharing it — or coral "مش متوزّع" — and the price.
  *   The selected person's items get a 2dp forest border. Tap toggles the item for the selected person.
  * - Progress bar + "اتوزّع X من Y".
- * - Bottom: ghost "قسّم الكل على الكل" beside lime "التالي".
+ * - Bottom: ghost "قسّم على الكل" beside lime "التالي" (one line each).
  * Group mode (expense "بالأصناف"): [GroupItemSplitContent] — canvas "Group: split by items".
  *
  * Created by Andrew Abo Alhana — AA
@@ -106,7 +106,7 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
         bottomLabel = tr("التالي", "Next"),
         onBottomClick = { onIntent(AssignIntent.NextClicked) },
         onBack = { onIntent(AssignIntent.SplitAllClicked) },
-        secondaryLabel = tr("قسّم الكل على الكل", "Split all evenly"),
+        secondaryLabel = tr("قسّم على الكل", "Split evenly"),
         secondaryBeside = true,
     ) {
         val total = bill.items.size
@@ -134,14 +134,18 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
             bill.items.forEach { item ->
                 val who = bill.assignments[item.id].orEmpty()
                 val mine = uiState.activePersonId in who
+                val border by androidx.compose.animation.animateColorAsState(if (mine) AppColors.Hero else Color.Transparent, label = "itemBorder")
+                val checkBg by androidx.compose.animation.animateColorAsState(if (mine) AppColors.Action else AppColors.Border.copy(alpha = 0.5f), label = "check")
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AppColors.Card)
-                        .border(2.dp, if (mine) AppColors.Hero else Color.Transparent, RoundedCornerShape(20.dp))
+                        .border(2.dp, border, RoundedCornerShape(20.dp))
                         .clickable { onIntent(AssignIntent.ItemClicked(item.id)) }.padding(14.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(if (mine) AppColors.Action else AppColors.Border.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
-                        if (mine) AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.OnAction)
+                    Box(Modifier.size(26.dp).clip(RoundedCornerShape(8.dp)).background(checkBg), contentAlignment = Alignment.Center) {
+                        androidx.compose.animation.AnimatedVisibility(mine, enter = androidx.compose.animation.scaleIn() + androidx.compose.animation.fadeIn(), exit = androidx.compose.animation.scaleOut() + androidx.compose.animation.fadeOut()) {
+                            AppIconView(AppIcon.Check, size = 16.dp, tint = AppColors.OnAction)
+                        }
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(item.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp))
@@ -150,9 +154,10 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
                         } else {
                             // Overlapping 22dp initials of everyone sharing this item.
                             Row {
-                                bill.people.filter { it.id in who }.forEachIndexed { k, p ->
-                                    Box(Modifier.offset(x = (-6 * k).dp).size(22.dp).clip(CircleShape).background(AppColors.Card).padding(2.dp).clip(CircleShape).background(AppColors.Border.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
-                                        Text(p.name.trim().take(1), style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold))
+                                // Each sharer in their own tint (same cycle as the strip), white 2dp ring, overlapping.
+                                bill.people.withIndex().filter { it.value.id in who }.forEachIndexed { k, (pi, p) ->
+                                    Box(Modifier.offset(x = (-6 * k).dp).size(22.dp).clip(CircleShape).background(AppColors.Card).padding(2.dp)) {
+                                        Initial(p.name, pi, 18.dp, 9.sp)
                                     }
                                 }
                             }

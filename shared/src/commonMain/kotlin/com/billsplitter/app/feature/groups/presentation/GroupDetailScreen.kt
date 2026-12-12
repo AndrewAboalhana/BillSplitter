@@ -412,7 +412,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
             }) else null,
         ) {
             when {
-                d == null && uiState.isLoading -> LoadingBlock()
+                d == null && uiState.isLoading -> com.billsplitter.app.core.ui.GroupDetailSkeleton()
                 d == null -> {
                     EmptyState(AppIcon.WifiOff, tr("مش قادر أفتح الجروب", "Can't open the group"), uiState.errorMessage ?: tr("حصل خطأ", "Something went wrong"))
                     SoftButton(tr("جرّب تاني", "Try again"), { onIntent(GroupDetailIntent.RetryClicked) }, Modifier.fillMaxWidth())

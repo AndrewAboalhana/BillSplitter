@@ -53,14 +53,7 @@ fun InlineSuccess(text: String, modifier: Modifier = Modifier) {
 /** Centered spinner block for list screens. */
 @Composable
 fun LoadingBlock(label: String = tr("جاري التحميل...", "Loading..."), modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxWidth().padding(vertical = 36.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        PulsingIllustration(AppIcon.Receipt, AppColors.Mint, AppColors.Gold)
-        Text(label, style = MaterialTheme.typography.bodySmall)
-    }
+    SplitLoader(label, modifier)
 }
 
 /** Empty list or recoverable failure: big emoji, title, detail and an optional action. */

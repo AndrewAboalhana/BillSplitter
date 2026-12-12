@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app
 
+import androidx.compose.animation.togetherWith
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -116,7 +117,24 @@ fun AppRoot() {
         }
         val startScan = { resetBill(); navigator.navigate(Route.Scan) }
         CompositionLocalProvider(LocalAccountBadge provides badge, LocalSettingsAction provides openSettings, LocalTabAction provides openTab, com.billsplitter.app.core.ui.LocalScanAction provides startScan) {
-            when (stack.last()) {
+            // Screen transitions: push = new screen slides in from the leading side (RTL-aware via layout direction)
+            // with a fade; back = reverse; tab switches / resets = cross-fade.
+            val sideSign = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) -1 else 1
+            androidx.compose.animation.AnimatedContent(
+                targetState = stack.last() to stack.size,
+                transitionSpec = {
+                    val from = initialState.second; val to = targetState.second
+                    val dir = sideSign * when { to > from -> 1; to < from -> -1; else -> 0 }
+                    if (dir == 0) {
+                        androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(220)) togetherWith androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160))
+                    } else {
+                        (androidx.compose.animation.slideInHorizontally(androidx.compose.animation.core.tween(300)) { w -> dir * w / 4 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(300))) togetherWith
+                            (androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(300)) { w -> -dir * w / 6 } + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(200)))
+                    }
+                },
+                label = "nav",
+            ) { (route, _) ->
+            when (route) {
                 Route.Onboarding -> OnboardingScreen(
                     onStart = { navigator.resetTo(Route.Home) },
                     onSignIn = { navigator.resetTo(Route.Home); navigator.navigate(Route.Auth) },
@@ -187,6 +205,7 @@ fun AppRoot() {
                     onNavigateToGroup = { navigator.back(); navigator.navigate(Route.GroupDetail) },
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
                 )
+            }
             }
         }
     }
