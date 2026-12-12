@@ -467,7 +467,6 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     if (uiState.actionError != null) com.billsplitter.app.core.ui.InfoStrip(uiState.actionError, com.billsplitter.app.core.ui.StripKind.Error)
                     if (uiState.errorMessage != null) com.billsplitter.app.core.ui.InfoStrip(uiState.errorMessage, com.billsplitter.app.core.ui.StripKind.Error)
                     if (readOnly) ReadOnlyCard { onIntent(GroupDetailIntent.UpgradeClicked) }
-                    if (d.expenses.isNotEmpty()) com.billsplitter.app.core.ui.TextLink(tr("شارك حساب الجروب كفاتورة", "Share the group as a receipt"), { onIntent(GroupDetailIntent.ShareReceiptClicked) })
 
                     // Member strip: initial avatar, name, balance chip. Tap → members & settings.
                     Row(
@@ -495,7 +494,18 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         }
                     }
 
-                    Text(tr("آخر المصروفات", "Recent expenses"), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
+                    // Header + "شارك كفاتورة" chip → Receipt Studio with the group's expenses (everyone can share).
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(tr("آخر المصروفات", "Recent expenses"), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
+                        if (d.expenses.isNotEmpty()) Row(
+                            Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)).background(AppColors.Hero)
+                                .clickable { onIntent(GroupDetailIntent.ShareReceiptClicked) }.padding(horizontal = 12.dp, vertical = 7.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                        ) {
+                            com.billsplitter.app.core.ui.AppIconView(AppIcon.Receipt, size = 15.dp, tint = AppColors.Action)
+                            Text(tr("شارك كفاتورة", "Share as receipt"), style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Action, fontSize = 12.sp))
+                        }
+                    }
                     if (d.expenses.isEmpty()) {
                         com.billsplitter.app.core.ui.InfoStrip(
                             if (d.iAmOwner) tr("لسه مفيش مصروفات. دوس «مصروف» أو «صوّر فاتورة» تحت.", "No expenses yet. Tap «Expense» or «Scan receipt» below.")

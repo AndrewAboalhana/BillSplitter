@@ -21,6 +21,7 @@ class MemoriesViewModel(
     observePro: ObserveProStateUseCase,
     private val listMemories: ListMemoriesUseCase,
     private val deleteMemory: DeleteMemoryUseCase,
+    private val localFiles: com.billsplitter.app.core.platform.LocalFiles,
 ) : BaseViewModel<MemoriesIntent, MemoriesUiState, MemoriesUiEffect>(MemoriesUiState()) {
 
     init {
@@ -35,14 +36,14 @@ class MemoriesViewModel(
     override fun onIntent(intent: MemoriesIntent) {
         when (intent) {
             MemoriesIntent.Refresh -> viewModelScope.launch { load() }
-            is MemoriesIntent.Opened -> setState { copy(openId = intent.id) }
-            MemoriesIntent.Closed -> setState { copy(openId = null) }
+            is MemoriesIntent.Opened -> setState { copy(openId = intent.id, openPhoto = localFiles.read(memoryPhotoName(intent.id))) }
+            MemoriesIntent.Closed -> setState { copy(openId = null, openPhoto = null) }
             is MemoriesIntent.DeleteClicked -> setState { copy(confirmDeleteId = intent.id) }
             MemoriesIntent.DeleteCancelled -> setState { copy(confirmDeleteId = null) }
             MemoriesIntent.DeleteConfirmed -> {
                 val id = uiState.value.confirmDeleteId ?: return
                 setState { copy(confirmDeleteId = null, openId = null) }
-                viewModelScope.launch { deleteMemory(id).onSuccess { load() }.onFailure { e -> setState { copy(errorMessage = e.toUserMessage()) } } }
+                viewModelScope.launch { deleteMemory(id).onSuccess { localFiles.delete(memoryPhotoName(id)); load() }.onFailure { e -> setState { copy(errorMessage = e.toUserMessage()) } } }
             }
             MemoriesIntent.UpgradeClicked -> sendEffect(MemoriesUiEffect.Navigation.ToPro)
             MemoriesIntent.BackClicked -> if (uiState.value.openId != null) setState { copy(openId = null) } else sendEffect(MemoriesUiEffect.Navigation.NavigateBack)

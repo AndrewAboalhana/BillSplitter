@@ -226,9 +226,9 @@ private fun ReceiptStudioContent(uiState: ReceiptStudioUiState, snackbar: Snackb
             editor != null -> EditorPage(editor, onIntent)
             uiState.page == StudioPage.Themes -> ThemesPage(uiState, onIntent)
             uiState.page == StudioPage.Signature -> SignaturePad(uiState.style.signature, uiState.theme) { onIntent(ReceiptStudioIntent.SignatureSaved(it)) }
-            uiState.page == StudioPage.Stickers -> { Stage(uiState, layer, photo); StickersPage(uiState, onIntent) }
+            uiState.page == StudioPage.Stickers -> { Stage(uiState, layer, photo, onIntent); StickersPage(uiState, onIntent) }
             else -> {
-                Stage(uiState, layer, photo)
+                Stage(uiState, layer, photo, onIntent)
                 if (uiState.page == StudioPage.Customize) CustomizePage(uiState, onIntent) else MainPage(uiState, onIntent)
             }
         }
@@ -243,79 +243,14 @@ private fun ShareCircle(onClick: () -> Unit) {
     }
 }
 
-/**
- * The stage (Instagram-story style, 4:5) — this whole box is what gets shared as the PNG.
- * - Background: forest radial (none), theme-tinted gradient (calm / bold), or the user's photo full-bleed.
- * - The receipt auto-fits the stage (no scrolling); in photo mode it can be pinched, dragged and rotated freely
- *   ("قرّب وبعّد بصوابعك" hint + reset), so the picture shows around it. The hint/reset are outside the capture.
- */
+/** Studio stage = [ReceiptStage] in edit mode, recorded into [layer] for the PNG share. */
 @Composable
-private fun Stage(uiState: ReceiptStudioUiState, layer: GraphicsLayer, photo: ImageBitmap?) {
-    val st = uiState.style
-    val photoMode = st.background == ReceiptBackground.Photo && photo != null
-    val accent = Color(uiState.theme.accent)
-    var userScale by remember(photoMode) { mutableStateOf(0.6f) }
-    var offset by remember(photoMode) { mutableStateOf(Offset.Zero) }
-    var rotation by remember(photoMode) { mutableStateOf(if (photoMode) -5f else -2f) }
-    val transform = rememberTransformableState { zoom, pan, rot ->
-        userScale = (userScale * zoom).coerceIn(0.28f, 1.3f); offset += pan; rotation += rot
-    }
-    var cardH by remember { mutableStateOf(0) }
-    val density = LocalDensity.current
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(28.dp))
-            .let { if (photoMode) it.transformable(transform) else it },
-    ) {
-        val stageH = with(density) { maxHeight.toPx() }
-        val stageW = with(density) { maxWidth.toPx() }
-        val cardW = with(density) { 270.dp.toPx() }
-        val fit = if (cardH > 0) minOf(stageH * 0.9f / cardH, stageW * 0.86f / cardW, 1.15f) else 1f
-        val scale = if (photoMode) userScale else fit
-        Box(
-            Modifier.matchParentSize().drawWithContent {
-                layer.record { this@drawWithContent.drawContent() }
-                drawLayer(layer)
-            },
-        ) {
-            when {
-                photoMode -> Image(photo!!, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-                st.background == ReceiptBackground.Soft || st.background == ReceiptBackground.Photo ->
-                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.35f), Color(uiState.theme.paper)))))
-                st.background == ReceiptBackground.Bold ->
-                    Box(Modifier.matchParentSize().background(Brush.radialGradient(listOf(accent, Color.Black.copy(alpha = 0.85f).compositeOver(accent)), center = Offset(stageW * 0.7f, stageH * 0.2f), radius = stageH)))
-                else -> Box(
-                    Modifier.matchParentSize().background(Brush.radialGradient(listOf(AppColors.Accent, AppColors.Hero), center = Offset(stageW * 0.7f, stageH * 0.2f), radius = stageH * 0.75f)),
-                ) {
-                    // Soft decoration discs, like the canvas stage.
-                    Box(Modifier.size(160.dp).offset((-40).dp, (-30).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.05f)))
-                    Box(Modifier.align(Alignment.BottomEnd).size(120.dp).offset(30.dp, 30.dp).clip(CircleShape).background(AppColors.Action.copy(alpha = 0.10f)))
-                }
-            }
-            ReceiptCard(
-                uiState.data, uiState.theme, uiState.caption, watermark = !uiState.isPro || st.watermark,
-                style = st, playKey = uiState.playKey,
-                modifier = Modifier.align(Alignment.Center).requiredWidth(270.dp).wrapContentHeight(unbounded = true)
-                    .onSizeChanged { cardH = it.height }
-                    .graphicsLayer {
-                        scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y; rotationZ = rotation
-                        shadowElevation = 28.dp.toPx(); shape = TornPaperShape(7.dp.toPx()); clip = false
-                    },
-            )
-        }
-        if (photoMode) {
-            Row(
-                Modifier.align(Alignment.TopCenter).padding(top = 10.dp).clip(RoundedCornerShape(999.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(tr("قرّب وبعّد وحرّك الفاتورة بصوابعك", "Pinch, drag and rotate the receipt"), style = MaterialTheme.typography.labelSmall.copy(color = Color.White, fontSize = 11.sp))
-            }
-            Box(
-                Modifier.align(Alignment.BottomStart).padding(10.dp).size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
-                    .clickable { userScale = 0.6f; offset = Offset.Zero; rotation = -5f },
-                contentAlignment = Alignment.Center,
-            ) { AppIconView(AppIcon.Close, size = 16.dp, tint = Color.White) }
-        }
-    }
+private fun Stage(uiState: ReceiptStudioUiState, layer: GraphicsLayer, photo: ImageBitmap?, onIntent: (ReceiptStudioIntent) -> Unit) {
+    ReceiptStage(
+        uiState.data, uiState.theme, uiState.caption, watermark = !uiState.isPro || uiState.style.watermark, style = uiState.style,
+        playKey = uiState.playKey, photo = photo, layer = layer,
+        onLayoutChange = { onIntent(ReceiptStudioIntent.LayoutChanged(it)) },
+    )
 }
 
 /** One Instagram-story-like tool: 54dp round button (emoji glyph), label, lime ring when active, Pro dot when free. */

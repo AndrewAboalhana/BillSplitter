@@ -39,15 +39,16 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
         rows.mapNotNull { el -> (el as? JsonObject)?.let(::toMemory) }
     }
 
-    override suspend fun save(title: String, theme: ReceiptTheme, style: ReceiptStyle, data: ReceiptData, caption: String): Result<Unit> = call {
-        client.rpc("save_receipt_memory", buildJsonObject {
+    override suspend fun save(title: String, theme: ReceiptTheme, style: ReceiptStyle, data: ReceiptData, caption: String): Result<String> = call {
+        val res = client.rpc("save_receipt_memory", buildJsonObject {
             put("p_title", title)
             put("p_theme", theme.id)
             put("p_style", styleJson(style, theme))
             put("p_data", dataJson(data))
             put("p_caption", caption)
         })
-        Unit
+        // RPC returns the new uuid (as a JSON string); used to keep the device-only photo next to it.
+        res.toString().trim('"')
     }
 
     override suspend fun delete(id: String): Result<Unit> = call { client.rpc("delete_receipt_memory", buildJsonObject { put("p_id", id) }); Unit }
@@ -73,6 +74,9 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
         if (s.signature.isNotEmpty) put("signature", s.signature.encode())
         if (s.instapayQr && s.instapayAddress.isNotBlank()) put("instapay", s.instapayAddress)
         if (s.stickers.isNotEmpty()) put("stickers", s.stickers.joinToString(" "))
+        if (s.background == ReceiptBackground.Photo) put("layout", buildJsonObject {
+            put("s", s.layout.scale); put("x", s.layout.x); put("y", s.layout.y); put("r", s.layout.rotation)
+        })
     }
 
     private fun dataJson(d: ReceiptData) = buildJsonObject {
@@ -117,6 +121,10 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
                     signature = com.billsplitter.app.feature.receipt.domain.model.Signature.decode(it["signature"].str()),
                     instapayQr = !it["instapay"].str().isNullOrBlank(),
                     instapayAddress = it["instapay"].str().orEmpty(),
+                    layout = (it["layout"] as? JsonObject)?.let { l ->
+                        fun f(k: String) = l[k]?.jsonPrimitive?.contentOrNull?.toFloatOrNull()
+                        com.billsplitter.app.feature.receipt.domain.model.StageLayout(f("s") ?: 0.6f, f("x") ?: 0f, f("y") ?: 0f, f("r") ?: -5f)
+                    } ?: com.billsplitter.app.feature.receipt.domain.model.StageLayout(),
                     stickers = it["stickers"].str().orEmpty().split(' ').filter { s -> s.isNotBlank() }.take(com.billsplitter.app.feature.receipt.domain.model.ReceiptStyle.MAX_STICKERS),
                 )
             },

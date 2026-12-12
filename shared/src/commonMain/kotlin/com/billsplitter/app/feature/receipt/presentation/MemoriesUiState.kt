@@ -18,6 +18,8 @@ data class MemoriesUiState(
     val loaded: Boolean = false,
     val confirmDeleteId: String? = null,
     val openId: String? = null,
+    /** Device-only background photo of the open memory, if it was saved with one on this phone. */
+    val openPhoto: ByteArray? = null,
 ) : BaseUiState {
     val lockedCount: Int get() = memories.count { it.locked }
     /** Year recap (Figma R11): how many receipts were saved in the most recent year. */

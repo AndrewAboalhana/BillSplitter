@@ -34,6 +34,8 @@ sealed interface ReceiptStudioIntent {
     data object ShareClicked : ReceiptStudioIntent
     data object UpgradeClicked : ReceiptStudioIntent
     data class PageOpened(val page: StudioPage) : ReceiptStudioIntent
+    /** Receipt moved / scaled / rotated on the photo stage. */
+    data class LayoutChanged(val layout: com.billsplitter.app.feature.receipt.domain.model.StageLayout) : ReceiptStudioIntent
     /** Canvas "صورتك": a gallery photo as the background (compressed, device only). */
     data class PhotoPicked(val bytes: ByteArray) : ReceiptStudioIntent
     data object ChangePhotoClicked : ReceiptStudioIntent

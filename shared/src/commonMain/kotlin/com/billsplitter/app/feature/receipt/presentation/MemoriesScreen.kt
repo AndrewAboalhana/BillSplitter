@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.jetbrains.compose.resources.decodeToImageBitmap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.base.CollectEffects
 import com.billsplitter.app.core.i18n.tr
@@ -56,7 +57,6 @@ import com.billsplitter.app.core.ui.StepScaffold
 import com.billsplitter.app.core.ui.StripKind
 import com.billsplitter.app.core.ui.SplitLoader
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptMemory
-import com.billsplitter.app.feature.receipt.domain.model.ReceiptMotion
 import com.billsplitter.app.feature.receipt.domain.model.ReceiptStyle
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -88,7 +88,9 @@ private fun MemoriesContent(uiState: MemoriesUiState, snackbar: SnackbarHostStat
     StepScaffold(snackbar = snackbar, title = open?.title ?: tr("ذكرياتي", "My memories"), topBack = { onIntent(MemoriesIntent.BackClicked) }) {
         when {
             open != null -> {
-                ReceiptCard(open.data!!, open.theme!!, open.caption, watermark = open.style?.watermark ?: true, style = (open.style ?: ReceiptStyle.Default).copy(motion = ReceiptMotion.None))
+                // Exactly what was saved: same stage, background, layout and extras (photo only on the phone that saved it).
+                val photo = remember(uiState.openPhoto) { uiState.openPhoto?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() } }
+                ReceiptStage(open.data!!, open.theme!!, open.caption, watermark = open.style?.watermark ?: true, style = open.style ?: ReceiptStyle.Default, photo = photo)
                 PillButton(tr("امسح", "Delete"), { onIntent(MemoriesIntent.DeleteClicked(open.id)) }, Modifier.fillMaxWidth(), style = PillStyle.Danger)
             }
             uiState.isLoading && !uiState.loaded -> SplitLoader(modifier = Modifier.fillMaxWidth().padding(top = 40.dp))
@@ -134,13 +136,18 @@ private fun tileLook(i: Int): Triple<Color, Color, Float> = when (i % 4) {
 
 @Composable
 private fun MemoryTile(m: ReceiptMemory, index: Int, modifier: Modifier, onClick: () -> Unit) {
-    val (bg, ink, tilt) = tileLook(index)
+    // Tile in the memory's own theme colours, with its first sticker / theme emoji.
+    val t = m.theme
+    val (fallbackBg, fallbackInk, tilt) = tileLook(index)
+    val bg = t?.let { Color(it.paper) } ?: fallbackBg
+    val ink = t?.let { Color(it.ink) } ?: fallbackInk
     Column(
         modifier.height(170.dp).rotate(tilt).clip(RoundedCornerShape(20.dp)).background(bg)
             .border(1.dp, AppColors.Border, RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        AppIconView(AppIcon.Receipt, size = 22.dp, tint = ink)
+        val badge = m.style?.stickers?.firstOrNull() ?: t?.emojis?.firstOrNull()
+        if (badge != null) Text(badge, fontSize = 22.sp) else AppIconView(AppIcon.Receipt, size = 22.dp, tint = t?.let { Color(it.accent) } ?: ink)
         Box(Modifier.fillMaxWidth(0.8f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(ink.copy(alpha = 0.15f)))
         Box(Modifier.fillMaxWidth(0.6f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(ink.copy(alpha = 0.15f)))
         Spacer(Modifier.weight(1f))

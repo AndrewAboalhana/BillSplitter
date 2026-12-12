@@ -40,6 +40,7 @@ class ReceiptStudioViewModel(
     private val saveCustom: SaveCustomThemeUseCase,
     private val deleteCustom: DeleteCustomThemeUseCase,
     private val getInstapay: com.billsplitter.app.feature.groups.domain.usecase.GetMyInstapayAddressUseCase,
+    private val localFiles: com.billsplitter.app.core.platform.LocalFiles,
 ) : BaseViewModel<ReceiptStudioIntent, ReceiptStudioUiState, ReceiptStudioUiEffect>(ReceiptStudioUiState()) {
 
     private var lastOverride: ReceiptData? = null
@@ -137,6 +138,7 @@ class ReceiptStudioViewModel(
             ReceiptStudioIntent.ShareClicked -> share()
             ReceiptStudioIntent.UpgradeClicked -> sendEffect(ReceiptStudioUiEffect.Navigation.ToPro)
             is ReceiptStudioIntent.PageOpened -> setState { copy(page = intent.page) }
+            is ReceiptStudioIntent.LayoutChanged -> setState { copy(style = style.copy(layout = intent.layout)) }
             // Back peels one layer: editor → sub-page → studio → leave.
             ReceiptStudioIntent.BackClicked -> when {
                 uiState.value.editor != null -> setState { copy(editor = null) }
@@ -168,8 +170,12 @@ class ReceiptStudioViewModel(
         val s = uiState.value
         if (!s.isPro) { sendEffect(ReceiptStudioUiEffect.Navigation.ToPro); return }
         viewModelScope.launch {
-            saveMemory(s.caption.ifBlank { tr("فاتورة", "Receipt") }, s.theme, s.style, s.data, s.caption)
-                .onSuccess { sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(tr("اتحفظت في ذكرياتك ✨", "Saved to your memories ✨"))) }
+            // Title: shop / group name first, then the caption.
+            saveMemory(s.data.title.ifBlank { s.caption.ifBlank { tr("فاتورة", "Receipt") } }, s.theme, s.style, s.data, s.caption)
+                .onSuccess { id ->
+                    // The photo never leaves the phone: keep it next to the memory id on this device.
+                    val photo = s.photo
+                    if (photo != null && s.style.background == com.billsplitter.app.feature.receipt.domain.model.ReceiptBackground.Photo) localFiles.write(memoryPhotoName(id), photo) sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(tr("اتحفظت في ذكرياتك ✨", "Saved to your memories ✨"))) }
                 .onFailure { e -> sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(e.toUserMessage())) }
         }
     }
@@ -180,3 +186,6 @@ class ReceiptStudioViewModel(
         sendEffect(ReceiptStudioUiEffect.Ui.ShareText(buildText(s.data, s.theme, s.caption, watermark = !s.isPro || s.style.watermark, stampText = s.style.stampText)))
     }
 }
+
+/** Device-only file name of a memory's background photo. */
+fun memoryPhotoName(memoryId: String) = "memory-$memoryId.jpg"

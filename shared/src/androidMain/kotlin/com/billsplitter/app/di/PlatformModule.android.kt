@@ -16,6 +16,7 @@ import org.koin.dsl.module
 
 actual val platformModule: Module = module {
     single { KeyValueStore(androidContext()) }
+    single { com.billsplitter.app.core.platform.LocalFiles(androidContext()) }
     single { com.billsplitter.app.core.platform.HardwareId(androidContext()) }
     single { PlatformShare(androidContext()) }
     single { PlatformClipboard(androidContext()) }

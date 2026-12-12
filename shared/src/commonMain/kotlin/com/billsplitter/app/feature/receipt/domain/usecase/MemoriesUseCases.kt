@@ -19,7 +19,7 @@ class ListMemoriesUseCase(private val repo: MemoriesRepository) {
 }
 
 class SaveMemoryUseCase(private val repo: MemoriesRepository) {
-    suspend operator fun invoke(title: String, theme: ReceiptTheme, style: ReceiptStyle, data: ReceiptData, caption: String): Result<Unit> =
+    suspend operator fun invoke(title: String, theme: ReceiptTheme, style: ReceiptStyle, data: ReceiptData, caption: String): Result<String> =
         repo.save(title.trim().ifBlank { tr("فاتورة", "Receipt") }.take(80), theme, style, data, caption)
 }
 

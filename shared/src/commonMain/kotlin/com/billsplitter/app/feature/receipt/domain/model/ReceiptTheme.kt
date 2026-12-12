@@ -85,6 +85,8 @@ data class ReceiptStyle(
     val instapayAddress: String = "",
     /** Up to [MAX_STICKERS] emoji stickers placed around the paper (Pro). */
     val stickers: List<String> = emptyList(),
+    /** Where the receipt sits on the photo stage (pinch / drag / rotate). Only used with [ReceiptBackground.Photo]. */
+    val layout: StageLayout = StageLayout(),
 ) {
     /**
      * Free forever: caption, custom stamp message, plain/lined paper, text/no stamp, default font and background.
@@ -175,3 +177,6 @@ fun receiptNumber(epochMs: Long): String {
 
 /** "21:40" Cairo time, for the meta line. */
 fun receiptTime(epochMs: Long): String = com.billsplitter.app.core.ui.formatDateTime(epochMs + 2 * 3_600_000L).takeLast(5)
+
+/** Receipt placement on the photo stage: [x] / [y] are fractions of the stage size, [rotation] in degrees. */
+data class StageLayout(val scale: Float = 0.6f, val x: Float = 0f, val y: Float = 0f, val rotation: Float = -5f)
