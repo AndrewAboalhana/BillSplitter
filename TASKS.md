@@ -250,8 +250,9 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ Summary "شارك الفاتورة" and History (expanded bill) → Receipt Studio.
 - ✅ Screens rebuilt per canvas: Pro paywall + "اشتراكك" status, Memories, Receipt Studio (studio / themes / customize / new theme).
 - ✅ Privacy policy: Split Pro section (EN+AR). IOS-PENDING: StoreKit section.
-- ⚠️ Canvas paywall shows yearly + monthly; only `pro_monthly` exists → monthly card only. 👤 decide on a yearly product.
-- ⚠️ Canvas customize rows "صورتك", "توقيعك", "QR إنستاباي", "ستيكرز", "فوانيس" have no implementation yet (not shown).
+- ✅ Yearly + monthly: one Play subscription `split_pro`, base plans `monthly` / `yearly`, "وفّر N٪" from store prices. 👤 create it in Play Console (docs/PRO-SETUP.md).
+- ✅ Studio extras (Pro): صورتك (device-only background), توقيعك (finger pad), QR إنستاباي (saved address), ستيكرز (max 4), فوانيس (lanterns). Memory style cap 2→6 KB (migration 20261212120000). ⚠️ verify the gestures/picker on a device.
+- ✅ CI debug APK now has the public backend values + is uploaded as `split-debug-apk` (the old one said "الخدمة مش متظبطة").
 - 👤 Figma frames for the Pro screens: Figma MCP blocked in this environment → still pending (rule: add frames + node ids).
 - 🔲 iOS compile for the Pro branch — checked at the end, after Android (owner's call).
 - 👤 Billing console setup (Play product, service account, Supabase secrets, RTDN) — all at once before internal testing (`docs/PRO-SETUP.md`).
