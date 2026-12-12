@@ -8,6 +8,7 @@
 package com.billsplitter.app.feature.pro.presentation
 
 sealed interface ProIntent {
+    data class PlanSelected(val plan: com.billsplitter.app.core.platform.ProPlan) : ProIntent
     data object SubscribeClicked : ProIntent
     data object RestoreClicked : ProIntent
     data object ManageClicked : ProIntent

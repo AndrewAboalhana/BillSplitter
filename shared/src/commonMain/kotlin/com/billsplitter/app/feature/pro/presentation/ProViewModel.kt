@@ -39,13 +39,14 @@ class ProViewModel(
         }
         viewModelScope.launch {
             refreshPro()
-            val product = loadProduct()
-            setState { copy(product = product, productLoaded = true) }
+            val products = loadProduct()
+            setState { copy(products = products, productLoaded = true, selectedPlan = if (products.any { it.plan == com.billsplitter.app.core.platform.ProPlan.Yearly }) com.billsplitter.app.core.platform.ProPlan.Yearly else products.firstOrNull()?.plan ?: selectedPlan) }
         }
     }
 
     override fun onIntent(intent: ProIntent) {
         when (intent) {
+            is ProIntent.PlanSelected -> setState { copy(selectedPlan = intent.plan) }
             ProIntent.SubscribeClicked -> subscribe()
             ProIntent.RestoreClicked -> restorePurchases()
             ProIntent.ManageClicked -> sendEffect(ProUiEffect.Ui.OpenUrl(manageUrl()))
@@ -58,7 +59,7 @@ class ProViewModel(
         if (uiState.value.purchasing) return
         viewModelScope.launch {
             setState { copy(purchasing = true, errorMessage = null) }
-            when (val r = purchase()) {
+            when (val r = purchase(uiState.value.product?.plan ?: uiState.value.selectedPlan)) {
                 PurchaseResult.Success -> {
                     setState { copy(purchasing = false, pending = false) }
                     sendEffect(ProUiEffect.Ui.ShowMessage(tr("أهلاً في Pro! 🎉", "Welcome to Pro! 🎉")))

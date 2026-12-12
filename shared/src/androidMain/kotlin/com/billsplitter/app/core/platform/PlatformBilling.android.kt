@@ -1,7 +1,8 @@
 /**
  * PlatformBilling.android
  *
- * Android actual: Google Play Billing 8 (product `pro_monthly`, trial offer, purchase flow, query purchases).
+ * Android actual: Google Play Billing 8 — product `split_pro` with base plans "monthly" / "yearly" (each may carry a free-trial offer),
+ * purchase flow (switching plans happens in the Play subscription center), query purchases.
  *
  * Created by Andrew Abo Alhana — AA
  */
@@ -81,25 +82,27 @@ actual class PlatformBilling(private val context: Context) {
         return found.firstOrNull().also { cachedDetails = it }
     }
 
-    private fun ProductDetails.bestOffer(): ProductDetails.SubscriptionOfferDetails? =
-        subscriptionOfferDetails?.let { offers ->
-            // Prefer the offer that starts with a free trial; otherwise the first (base plan).
-            offers.firstOrNull { o -> o.pricingPhases.pricingPhaseList.any { it.priceAmountMicros == 0L } } ?: offers.firstOrNull()
+    /** Offers of one base plan; prefer the one that starts with a free trial, else the base plan itself. */
+    private fun ProductDetails.bestOffer(plan: ProPlan): ProductDetails.SubscriptionOfferDetails? =
+        subscriptionOfferDetails?.filter { it.basePlanId == plan.basePlanId }?.let { offers ->
+            offers.firstOrNull { o -> o.pricingPhases.pricingPhaseList.any { it.priceAmountMicros == 0L } } ?: offers.firstOrNull { it.offerId == null } ?: offers.firstOrNull()
         }
 
-    actual suspend fun loadProduct(): BillingProduct? {
-        val d = details() ?: return null
-        val offer = d.bestOffer() ?: return null
-        val phases = offer.pricingPhases.pricingPhaseList
-        val paid = phases.lastOrNull { it.priceAmountMicros > 0L } ?: return null
-        val trial = phases.firstOrNull { it.priceAmountMicros == 0L }
-        return BillingProduct(PRO_PRODUCT_ID, paid.formattedPrice, trial?.billingPeriod?.let(::isoPeriodToDays))
+    actual suspend fun loadProducts(): List<BillingProduct> {
+        val d = details() ?: return emptyList()
+        return ProPlan.entries.mapNotNull { plan ->
+            val offer = d.bestOffer(plan) ?: return@mapNotNull null
+            val phases = offer.pricingPhases.pricingPhaseList
+            val paid = phases.lastOrNull { it.priceAmountMicros > 0L } ?: return@mapNotNull null
+            val trial = phases.firstOrNull { it.priceAmountMicros == 0L }
+            BillingProduct(plan, paid.formattedPrice, paid.priceAmountMicros, paid.priceCurrencyCode, trial?.billingPeriod?.let(::isoPeriodToDays))
+        }
     }
 
-    actual suspend fun purchase(accountId: String): PurchaseOutcome {
+    actual suspend fun purchase(accountId: String, plan: ProPlan): PurchaseOutcome {
         val activity = CurrentActivity.get() ?: return PurchaseOutcome.Error("no_activity")
         val d = details() ?: return PurchaseOutcome.Error("product_unavailable")
-        val offer = d.bestOffer() ?: return PurchaseOutcome.Error("product_unavailable")
+        val offer = d.bestOffer(plan) ?: return PurchaseOutcome.Error("product_unavailable")
         val flow = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(
                 listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(d).setOfferToken(offer.offerToken).build()),

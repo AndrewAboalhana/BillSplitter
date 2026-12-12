@@ -20,7 +20,7 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
 - [ ] Tap on a push → open the group (data key `group_id`), same as Android.
 
 ## Pro subscription (StoreKit)
-- [ ] App Store Connect: auto-renewable subscription group "Split Pro" + product (same id idea as Play `pro_monthly`), 7-day free trial intro offer.
+- [ ] App Store Connect: auto-renewable subscription group "Split Pro" + product (monthly + yearly, mirroring Play `split_pro`), 7-day free trial intro offer.
 - [ ] `PlatformBilling.ios.kt`: implement StoreKit 2 via a Swift bridge (load product, purchase, restore, manage URL). Today it returns "no product", so the paywall shows "not available on your device".
 - [ ] Server: App Store receipt / StoreKit 2 JWS verification in `verify-purchase` + App Store Server Notifications v2 endpoint (Android uses `play-rtdn`).
 - [ ] Receipt Studio PNG share on iOS (`PlatformShare.shareImage`) — verify on a device.

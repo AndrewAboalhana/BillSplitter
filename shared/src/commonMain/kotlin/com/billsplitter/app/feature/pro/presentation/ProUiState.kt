@@ -16,8 +16,20 @@ data class ProUiState(
     override val errorMessage: String? = null,
     val signedIn: Boolean = false,
     val pro: ProState = ProState(),
-    val product: BillingProduct? = null,
+    val products: List<BillingProduct> = emptyList(),
+    val selectedPlan: com.billsplitter.app.core.platform.ProPlan = com.billsplitter.app.core.platform.ProPlan.Yearly,
     val productLoaded: Boolean = false,
     val purchasing: Boolean = false,
     val pending: Boolean = false,
-) : BaseUiState
+) : BaseUiState {
+    val product: BillingProduct? get() = products.firstOrNull { it.plan == selectedPlan } ?: products.firstOrNull()
+    fun plan(p: com.billsplitter.app.core.platform.ProPlan): BillingProduct? = products.firstOrNull { it.plan == p }
+    /** Yearly vs 12× monthly, rounded down; null when either plan is missing or currencies differ. */
+    val yearlySavingPercent: Int? get() {
+        val m = plan(com.billsplitter.app.core.platform.ProPlan.Monthly) ?: return null
+        val y = plan(com.billsplitter.app.core.platform.ProPlan.Yearly) ?: return null
+        if (m.currency != y.currency || m.priceMicros <= 0) return null
+        val pct = (100 - y.priceMicros * 100 / (m.priceMicros * 12)).toInt()
+        return pct.takeIf { it > 0 }
+    }
+}

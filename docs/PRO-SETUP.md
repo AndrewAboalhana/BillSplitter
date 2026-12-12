@@ -9,7 +9,7 @@ Nothing here can be done by code. Tick in order.
 ## 2. Play Console
 - [ ] Users and permissions → invite the service account email; permissions: View app information, View financial data, Manage orders and subscriptions; wait until **Active**.
 - [ ] Upload a build containing the `BILLING` permission to Internal testing (same package as the one you test).
-- [ ] Monetize → Subscriptions: `pro_monthly` (49 EGP, placeholder) with a 7-day trial offer; optional `pro_yearly`. **Activate** them.
+- [ ] Monetize → Subscriptions → create **one** subscription `split_pro` with two base plans: `monthly` (auto-renew 1 month) and `yearly` (auto-renew 1 year, priced below 12× monthly — the paywall shows the saving). Add a 7-day free-trial offer on each (eligibility: new customers). **Activate** both base plans.
 - [ ] License testing → add your Gmail.
 - [ ] Complete the **trader status** declaration (banner in Play Console).
 

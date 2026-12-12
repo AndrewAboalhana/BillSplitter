@@ -25,7 +25,7 @@ class RefreshProUseCase(private val repo: ProRepository) {
 }
 
 class LoadProProductUseCase(private val billing: PlatformBilling) {
-    suspend operator fun invoke(): BillingProduct? = runCatching { billing.loadProduct() }.getOrNull()
+    suspend operator fun invoke(): List<BillingProduct> = runCatching { billing.loadProducts() }.getOrDefault(emptyList())
 }
 
 class ManageSubscriptionUrlUseCase(private val billing: PlatformBilling) {
@@ -38,9 +38,9 @@ class PurchaseProUseCase(
     private val repo: ProRepository,
     private val auth: AuthRepository,
 ) {
-    suspend operator fun invoke(): PurchaseResult {
+    suspend operator fun invoke(plan: com.billsplitter.app.core.platform.ProPlan): PurchaseResult {
         val user = auth.user.value ?: return PurchaseResult.Failed("sign_in_required")
-        return when (val out = billing.purchase(user.id)) {
+        return when (val out = billing.purchase(user.id, plan)) {
             is PurchaseOutcome.Success -> repo.verify(out.token).fold(
                 onSuccess = { pro -> if (pro) PurchaseResult.Success else PurchaseResult.Pending },
                 onFailure = { PurchaseResult.Failed("verify_failed") },

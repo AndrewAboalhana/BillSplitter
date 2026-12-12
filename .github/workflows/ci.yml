@@ -17,7 +17,17 @@ jobs:
       - name: Unit tests (shared, JVM host)
         run: ./gradlew :shared:testAndroidHostTest
       - name: Debug APK builds
+        # Public client values only (same as release), so the CI APK can actually sign in. Empty on forks → app shows "not configured".
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: ./gradlew :androidApp:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: split-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+          retention-days: 7
   ios-compile:
     # Catches Kotlin/Native + iOS source breakage without signing.
     runs-on: macos-latest

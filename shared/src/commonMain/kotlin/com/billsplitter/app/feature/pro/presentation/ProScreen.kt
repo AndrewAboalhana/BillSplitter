@@ -5,9 +5,10 @@
  *    - top: translucent round close (→ back) + lime "استرجع المشتريات";
  *    - decoration: teal disc + tilted lime bar + lime sparkle;
  *    - "Split Pro" 30sp + tagline; five lime-tinted icon rows (groups, saved names, themed receipts, memories, 30 scans);
- *    - plan card: lime-bordered, monthly price from the store (canvas also shows a yearly card — only `pro_monthly`
- *      exists today, see TASKS.md);
- *    - lime CTA "جرّب N أيام ببلاش" (or "اشترك في Pro"), note "تقدر تلغي في أي وقت من المتجر".
+ *    - two plan cards (yearly | monthly): selected = 2dp lime border, other = faint border; yearly carries the lime
+ *      "وفّر N٪" badge computed from store prices; a plan missing in the store simply isn't shown;
+ *    - lime CTA "جرّب N أيام ببلاش" (or "اشترك في Pro") for the selected plan, then "بعد كده PRICE / سنة|شهر",
+ *      note "تقدر تلغي في أي وقت من المتجر".
  *    - Not signed in → CTA "سجّل دخول" (subscription must belong to an account). No product → explanatory note.
  *
  * 2. "اشتراكك" status (Pro, or a pending payment) — light screen:
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.base.CollectEffects
 import com.billsplitter.app.core.i18n.tr
+import com.billsplitter.app.core.platform.ProPlan
 import com.billsplitter.app.core.ui.AppColors
 import com.billsplitter.app.core.ui.AppIcon
 import com.billsplitter.app.core.ui.AppIconView
@@ -148,9 +150,9 @@ private fun PaywallContent(uiState: ProUiState, snackbar: SnackbarHostState, onI
                     Note(tr("سجّل دخول الأول علشان اشتراكك يتحفظ على حسابك ويرجعلك على أي جهاز.", "Sign in first so your subscription is saved to your account and follows you to any device."))
                     PillButton(tr("سجّل دخول / اعمل حساب", "Sign in / create account"), { onIntent(ProIntent.SignInClicked) }, Modifier.fillMaxWidth().height(54.dp))
                 }
-                p == null && uiState.productLoaded -> Note(tr("الاشتراك مش متاح على جهازك دلوقتي.", "Subscriptions aren't available on your device right now."))
+                uiState.products.isEmpty() && uiState.productLoaded -> Note(tr("الاشتراك مش متاح على جهازك دلوقتي.", "Subscriptions aren't available on your device right now."))
                 else -> {
-                    PlanCard(p?.price)
+                    PlanCards(uiState, onIntent)
                     PillButton(
                         when {
                             uiState.purchasing -> tr("جاري المعالجة…", "Processing…")
@@ -161,6 +163,7 @@ private fun PaywallContent(uiState: ProUiState, snackbar: SnackbarHostState, onI
                         Modifier.fillMaxWidth().height(54.dp),
                         enabled = !uiState.purchasing && p != null,
                     )
+                    if (p?.trialDays != null) Note(tr("بعد التجربة ${p.price} / ${p.plan.periodAr()}", "After the trial: ${p.price} / ${p.plan.periodEn()}"))
                     Note(tr("تقدر تلغي في أي وقت من المتجر.", "You can cancel anytime from the store."))
                 }
             }
@@ -179,15 +182,39 @@ private fun Perk(icon: AppIcon, text: String) {
     }
 }
 
-/** Lime-bordered plan card ("شهري" + store price). */
+private fun ProPlan.periodAr() = if (this == ProPlan.Yearly) "سنة" else "شهر"
+private fun ProPlan.periodEn() = if (this == ProPlan.Yearly) "year" else "month"
+
+/** Canvas plan grid: yearly first (RTL → right), monthly second; skeleton cards while the store loads. */
 @Composable
-private fun PlanCard(price: String?) {
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).border(2.dp, AppColors.Action, RoundedCornerShape(20.dp)).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(tr("شهري", "Monthly"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f), fontSize = 12.sp))
-        Text(price ?: "…", style = MaterialTheme.typography.titleMedium.copy(color = AppColors.OnHero, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+private fun PlanCards(uiState: ProUiState, onIntent: (ProIntent) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(ProPlan.Yearly, ProPlan.Monthly).forEach { plan ->
+            val product = uiState.plan(plan)
+            if (product != null || !uiState.productLoaded) PlanCard(
+                label = if (plan == ProPlan.Yearly) tr("سنوي", "Yearly") else tr("شهري", "Monthly"),
+                price = product?.price ?: "…",
+                selected = product != null && uiState.product?.plan == plan,
+                badge = if (plan == ProPlan.Yearly) uiState.yearlySavingPercent?.let { tr("وفّر $it٪", "Save $it%") } else null,
+                modifier = Modifier.weight(1f),
+            ) { onIntent(ProIntent.PlanSelected(plan)) }
+        }
+    }
+}
+
+@Composable
+private fun PlanCard(label: String, price: String, selected: Boolean, badge: String?, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.padding(top = 11.dp)) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
+                .border(if (selected) 2.dp else 1.5.dp, if (selected) AppColors.Action else AppColors.OnHero.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
+                .clickable(onClick = onClick).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(label, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f), fontSize = 12.sp))
+            Text(price, maxLines = 1, style = MaterialTheme.typography.titleMedium.copy(color = AppColors.OnHero, fontSize = 18.sp, fontWeight = FontWeight.Bold))
+        }
+        if (badge != null) StatusChip(badge, ChipKind.Lime, Modifier.align(Alignment.TopStart).offset(x = 12.dp, y = (-11).dp))
     }
 }
 
