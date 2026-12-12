@@ -102,6 +102,8 @@ fun StepScaffold(
     bottomForest: Boolean = false,
     /** Optional 44dp action at the end of the top bar (e.g. invite circle); replaces the balancing spacer. */
     topAction: (@Composable () -> Unit)? = null,
+    /** Custom pinned bottom bar (e.g. group "صوّر فاتورة" + "مصروف"); used instead of bottomLabel. */
+    bottomBar: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // A plain "Back" secondary action moves to the top bar; other secondary actions (OK, Remind…) stay as a bottom pill.
@@ -138,7 +140,9 @@ fun StepScaffold(
                         }
                         content()
                     }
-                    if (bottomLabel != null || (onBack != null && headerBack !== onBack)) {
+                    if (bottomBar != null) {
+                        Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = if (tab == null) 16.dp else 12.dp)) { bottomBar() }
+                    } else if (bottomLabel != null || (onBack != null && headerBack !== onBack)) {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 8.dp, bottom = if (tab == null) 16.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             if (secondaryBeside && bottomLabel != null && onBack != null && headerBack !== onBack) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

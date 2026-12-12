@@ -410,6 +410,20 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     contentAlignment = androidx.compose.ui.Alignment.Center,
                 ) { com.billsplitter.app.core.ui.AppIconView(AppIcon.Users, size = 20.dp) }
             }) else null,
+            bottomBar = if (d?.iAmOwner == true) ({
+    // Pinned bottom actions (owner only — only the owner can add expenses): lime "صوّر فاتورة" + forest "مصروف".
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                com.billsplitter.app.core.ui.PillButton(tr("صوّر فاتورة", "Scan receipt"), { onIntent(GroupDetailIntent.ScanClicked) }, Modifier.weight(1f), icon = AppIcon.Camera)
+                Row(
+                    Modifier.weight(1f).height(54.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)).background(AppColors.Hero)
+                        .clickable(enabled = !uiState.isBusy) { onIntent(GroupDetailIntent.AddExpenseClicked) },
+                    horizontalArrangement = Arrangement.Center, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                ) {
+                    com.billsplitter.app.core.ui.AppIconView(AppIcon.Plus, size = 18.dp, tint = AppColors.OnHero)
+                    Text(" " + tr("مصروف", "Expense"), style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnHero, fontSize = 16.sp))
+                }
+            }
+            }) else null,
         ) {
             when {
                 d == null && uiState.isLoading -> com.billsplitter.app.core.ui.GroupDetailSkeleton()
@@ -483,18 +497,6 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                                     trailingContent = if (e.canDelete) ({ DelButton { onIntent(GroupDetailIntent.DeleteExpenseClicked(e.id)) } }) else null,
                                 )
                             }
-                        }
-                    }
-                    // Bottom actions (owner only — only the owner can add expenses): lime "صوّر فاتورة" + forest "مصروف".
-                    if (d.iAmOwner) Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        com.billsplitter.app.core.ui.PillButton(tr("صوّر فاتورة", "Scan receipt"), { onIntent(GroupDetailIntent.ScanClicked) }, Modifier.weight(1f), icon = AppIcon.Camera)
-                        Row(
-                            Modifier.weight(1f).height(54.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)).background(AppColors.Hero)
-                                .clickable(enabled = !uiState.isBusy) { onIntent(GroupDetailIntent.AddExpenseClicked) },
-                            horizontalArrangement = Arrangement.Center, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        ) {
-                            com.billsplitter.app.core.ui.AppIconView(AppIcon.Plus, size = 18.dp, tint = AppColors.OnHero)
-                            Text(" " + tr("مصروف", "Expense"), style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnHero, fontSize = 16.sp))
                         }
                     }
                 }

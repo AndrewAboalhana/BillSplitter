@@ -97,10 +97,9 @@ fun ConfirmDialog(
         ) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             Text(message, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
-            // Stacked full-width buttons (confirm on top) so long labels like "امسح حسابي" never wrap.
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (danger) DangerButton(confirmLabel, onConfirm, Modifier.fillMaxWidth()) else GoldButton(confirmLabel, onConfirm, Modifier.fillMaxWidth())
-                SoftButton(tr("إلغاء", "Cancel"), onDismiss, Modifier.fillMaxWidth())
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                SoftButton(tr("إلغاء", "Cancel"), onDismiss, Modifier.weight(1f))
+                if (danger) DangerButton(confirmLabel, onConfirm, Modifier.weight(1f)) else GoldButton(confirmLabel, onConfirm, Modifier.weight(1f))
             }
         }
     }
@@ -129,7 +128,7 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
     val shape = RoundedCornerShape(999.dp)
     Box(
         modifier.clip(shape).background(AppColors.Blush)
-            .clickableNoRipple(onClick).padding(horizontal = 24.dp, vertical = 16.dp),
+            .clickableNoRipple(onClick).padding(horizontal = 10.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Red), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
+    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Red, fontSize = 15.sp), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
 }
