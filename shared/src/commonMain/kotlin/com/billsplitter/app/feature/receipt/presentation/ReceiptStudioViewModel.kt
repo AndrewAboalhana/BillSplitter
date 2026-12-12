@@ -175,7 +175,9 @@ class ReceiptStudioViewModel(
                 .onSuccess { id ->
                     // The photo never leaves the phone: keep it next to the memory id on this device.
                     val photo = s.photo
-                    if (photo != null && s.style.background == com.billsplitter.app.feature.receipt.domain.model.ReceiptBackground.Photo) localFiles.write(memoryPhotoName(id), photo) sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(tr("اتحفظت في ذكرياتك ✨", "Saved to your memories ✨"))) }
+                    if (photo != null && s.style.background == com.billsplitter.app.feature.receipt.domain.model.ReceiptBackground.Photo) localFiles.write(memoryPhotoName(id), photo)
+                    sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(tr("اتحفظت في ذكرياتك ✨", "Saved to your memories ✨")))
+                }
                 .onFailure { e -> sendEffect(ReceiptStudioUiEffect.Ui.ShowMessage(e.toUserMessage())) }
         }
     }
