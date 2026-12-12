@@ -256,3 +256,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - 👤 Figma frames for the Pro screens: Figma MCP blocked in this environment → still pending (rule: add frames + node ids).
 - 🔲 iOS compile for the Pro branch — checked at the end, after Android (owner's call).
 - 👤 Billing console setup (Play product, service account, Supabase secrets, RTDN) — all at once before internal testing (`docs/PRO-SETUP.md`).
+- ✅ Scan review: tap an item to edit its name/price inline (AI misreads).
