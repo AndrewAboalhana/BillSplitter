@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.di
 
+import com.billsplitter.app.feature.update.presentation.UpdateViewModel
 import com.billsplitter.app.core.app.AppInfo
 import com.billsplitter.app.feature.pro.presentation.ProViewModel
 import com.billsplitter.app.feature.receipt.presentation.MemoriesViewModel
@@ -269,7 +270,7 @@ val updateModule = module {
 val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, proModule, receiptModule, updateModule)
 
     factory { com.billsplitter.app.feature.update.domain.usecase.CheckForUpdateUseCase(get(), get()) }
-    viewModelOf(::com.billsplitter.app.feature.update.presentation.UpdateViewModel)
+    viewModelOf(::UpdateViewModel)
 }
 
 
