@@ -262,6 +262,9 @@ class GroupDetailViewModel(
             lines = d.expenses.take(8).map { com.billsplitter.app.feature.receipt.domain.model.ReceiptLine(it.title, it.amountCents.formatCents()) },
             total = d.expenses.sumOf { it.amountCents }.formatCents(),
             currency = if (d.currency == "EGP") tr("ج.م", "EGP") else d.currency,
+            title = d.name,
+            meta = tr("${d.members.size} أعضاء · ${d.expenses.size} مصاريف", "${d.members.size} members · ${d.expenses.size} expenses"),
+            number = com.billsplitter.app.feature.receipt.domain.model.receiptNumber(com.billsplitter.app.core.ui.nowMs()),
         )
         receiptSource.caption.value = d.name
         sendEffect(GroupDetailUiEffect.Navigation.ToReceiptStudio)

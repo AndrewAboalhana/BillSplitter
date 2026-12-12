@@ -43,13 +43,22 @@ object ReceiptThemes {
     fun byId(id: String?): ReceiptTheme = all.firstOrNull { it.id == id } ?: default
 }
 
-data class ReceiptLine(val name: String, val amount: String)
+/** One row: person (or expense) name, amount, and an optional detail line (their items: "برجر · بيتزا"). */
+data class ReceiptLine(val name: String, val amount: String, val detail: String = "")
 
 /** What the receipt shows. Amounts are pre-formatted strings so the renderer stays dumb. */
+/**
+ * What the receipt prints. [title] = shop / group name (canvas "زوبا"), [meta] = small line under it
+ * ("٩:٤٠ م · ٤ أشخاص"), [number] = "#0742 · 7 DEC 26" header, [summary] = subtotal / service+VAT / discount rows.
+ */
 data class ReceiptData(
     val lines: List<ReceiptLine> = emptyList(),
     val total: String = "",
     val currency: String = "",
+    val title: String = "",
+    val meta: String = "",
+    val number: String = "",
+    val summary: List<ReceiptLine> = emptyList(),
 )
 
 /** Figma R6 "styles & motion". Everything beyond [ReceiptStyle.Default] is Pro. */
@@ -153,3 +162,16 @@ data class Signature(val strokes: List<List<Pair<Float, Float>>>) {
         }
     }
 }
+
+private val MONTHS = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
+
+/** Receipt header "#0742 · 7 DEC 26" (Cairo time); the number is derived from the time so it is stable per bill. */
+fun receiptNumber(epochMs: Long): String {
+    val local = com.billsplitter.app.core.ui.formatDateTime(epochMs + 2 * 3_600_000L) // "2026-12-07 21:40"
+    val y = local.substring(2, 4); val mo = local.substring(5, 7).toInt(); val d = local.substring(8, 10).toInt()
+    val n = ((epochMs / 60_000) % 10_000).toString().padStart(4, '0')
+    return "#$n · $d ${MONTHS[mo - 1]} $y"
+}
+
+/** "21:40" Cairo time, for the meta line. */
+fun receiptTime(epochMs: Long): String = com.billsplitter.app.core.ui.formatDateTime(epochMs + 2 * 3_600_000L).takeLast(5)

@@ -20,6 +20,18 @@
  */
 package com.billsplitter.app.feature.receipt.presentation
 
+import androidx.compose.foundation.gestures.rememberTransformableState
+import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.aspectRatio
@@ -231,48 +243,134 @@ private fun ShareCircle(onClick: () -> Unit) {
     }
 }
 
-/** Forest radial stage; the tilted card inside is recorded into [layer] for the PNG share. */
+/**
+ * The stage (Instagram-story style, 4:5) — this whole box is what gets shared as the PNG.
+ * - Background: forest radial (none), theme-tinted gradient (calm / bold), or the user's photo full-bleed.
+ * - The receipt auto-fits the stage (no scrolling); in photo mode it can be pinched, dragged and rotated freely
+ *   ("قرّب وبعّد بصوابعك" hint + reset), so the picture shows around it. The hint/reset are outside the capture.
+ */
 @Composable
 private fun Stage(uiState: ReceiptStudioUiState, layer: GraphicsLayer, photo: ImageBitmap?) {
-    Box(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-            .background(Brush.radialGradient(listOf(AppColors.Accent, AppColors.Hero), center = Offset(700f, 120f), radius = 900f))
-            .padding(horizontal = 30.dp, vertical = 24.dp),
-        contentAlignment = Alignment.Center,
+    val st = uiState.style
+    val photoMode = st.background == ReceiptBackground.Photo && photo != null
+    val accent = Color(uiState.theme.accent)
+    var userScale by remember(photoMode) { mutableStateOf(0.6f) }
+    var offset by remember(photoMode) { mutableStateOf(Offset.Zero) }
+    var rotation by remember(photoMode) { mutableStateOf(if (photoMode) -5f else -2f) }
+    val transform = rememberTransformableState { zoom, pan, rot ->
+        userScale = (userScale * zoom).coerceIn(0.28f, 1.3f); offset += pan; rotation += rot
+    }
+    var cardH by remember { mutableStateOf(0) }
+    val density = LocalDensity.current
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(28.dp))
+            .let { if (photoMode) it.transformable(transform) else it },
     ) {
-        ReceiptCard(
-            uiState.data, uiState.theme, uiState.caption, watermark = !uiState.isPro || uiState.style.watermark,
-            style = uiState.style, playKey = uiState.playKey, photo = photo,
-            modifier = Modifier.widthIn(max = 300.dp).rotate(-2f).shadow(22.dp, RoundedCornerShape(4.dp)).drawWithContent {
+        val stageH = with(density) { maxHeight.toPx() }
+        val stageW = with(density) { maxWidth.toPx() }
+        val cardW = with(density) { 270.dp.toPx() }
+        val fit = if (cardH > 0) minOf(stageH * 0.9f / cardH, stageW * 0.86f / cardW, 1.15f) else 1f
+        val scale = if (photoMode) userScale else fit
+        Box(
+            Modifier.matchParentSize().drawWithContent {
                 layer.record { this@drawWithContent.drawContent() }
                 drawLayer(layer)
             },
-        )
+        ) {
+            when {
+                photoMode -> Image(photo!!, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+                st.background == ReceiptBackground.Soft || st.background == ReceiptBackground.Photo ->
+                    Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.35f), Color(uiState.theme.paper)))))
+                st.background == ReceiptBackground.Bold ->
+                    Box(Modifier.matchParentSize().background(Brush.radialGradient(listOf(accent, Color.Black.copy(alpha = 0.85f).compositeOver(accent)), center = Offset(stageW * 0.7f, stageH * 0.2f), radius = stageH)))
+                else -> Box(
+                    Modifier.matchParentSize().background(Brush.radialGradient(listOf(AppColors.Accent, AppColors.Hero), center = Offset(stageW * 0.7f, stageH * 0.2f), radius = stageH * 0.75f)),
+                ) {
+                    // Soft decoration discs, like the canvas stage.
+                    Box(Modifier.size(160.dp).offset((-40).dp, (-30).dp).clip(CircleShape).background(Color.White.copy(alpha = 0.05f)))
+                    Box(Modifier.align(Alignment.BottomEnd).size(120.dp).offset(30.dp, 30.dp).clip(CircleShape).background(AppColors.Action.copy(alpha = 0.10f)))
+                }
+            }
+            ReceiptCard(
+                uiState.data, uiState.theme, uiState.caption, watermark = !uiState.isPro || st.watermark,
+                style = st, playKey = uiState.playKey,
+                modifier = Modifier.align(Alignment.Center).requiredWidth(270.dp).wrapContentHeight(unbounded = true)
+                    .onSizeChanged { cardH = it.height }
+                    .graphicsLayer {
+                        scaleX = scale; scaleY = scale; translationX = offset.x; translationY = offset.y; rotationZ = rotation
+                        shadowElevation = 28.dp.toPx(); shape = TornPaperShape(7.dp.toPx()); clip = false
+                    },
+            )
+        }
+        if (photoMode) {
+            Row(
+                Modifier.align(Alignment.TopCenter).padding(top = 10.dp).clip(RoundedCornerShape(999.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(horizontal = 12.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(tr("قرّب وبعّد وحرّك الفاتورة بصوابعك", "Pinch, drag and rotate the receipt"), style = MaterialTheme.typography.labelSmall.copy(color = Color.White, fontSize = 11.sp))
+            }
+            Box(
+                Modifier.align(Alignment.BottomStart).padding(10.dp).size(36.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.45f))
+                    .clickable { userScale = 0.6f; offset = Offset.Zero; rotation = -5f },
+                contentAlignment = Alignment.Center,
+            ) { AppIconView(AppIcon.Close, size = 16.dp, tint = Color.White) }
+        }
+    }
+}
+
+/** One Instagram-story-like tool: 54dp round button (emoji glyph), label, lime ring when active, Pro dot when free. */
+@Composable
+private fun Tool(glyph: String, label: String, active: Boolean, locked: Boolean, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.width(64.dp).clickable(onClick = onClick)) {
+        Box {
+            Box(
+                Modifier.size(54.dp).clip(CircleShape).background(if (active) AppColors.Hero else AppColors.Card)
+                    .border(if (active) 2.5.dp else 1.5.dp, if (active) AppColors.Action else AppColors.Border, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { Text(glyph, fontSize = 22.sp, color = if (active) AppColors.Action else AppColors.Text, fontWeight = FontWeight.Bold) }
+            if (locked) Box(Modifier.align(Alignment.TopEnd).size(14.dp).clip(CircleShape).background(AppColors.Action).border(2.dp, AppColors.Bg, CircleShape))
+        }
+        Text(label, maxLines = 1, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium))
     }
 }
 
 @Composable
 private fun MainPage(uiState: ReceiptStudioUiState, onIntent: (ReceiptStudioIntent) -> Unit) {
+    val st = uiState.style
+    val free = !uiState.isPro
+    // Tools strip (scrolls): everything one tap away.
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Tool("🖼", tr("صورتك", "Photo"), st.background == ReceiptBackground.Photo, free) {
+            onIntent(if (st.background == ReceiptBackground.Photo) ReceiptStudioIntent.ChangePhotoClicked else ReceiptStudioIntent.BackgroundSelected(ReceiptBackground.Photo))
+        }
+        Tool("✍️", tr("توقيعك", "Sign"), st.signature.isNotEmpty, free) { onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Signature)) }
+        Tool("✨", tr("ستيكرز", "Stickers"), st.stickers.isNotEmpty(), free) { onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Stickers)) }
+        Tool("🏮", tr("فوانيس", "Lanterns"), st.motion == ReceiptMotion.Lanterns, free) {
+            onIntent(ReceiptStudioIntent.MotionSelected(if (st.motion == ReceiptMotion.Lanterns) ReceiptMotion.None else ReceiptMotion.Lanterns))
+        }
+        Tool("▦", tr("إنستاباي", "InstaPay"), st.instapayQr, free) { onIntent(ReceiptStudioIntent.InstapayToggled) }
+        Tool("Aa", tr("خصّص", "Style"), false, false) { onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Customize)) }
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(tr("الثيمات", "Themes"), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
-        TextLink(tr("كل الثيمات (${uiState.themes.size})", "All themes (${uiState.themes.size})"), { onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Themes)) }, color = AppColors.Accent)
+        Text(tr("الثيمات", "Themes"), style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold))
+        Spacer(Modifier.weight(1f))
+        Text(
+            tr("كل الثيمات (${uiState.themes.size})", "All themes (${uiState.themes.size})"),
+            style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Themes)) }.padding(4.dp),
+        )
     }
-    // Selected theme first, then the next three — always four tiles like the canvas.
-    val quick = (listOf(uiState.theme) + uiState.themes.filter { it.id != uiState.theme.id }).take(4)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        quick.forEach { t -> ThemeSquare(t, t.id == uiState.theme.id, t.pro && !uiState.isPro) { onIntent(ReceiptStudioIntent.ThemeSelected(t.id)) } }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatusChip(tr("خصّص أكتر", "Customize more"), ChipKind.Lime, Modifier.clip(RoundedCornerShape(999.dp)).clickable { onIntent(ReceiptStudioIntent.PageOpened(StudioPage.Customize)) })
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        uiState.themes.forEach { t -> ThemeSquare(t, t.id == uiState.theme.id, t.pro && free) { onIntent(ReceiptStudioIntent.ThemeSelected(t.id)) } }
     }
     LabeledField(tr("جملة على الفاتورة (اختياري)", "Note on the receipt (optional)")) {
-        AppField(uiState.caption, { onIntent(ReceiptStudioIntent.CaptionChanged(it)) }, tr("مثلاً: الغدا الجاي على كريم", "e.g. Next lunch is on Karim"), Modifier.fillMaxWidth())
+        AppField(uiState.caption, { onIntent(ReceiptStudioIntent.CaptionChanged(it)) }, tr("مثلاً: الغدا الجاي على كريم 🙌", "e.g. Next lunch is on Karim 🙌"), Modifier.fillMaxWidth())
     }
-    PillButton(
-        tr("احفظ في ذكرياتي", "Save to my memories") + if (uiState.isPro) "" else " (Pro)",
-        { onIntent(ReceiptStudioIntent.SaveMemoryClicked) }, Modifier.fillMaxWidth().height(54.dp), icon = AppIcon.Image,
-    )
-    TextLink(tr("ذكرياتي", "My memories"), { onIntent(ReceiptStudioIntent.MemoriesClicked) })
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        PillButton(tr("ذكرياتي", "Memories"), { onIntent(ReceiptStudioIntent.MemoriesClicked) }, Modifier.weight(1f).height(54.dp), style = PillStyle.Ghost)
+        PillButton(tr("احفظها", "Save it") + if (free) " (Pro)" else "", { onIntent(ReceiptStudioIntent.SaveMemoryClicked) }, Modifier.weight(1f).height(54.dp), style = PillStyle.Forest, icon = AppIcon.Image)
+    }
+    if (uiState.needsPro) InfoStrip(tr("بتجرّب حاجات Pro — المشاركة بيها محتاجة اشتراك.", "You're trying Pro looks — sharing them needs a subscription."), StripKind.Info)
 }
 
 /** 62dp theme square with "ق" in the theme ink; selected = thick forest border; locked = lime corner dot. */

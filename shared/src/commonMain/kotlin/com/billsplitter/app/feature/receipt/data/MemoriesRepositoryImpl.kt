@@ -77,7 +77,11 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
 
     private fun dataJson(d: ReceiptData) = buildJsonObject {
         put("currency", d.currency); put("total", d.total)
-        put("lines", buildJsonArray { d.lines.forEach { l -> add(buildJsonObject { put("n", l.name); put("a", l.amount) }) } })
+        put("lines", buildJsonArray { d.lines.forEach { l -> add(buildJsonObject { put("n", l.name); put("a", l.amount); if (l.detail.isNotBlank()) put("d", l.detail) }) } })
+        if (d.title.isNotBlank()) put("title", d.title)
+        if (d.meta.isNotBlank()) put("meta", d.meta)
+        if (d.number.isNotBlank()) put("number", d.number)
+        if (d.summary.isNotEmpty()) put("summary", buildJsonArray { d.summary.forEach { l -> add(buildJsonObject { put("n", l.name); put("a", l.amount) }) } })
     }
 
     private fun JsonElement?.str(): String? = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull
@@ -118,7 +122,11 @@ class MemoriesRepositoryImpl(private val client: SupabaseClient) : MemoriesRepos
             },
             data = d?.let {
                 ReceiptData(
-                    lines = (it["lines"] as? JsonArray)?.mapNotNull { l -> (l as? JsonObject)?.let { lo -> ReceiptLine(lo["n"].str().orEmpty(), lo["a"].str().orEmpty()) } }.orEmpty(),
+                    lines = (it["lines"] as? JsonArray)?.mapNotNull { l -> (l as? JsonObject)?.let { lo -> ReceiptLine(lo["n"].str().orEmpty(), lo["a"].str().orEmpty(), lo["d"].str().orEmpty()) } }.orEmpty(),
+                    title = it["title"].str().orEmpty(),
+                    meta = it["meta"].str().orEmpty(),
+                    number = it["number"].str().orEmpty(),
+                    summary = (it["summary"] as? JsonArray)?.mapNotNull { l -> (l as? JsonObject)?.let { lo -> ReceiptLine(lo["n"].str().orEmpty(), lo["a"].str().orEmpty()) } }.orEmpty(),
                     total = it["total"].str().orEmpty(),
                     currency = it["currency"].str().orEmpty(),
                 )

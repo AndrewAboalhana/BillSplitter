@@ -49,11 +49,25 @@ class ReceiptStudioViewModel(
         viewModelScope.launch {
             // Group screens put their own data in ReceiptSource (R8); otherwise the solo bill is shown.
             combine(observeBill(), source.override) { bill, override ->
-                override ?: ReceiptData(
-                    lines = calculateShares(bill).map { ReceiptLine(it.person.name, it.total.format2()) },
-                    total = calculateShares.totals(bill).total.format2(),
-                    currency = bill.currency.ifBlank { tr("ج.م", "EGP") },
-                )
+                override ?: run {
+                    val shares = calculateShares(bill)
+                    val t = calculateShares.totals(bill)
+                    val now = com.billsplitter.app.core.ui.nowMs()
+                    ReceiptData(
+                        lines = shares.map { s -> ReceiptLine(s.person.name, s.total.format2(), s.lines.map { it.name }.distinct().take(3).joinToString(" · ")) },
+                        total = t.total.format2(),
+                        currency = bill.currency.ifBlank { tr("ج.م", "EGP") },
+                        title = bill.merchant.trim(),
+                        meta = tr("${com.billsplitter.app.feature.receipt.domain.model.receiptTime(now)} · ${bill.people.size} أشخاص", "${com.billsplitter.app.feature.receipt.domain.model.receiptTime(now)} · ${bill.people.size} people"),
+                        number = com.billsplitter.app.feature.receipt.domain.model.receiptNumber(now),
+                        summary = buildList {
+                            add(ReceiptLine(tr("المجموع", "Subtotal"), t.net.format2()))
+                            if (t.service + t.vat > 0.005) add(ReceiptLine(tr("خدمة + ضريبة", "Service + VAT"), (t.service + t.vat).format2()))
+                            if (t.delivery > 0.005) add(ReceiptLine(tr("توصيل", "Delivery"), t.delivery.format2()))
+                            if (t.discount > 0.005) add(ReceiptLine(tr("خصم", "Discount"), "− " + t.discount.format2()))
+                        },
+                    )
+                }
             }.collect { data ->
                 // A new source (history entry, group) brings its own caption; plain bill edits keep what the user typed.
                 val sourceChanged = source.override.value !== lastOverride

@@ -33,6 +33,9 @@ class HistoryViewModel(
                 val e = uiState.value.entries.firstOrNull { it.id == intent.id } ?: return
                 receiptSource.override.value = com.billsplitter.app.feature.receipt.domain.model.ReceiptData(
                     lines = e.people.map { com.billsplitter.app.feature.receipt.domain.model.ReceiptLine(it.name, it.total.format2()) },
+                    title = e.merchant.trim(),
+                    meta = tr("${e.people.size} أشخاص · ${e.itemCount} أصناف", "${e.people.size} people · ${e.itemCount} items"),
+                    number = com.billsplitter.app.feature.receipt.domain.model.receiptNumber(e.createdAtMs),
                     total = e.total.format2(),
                     currency = currencyLabel(e.currency),
                 )
