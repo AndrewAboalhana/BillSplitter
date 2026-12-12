@@ -11,7 +11,10 @@ let cached: { token: string; exp: number } | null = null;
 
 async function accessToken(): Promise<string> {
   if (cached && cached.exp > Date.now() + 60_000) return cached.token;
-  const sa = JSON.parse(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON") ?? "{}");
+  // GOOGLE_SERVICE_ACCOUNT_B64 (base64 of the JSON key, easy to set from PowerShell) or the raw JSON.
+  const b64 = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_B64");
+  const raw = b64 ? new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))) : (Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON") ?? "{}");
+  const sa = JSON.parse(raw);
   if (!sa.private_key || !sa.client_email) throw new Error("google_not_configured");
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));

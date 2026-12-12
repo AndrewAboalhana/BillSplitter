@@ -15,7 +15,7 @@ Nothing here can be done by code. Tick in order.
 
 ## 3. Supabase
 - [ ] `supabase db push` (migrations 20261206150000 … 20261206180000).
-- [ ] Secrets: `GOOGLE_SERVICE_ACCOUNT_JSON` (whole JSON), `PLAY_PACKAGE_NAME`, `RTDN_SECRET` (long random string).
+- [ ] Secrets: `GOOGLE_SERVICE_ACCOUNT_B64` (base64 of the JSON key; or `GOOGLE_SERVICE_ACCOUNT_JSON`), `PLAY_PACKAGE_NAME` (= `com.aa.split`), `RTDN_SECRET` (long random string).
 - [ ] Deploy: `supabase functions deploy verify-purchase play-rtdn scan-receipt` (play-rtdn has `verify_jwt = false` in `config.toml`).
 
 ## 4. Real-time notifications
