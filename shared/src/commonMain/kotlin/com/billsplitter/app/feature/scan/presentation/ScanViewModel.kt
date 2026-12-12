@@ -36,6 +36,7 @@ class ScanViewModel(
     private val scanReceipt: ScanReceiptUseCase,
     private val replaceItems: ReplaceItemsUseCase,
     private val addItem: AddItemUseCase,
+    private val updateItem: com.billsplitter.app.feature.bill.domain.usecase.UpdateItemUseCase,
     private val enableManualEntry: EnableManualEntryUseCase,
     private val removeItem: RemoveItemUseCase,
     private val applyDetected: com.billsplitter.app.feature.bill.domain.usecase.ApplyDetectedAdjustmentsUseCase,
@@ -71,6 +72,7 @@ class ScanViewModel(
             ScanIntent.RetryClicked -> setState { copy(errorMessage = null, limitReached = false) }
             is ScanIntent.AddItem -> add(intent.name, intent.priceText)
             is ScanIntent.ItemRemoved -> removeItem(intent.id)
+            is ScanIntent.ItemEdited -> edit(intent.id, intent.name, intent.priceText)
             is ScanIntent.AdjustmentToggled -> { setState { copy(adjustmentHint = null) }; toggleAdjustment(intent.kind, intent.on) }
             is ScanIntent.AdjustmentEditClicked -> setState { copy(editing = intent.kind) }
             ScanIntent.AdjustmentEditDismissed -> setState { copy(editing = null) }
@@ -189,6 +191,15 @@ class ScanViewModel(
             name.isBlank() -> sendEffect(ScanUiEffect.Ui.ShowMessage(tr("اكتب اسم الصنف", "Enter the item name")))
             priceText.isBlank() || price < 0 -> sendEffect(ScanUiEffect.Ui.ShowMessage(tr("أدخل سعر صحيح", "Enter a valid price")))
             else -> addItem(name, price)
+        }
+    }
+
+    private fun edit(id: String, name: String, priceText: String) {
+        val price = priceText.toDoubleOrZero()
+        when {
+            name.isBlank() -> sendEffect(ScanUiEffect.Ui.ShowMessage(tr("اكتب اسم الصنف", "Enter the item name")))
+            priceText.isBlank() || price < 0 -> sendEffect(ScanUiEffect.Ui.ShowMessage(tr("أدخل سعر صحيح", "Enter a valid price")))
+            else -> updateItem(id, name.trim(), price)
         }
     }
 

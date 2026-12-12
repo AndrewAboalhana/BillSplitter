@@ -285,7 +285,7 @@ private fun ScanningScreen() {
     }
 }
 
-/** Canvas "Review items + adjustments": found-strip, items in one card with an add row, adjustments, total. */
+/** Canvas "Review items + adjustments": found-strip, items in one card (tap a row to edit its name/price, trash to remove) with an add row, adjustments, total. */
 @Composable
 private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
     val cur = currencyLabel(uiState.currency)
@@ -299,12 +299,23 @@ private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
         val extra = if (found.isEmpty()) "" else tr(" + اكتشفنا ", " + found ") + found.joinToString(tr(" و", " and "))
         InfoStrip(tr("استخرجنا ${uiState.items.size} أصناف", "Found ${uiState.items.size} items") + extra, StripKind.Success, icon = AppIcon.Check)
     }
+    var editingId by remember { mutableStateOf<String?>(null) }
     SplitCard(padding = 16.dp, gap = 0.dp) {
         uiState.items.forEachIndexed { i, item ->
             if (i > 0) RowDivider()
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (editingId == item.id) {
+                EditItemRow(item.name, item.price.format2(), onCancel = { editingId = null }) { n, p ->
+                    onIntent(ScanIntent.ItemEdited(item.id, n, p))
+                    if (n.isNotBlank() && p.isNotBlank()) editingId = null
+                }
+            } else Row(
+                // Tap the row to fix a name/price the AI read wrong.
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { editingId = item.id }.padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(item.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                 Text(item.price.format2(), style = MaterialTheme.typography.titleMedium)
+                com.billsplitter.app.core.ui.AppIconView(AppIcon.Sliders, size = 17.dp, tint = AppColors.Text3)
                 com.billsplitter.app.core.ui.AppIconView(AppIcon.Trash, size = 18.dp, tint = AppColors.Text3, modifier = Modifier.clip(CircleShape).clickable { onIntent(ScanIntent.ItemRemoved(item.id)) })
             }
         }
@@ -312,6 +323,22 @@ private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
     }
     AdjustmentsSection(uiState, cur, onIntent)
     Totals(uiState, cur)
+}
+
+/** Inline editor for one item: name + price fields, lime check to save, ✕ to cancel. */
+@Composable
+private fun EditItemRow(initialName: String, initialPrice: String, onCancel: () -> Unit, onSave: (String, String) -> Unit) {
+    var name by remember { mutableStateOf(initialName) }
+    var price by remember { mutableStateOf(initialPrice) }
+    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppField(name, { name = it }, tr("اسم الصنف", "Item name"), Modifier.weight(1f))
+        AppField(price, { price = it }, tr("السعر", "Price"), Modifier.width(86.dp), KeyboardType.Decimal, textAlign = TextAlign.Center)
+        androidx.compose.foundation.layout.Box(
+            Modifier.size(40.dp).clip(CircleShape).background(AppColors.Action).clickable { onSave(name, price) },
+            contentAlignment = Alignment.Center,
+        ) { com.billsplitter.app.core.ui.AppIconView(AppIcon.Check, size = 18.dp, tint = AppColors.OnAction) }
+        com.billsplitter.app.core.ui.AppIconView(AppIcon.Close, size = 18.dp, tint = AppColors.Text3, modifier = Modifier.clip(CircleShape).clickable(onClick = onCancel))
+    }
 }
 
 @Composable

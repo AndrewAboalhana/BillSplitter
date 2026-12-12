@@ -15,6 +15,8 @@ sealed interface ScanIntent {
     data object RetryClicked : ScanIntent
     data class AddItem(val name: String, val priceText: String) : ScanIntent
     data class ItemRemoved(val id: String) : ScanIntent
+    /** Fix an item the AI read wrong (name and/or price). */
+    data class ItemEdited(val id: String, val name: String, val priceText: String) : ScanIntent
     data class AdjustmentToggled(val kind: AdjustmentKind, val on: Boolean) : ScanIntent
     data class AdjustmentEditClicked(val kind: AdjustmentKind) : ScanIntent
     data object AdjustmentEditDismissed : ScanIntent
