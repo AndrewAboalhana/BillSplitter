@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.di
 
+import com.billsplitter.app.core.app.AppInfo
 import com.billsplitter.app.core.navigation.AppNavigator
 import com.billsplitter.app.core.network.createHttpClient
 import com.billsplitter.app.feature.assign.presentation.AssignViewModel
@@ -236,7 +237,7 @@ val updateModule = module {
 val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, updateModule)
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
-fun KoinApplication.installAppModules(backend: BackendConfig, appInfo: com.billsplitter.app.core.app.AppInfo = com.billsplitter.app.core.app.AppInfo()) {
+fun KoinApplication.installAppModules(backend: BackendConfig, appInfo: AppInfo = AppInfo()) {
     modules(module { single { backend }; single { appInfo } })
     modules(appModules)
 }
