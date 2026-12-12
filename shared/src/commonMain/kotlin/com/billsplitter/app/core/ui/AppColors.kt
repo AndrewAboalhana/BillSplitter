@@ -1,35 +1,80 @@
+/**
+ * AppColors
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 
-/** Mirrors design/tokens.json. Change tokens there first, then here. */
+/**
+ * Brand palette "Split — New Identity" (Claude Design canvas): forest + lime on a mist ground, teal = owed, coral = owe. Mirrors design/tokens.json. Change tokens there first, then here.
+ *
+ * Names are kept from v1 (Gold = primary brand colour, Bg3 = soft fill ...) so feature code stays untouched. Every property is a
+ * getter that reads [isDark] (Compose snapshot state), so reading them inside a composable re-composes on theme change.
+ * [AppTheme] sets [isDark] from the system setting.
+ */
 object AppColors {
-    val Bg = Color(0xFF0C0C18)
-    val Bg2 = Color(0xFF111120)
-    val Bg3 = Color(0xFF181830)
-    val Bg4 = Color(0xFF1F1F38)
-    val Card = Color(0x0BFFFFFF)
-    val CardHover = Color(0x14FFFFFF)
-    val Border = Color(0x17FFFFFF)
-    val Border2 = Color(0x24FFFFFF)
-    val Gold = Color(0xFFD4A853)
-    val Gold2 = Color(0xFFF0C76A)
-    val Text = Color(0xFFF2F2F8)
-    val Text2 = Color(0xFF9898B8)
-    val Text3 = Color(0xFF44445A)
-    val Green = Color(0xFF4ADE80)
-    val Red = Color(0xFFF87171)
-    val Blue = Color(0xFF60A5FA)
-    val Purple = Color(0xFFA78BFA)
-    /** Web gradient purple #7c5cbf. */
-    val PurpleDeep = Color(0xFF7C5CBF)
+    var isDark by mutableStateOf(true)
 
-    /** 135deg gold gradient: primary buttons, "+" button, logo text. */
-    val GoldGradient = Brush.linearGradient(listOf(Gold, Gold2))
+    private fun pick(light: Long, dark: Long) = Color(if (isDark) dark else light)
 
-    val Avatar = listOf(
-        Color(0xFFEF4444), Color(0xFF3B82F6), Color(0xFF22C55E), Color(0xFFEAB308),
-        Color(0xFFA855F7), Color(0xFFF97316), Color(0xFFEC4899), Color(0xFF14B8A6),
-    )
+    // Surfaces (mist ground, white cards; deep green-black in dark)
+    val Bg get() = pick(0xFFF1F3EE, 0xFF0B1511)
+    val Bg2 get() = pick(0xFFFFFFFF, 0xFF14211B)
+    val Bg3 get() = pick(0xFFE4E8E1, 0xFF1C2E25)
+    val Bg4 get() = pick(0xFFE4E8E1, 0xFF1C2E25)
+    val Card get() = pick(0xFFFFFFFF, 0xFF14211B)
+    val CardHover get() = pick(0xFFEEF0EB, 0xFF1C2E25)
+    val Border get() = pick(0xFFDDE2D9, 0xFF24372D)
+    val Border2 get() = pick(0xFFDDE2D9, 0xFF24372D)
+    /** Card outline: none on the light mist ground (cards are white), hairline in dark. */
+    val CardBorder get() = pick(0x00000000, 0xFF24372D)
+
+    // Brand. Gold = brand ink (forest on light, lime on dark): text, icons, borders, selection.
+    val Gold get() = pick(0xFF0F3D2E, 0xFFC6F24E)
+    val Gold2 get() = Gold
+    val OnPrimary get() = pick(0xFFF1F3EE, 0xFF0F3D2E)
+    /** Primary action fill (lime in both themes) + its ink. Used by GoldButton / AddButton / progress. */
+    val Action get() = Color(0xFFC6F24E)
+    val OnAction get() = Color(0xFF0F3D2E)
+    val Accent get() = pick(0xFF1F8A70, 0xFF4CC39F)
+    val OnAccent get() = pick(0xFFFFFFFF, 0xFF0B1511)
+    /** Hero cards (balance, totals): forest in both themes. */
+    val Hero get() = pick(0xFF0F3D2E, 0xFF123A2C)
+    val OnHero get() = Color(0xFFF1F3EE)
+
+    // Tints
+    val Mint get() = pick(0xFFE3F3EC, 0xFF16302A)
+    val OnMint get() = pick(0xFF14664F, 0xFF8FE0C2)
+    val Peach get() = pick(0xFFFBE7E1, 0xFF3A1F18)
+    val OnPeach get() = pick(0xFFA3361F, 0xFFFFB59F)
+    val Sky get() = pick(0xFFE6ECF7, 0xFF1A2733)
+    val Blush get() = pick(0xFFFBE7E1, 0xFF3A1F18)
+    val Lilac get() = pick(0xFFEEF0EB, 0xFF22302A)
+    val Scrim get() = Color(if (isDark) 0x99000000 else 0x730E1A14)
+
+    // Text
+    val Text get() = pick(0xFF0E1A14, 0xFFEEF3EE)
+    val Text2 get() = pick(0xFF5E6B63, 0xFF9AAAA1)
+    val Text3 get() = Text2
+
+    // Status: teal = owed to you, coral = you owe
+    val Green get() = pick(0xFF1F8A70, 0xFF4CC39F)
+    val Red get() = pick(0xFFC2462B, 0xFFFF8F73)
+    val Blue get() = pick(0xFF2B4C7E, 0xFF8FB8E0)
+    val Purple get() = pick(0xFF5B4A9E, 0xFFB7A8E6)
+    val PurpleDeep get() = Accent
+
+    val GoldGradient: Brush get() = SolidColor(Action)
+    val LogoInk get() = Color(0xFF0F3D2E)
+
+    val Avatar = listOf(Color(0xFFC6F24E), Color(0xFF8FE0C2), Color(0xFFFFB59F), Color(0xFF8FB8E0), Color(0xFFDDE2D9))
+    fun avatarFill(i: Int): Color = when (i % 5) { 0 -> Mint; 1 -> Peach; 2 -> Sky; 3 -> Lilac; else -> Bg3 }
+    fun avatarInk(i: Int): Color = when (i % 5) { 0 -> OnMint; 1 -> OnPeach; 2 -> Blue; else -> Text }
 }

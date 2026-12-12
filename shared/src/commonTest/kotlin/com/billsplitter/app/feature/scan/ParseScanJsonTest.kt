@@ -1,3 +1,8 @@
+/**
+ * ParseScanJsonTest
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan
 
 import com.billsplitter.app.feature.scan.data.repository.parseScanJson
@@ -17,6 +22,14 @@ class ParseScanJsonTest {
     }
 
     @Test
+    fun readsMerchantAndIgnoresBlank() {
+        val r = parseScanJson("""{"merchant":"  Zooba  ","items":[{"name":"a","price":5}]}""")
+        assertEquals("Zooba", r.merchant)
+        assertEquals(null, parseScanJson("""{"merchant":"","items":[]}""").merchant)
+        assertEquals(null, parseScanJson("""{"items":[]}""").merchant)
+    }
+
+    @Test
     fun stripsMarkdownFencesAndChatter() {
         val raw = "Here you go:\n```json\n{\"items\":[{\"name\":\"a\",\"price\":\"10\"}]}\n```"
         val r = parseScanJson(raw)
@@ -28,5 +41,19 @@ class ParseScanJsonTest {
     fun throwsArabicMessageWhenNoJson() {
         val e = assertFailsWith<ScanException> { parseScanJson("sorry I cannot") }
         assertEquals("الـ AI مردش JSON صح", e.message)
+    }
+
+    @Test
+    fun parsesDeliveryDiscountTipAndDeposit() {
+        val r = parseScanJson("""{"items":[],"serviceRate":0,"vatRate":14,"delivery":30,"discount":10,"discountPercent":true,"tip":"5","tipPercent":false,"deposit":100}""")
+        assertEquals(30.0, r.delivery); assertEquals(10.0, r.discount); assertEquals(true, r.discountPercent)
+        assertEquals(5.0, r.tip); assertEquals(false, r.tipPercent); assertEquals(100.0, r.deposit)
+        assertEquals(14.0, r.toDetected().vatRate)
+    }
+
+    @Test
+    fun oldReplyWithoutExtrasStillParses() {
+        val r = parseScanJson("""{"items":[{"name":"a","price":1}],"serviceRate":12,"vatRate":14}""")
+        assertEquals(null, r.delivery); assertEquals(false, r.discountPercent)
     }
 }

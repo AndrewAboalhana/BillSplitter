@@ -1,9 +1,15 @@
+/**
+ * ScanUiEffect
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.feature.scan.presentation
 
 sealed interface ScanUiEffect {
     sealed interface Navigation : ScanUiEffect {
         data object ToPeople : Navigation
         data object ToSettings : Navigation
+        data object ToAuth : Navigation
         data object NavigateBack : Navigation
     }
 

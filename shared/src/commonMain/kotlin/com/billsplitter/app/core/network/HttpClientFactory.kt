@@ -1,3 +1,8 @@
+/**
+ * HttpClientFactory
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.network
 
 import io.ktor.client.HttpClient
@@ -12,9 +17,9 @@ fun createHttpClient(): HttpClient = HttpClient {
         json(Json { ignoreUnknownKeys = true; isLenient = true })
     }
     install(HttpTimeout) {
-        requestTimeoutMillis = 90_000
+        requestTimeoutMillis = 130_000
         connectTimeoutMillis = 20_000
-        socketTimeoutMillis = 60_000
+        socketTimeoutMillis = 130_000
     }
     expectSuccess = false
 }

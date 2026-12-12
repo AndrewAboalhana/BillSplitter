@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Lets us check/launch the InstaPay app (package visibility on Android 11+). -->
+    <queries>
+        <package android:name="com.egyptianbanks.instapay" />
+    </queries>
 
     <application
         android:name="com.billsplitter.app.BillSplitterApp"
@@ -13,12 +19,27 @@
         <activity
             android:name="com.billsplitter.app.MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize"
             android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Invite links: billsplitter://join/CODE. The https page (join.html) opens this scheme. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="billsplitter" android:host="join" />
+            </intent-filter>
         </activity>
+        <!-- FCM: new token + foreground messages. -->
+        <service android:name="com.billsplitter.app.push.SplitMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="split_activity" />
     </application>
 </manifest>

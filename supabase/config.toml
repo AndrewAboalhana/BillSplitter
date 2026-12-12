@@ -1,0 +1,18 @@
+project_id = "billsplitter"
+
+[functions.scan-receipt]
+verify_jwt = true
+
+[functions.delete-account]
+verify_jwt = true
+
+[auth]
+enable_signup = true
+minimum_password_length = 8
+
+[auth.email]
+enable_confirmations = false
+
+[functions.send-push]
+# Called by the Database Webhook; protected by the x-push-secret header instead of a user JWT.
+verify_jwt = false
