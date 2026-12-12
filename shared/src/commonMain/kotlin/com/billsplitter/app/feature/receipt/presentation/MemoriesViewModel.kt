@@ -28,15 +28,17 @@ class MemoriesViewModel(
     override fun onIntent(intent: MemoriesIntent) {
         when (intent) {
             MemoriesIntent.Refresh -> viewModelScope.launch { load() }
+            is MemoriesIntent.Opened -> setState { copy(openId = intent.id) }
+            MemoriesIntent.Closed -> setState { copy(openId = null) }
             is MemoriesIntent.DeleteClicked -> setState { copy(confirmDeleteId = intent.id) }
             MemoriesIntent.DeleteCancelled -> setState { copy(confirmDeleteId = null) }
             MemoriesIntent.DeleteConfirmed -> {
                 val id = uiState.value.confirmDeleteId ?: return
-                setState { copy(confirmDeleteId = null) }
+                setState { copy(confirmDeleteId = null, openId = null) }
                 viewModelScope.launch { deleteMemory(id).onSuccess { load() }.onFailure { e -> setState { copy(errorMessage = e.toUserMessage()) } } }
             }
             MemoriesIntent.UpgradeClicked -> sendEffect(MemoriesUiEffect.Navigation.ToPro)
-            MemoriesIntent.BackClicked -> sendEffect(MemoriesUiEffect.Navigation.NavigateBack)
+            MemoriesIntent.BackClicked -> if (uiState.value.openId != null) setState { copy(openId = null) } else sendEffect(MemoriesUiEffect.Navigation.NavigateBack)
         }
     }
 
