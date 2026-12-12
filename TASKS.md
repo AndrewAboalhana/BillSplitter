@@ -240,3 +240,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [x] Google sign-in (Android, Credential Manager + nonce → Supabase id_token) and Apple/Google hooks for iOS (IosSocialBridge, Swift side in IOS-PENDING). Buttons hidden when not configured. Needs GOOGLE_WEB_CLIENT_ID (gradle property / CI secret) + Supabase Google provider.
 - [x] Back stack: navigate() ignores duplicates, tabs sit on Home (back from a tab → Home, not exit), replace()/back(n) for Join→Group and group item split (one transition). Confirm dialog buttons: side by side, tighter padding + single line (delete-account fits). Scanning: dots removed.
 - [x] Group detail: "صوّر فاتورة" + "مصروف" pinned at the bottom (StepScaffold bottomBar), owner only.
+- [x] Privacy policy (EN + AR, privacy-policy.html + docs/PRIVACY-POLICY.md): Gemini scanning, 3/day limits, Google sign-in, Firebase push + tokens, notifications feed, offers, InstaPay, local history.
