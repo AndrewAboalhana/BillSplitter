@@ -242,3 +242,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [x] Group detail: "صوّر فاتورة" + "مصروف" pinned at the bottom (StepScaffold bottomBar), owner only.
 - [x] Privacy policy (EN + AR, privacy-policy.html + docs/PRIVACY-POLICY.md): Gemini scanning, 3/day limits, Google sign-in, Firebase push + tokens, notifications feed, offers, InstaPay, local history.
 - ✅ Scan review: tap an item to edit its name/price inline (AI misreads).
+- ✅ Force update: `app_config` table (migration 20261212130000, public read) — min_version blocks with ForceUpdateScreen, latest_version shows a dismissible dialog. Android versionCode / iOS CFBundleVersion. 👤 run `supabase db push --remote`; to force an update raise `min_version` for the platform row.

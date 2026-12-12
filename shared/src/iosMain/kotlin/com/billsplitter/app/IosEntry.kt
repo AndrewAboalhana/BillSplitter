@@ -15,7 +15,11 @@ import platform.UIKit.UIViewController
 
 /** Swift: IosEntryKt.startKoinForIos(url:anonKey:) once at launch (values from Info.plist), then IosEntryKt.MainViewController(). */
 fun startKoinForIos(supabaseUrl: String, supabaseAnonKey: String) {
-    startKoin { installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey)) }
+    // Build number (CFBundleVersion) drives the force-update check.
+    val bundle = platform.Foundation.NSBundle.mainBundle
+    val code = (bundle.objectForInfoDictionaryKey("CFBundleVersion") as? String)?.toIntOrNull() ?: Int.MAX_VALUE
+    val name = (bundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String).orEmpty()
+    startKoin { installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey), com.billsplitter.app.core.app.AppInfo("ios", code, name)) }
 }
 
 fun MainViewController(): UIViewController = ComposeUIViewController { AppRoot() }

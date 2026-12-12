@@ -23,10 +23,12 @@ fun startAppKoin(
     googleWebClientId: String = "",
     /** FCM lives in :androidApp; it hands its token source in here. */
     pushTokenSource: com.billsplitter.app.core.push.PushTokenSource? = null,
+    versionCode: Int = Int.MAX_VALUE,
+    versionName: String = "",
 ) {
     startKoin {
         androidContext(app)
-        installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey, googleWebClientId))
+        installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey, googleWebClientId), com.billsplitter.app.core.app.AppInfo("android", versionCode, versionName))
         if (pushTokenSource != null) modules(org.koin.dsl.module { single<com.billsplitter.app.core.push.PushTokenSource> { pushTokenSource } })
     }
 }
