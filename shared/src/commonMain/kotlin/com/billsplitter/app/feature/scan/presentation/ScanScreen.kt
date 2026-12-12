@@ -6,7 +6,7 @@
  *    receipt + lime frame), then two pills: lime "الكاميرا" and ghost "المعرض", and the "أدخّل الأصناف يدوي" link.
  *    First scan → AI-consent bottom sheet ([ConsentDialog]): mint check tile, title, privacy copy, "موافق" / "مش دلوقتي".
  * 2. Scanning: full forest screen — ScanOrbit (rotating lime arc, scan line over the logo, breathing discs),
- *    "بنقرا الفاتورة…" + bouncing dots, an easing lime progress bar, three steps with spinning/check dots.
+ *    "بنقرا الفاتورة…", an easing lime progress bar, three steps with spinning/check dots.
  * 3. Failed:
  *    - read error → white card (peach receipt tile, "مقدرناش نقرا الفاتورة", the reason, "جرّب تاني" / "أدخّل يدوي")
  *      + "نصايح لصورة أحسن" tips card;
@@ -252,7 +252,6 @@ private fun ScanningScreen() {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(tr("بنقرا الفاتورة…", "Reading the receipt…"), style = MaterialTheme.typography.headlineMedium.copy(color = AppColors.OnHero))
                 Text(tr("ثواني وكل حاجة تبقى جاهزة", "A few seconds and everything is ready"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.OnHero.copy(alpha = 0.75f)))
-                com.billsplitter.app.core.ui.BouncingDots(color = AppColors.Action, dot = 7.dp)
             }
             var step by remember { mutableIntStateOf(0) }
             LaunchedEffect(Unit) { while (step < 2) { delay(1800); step++ } }

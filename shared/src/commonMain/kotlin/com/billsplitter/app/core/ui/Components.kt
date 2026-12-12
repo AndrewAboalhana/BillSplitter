@@ -97,7 +97,7 @@ fun SoftButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
     Box(
         modifier.clip(RoundedCornerShape(999.dp)).background(AppColors.Mint).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold), textAlign = TextAlign.Center) }
+    ) { Text(text, style = MaterialTheme.typography.labelLarge.copy(color = AppColors.Gold), textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
 }
 
 /** Small pill for use inside a row next to text (keeps the text column from being squeezed on narrow phones). */

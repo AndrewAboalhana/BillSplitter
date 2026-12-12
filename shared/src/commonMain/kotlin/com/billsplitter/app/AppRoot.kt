@@ -110,10 +110,10 @@ fun AppRoot() {
             if (pendingCode != null && navigator.current != Route.JoinGroup && navigator.current != Route.Auth) navigator.navigate(Route.JoinGroup)
         }
 
-        val openSettings = { if (navigator.current != Route.Settings) navigator.navigate(Route.Settings) }
+        val openSettings = { navigator.openTab(Route.Settings) }
         val openTab: (AppTab) -> Unit = { tab ->
             val target = when (tab) { AppTab.Home -> Route.Home; AppTab.Groups -> Route.Groups; AppTab.History -> Route.History; AppTab.Settings -> Route.Settings }
-            if (navigator.current != target) navigator.resetTo(target)
+            navigator.openTab(target)
         }
         val startScan = { resetBill(); navigator.navigate(Route.Scan) }
         CompositionLocalProvider(LocalAccountBadge provides badge, LocalSettingsAction provides openSettings, LocalTabAction provides openTab, com.billsplitter.app.core.ui.LocalScanAction provides startScan) {
@@ -142,8 +142,8 @@ fun AppRoot() {
                 Route.History -> HistoryScreen()
                 Route.Home -> HomeScreen(
                     onNavigateToScan = { navigator.navigate(Route.Scan) },
-                    onNavigateToSettings = { navigator.navigate(Route.Settings) },
-                    onNavigateToGroups = { navigator.navigate(Route.Groups) },
+                    onNavigateToSettings = { navigator.openTab(Route.Settings) },
+                    onNavigateToGroups = { navigator.openTab(Route.Groups) },
                     onNavigateToGroup = { navigator.navigate(Route.GroupDetail) },
                     onNavigateToNotifications = { navigator.navigate(Route.Notifications) },
                 )
@@ -161,7 +161,7 @@ fun AppRoot() {
                             navigator.back()
                         } else navigator.navigate(Route.People)
                     },
-                    onNavigateToSettings = { navigator.navigate(Route.Settings) },
+                    onNavigateToSettings = { navigator.openTab(Route.Settings) },
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
                 )
                 Route.People -> PeopleScreen(
@@ -175,7 +175,7 @@ fun AppRoot() {
                         if (groupScan.active.value && groupScan.splitByItems.value) {
                             // Back to the expense form (Assign and Scan are popped); it reads the per-member amounts.
                             groupScan.itemSplit.value = buildItemSplit(billRepo.bill.value)
-                            navigator.back(); navigator.back()
+                            navigator.back(2)
                         } else navigator.navigate(Route.Summary)
                     },
                 )
@@ -202,7 +202,7 @@ fun AppRoot() {
                 Route.JoinGroup -> JoinGroupScreen(
                     onNavigateBack = navigator::back,
                     // Replace the join screen with the group: back from the group lands on the groups list / home.
-                    onNavigateToGroup = { navigator.back(); navigator.navigate(Route.GroupDetail) },
+                    onNavigateToGroup = { navigator.replace(Route.GroupDetail) },
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
                 )
             }
