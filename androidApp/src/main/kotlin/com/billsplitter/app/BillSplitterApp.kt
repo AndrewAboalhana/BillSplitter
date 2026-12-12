@@ -11,7 +11,7 @@ import com.billsplitter.app.android.BuildConfig
 class BillSplitterApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        startAppKoin(this, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY, com.billsplitter.app.push.FcmTokenSource())
+        startAppKoin(this, BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_ANON_KEY, BuildConfig.GOOGLE_WEB_CLIENT_ID, com.billsplitter.app.push.FcmTokenSource())
         com.billsplitter.app.push.PushChannels.create(this)
     }
 }

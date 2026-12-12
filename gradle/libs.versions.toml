@@ -13,6 +13,8 @@ androidx-activity = "1.11.0"
 androidx-core = "1.17.0"
 firebase-bom = "34.0.0"
 qrose = "1.0.1"
+credentials = "1.5.0"
+googleid = "1.1.1"
 google-services = "4.4.3"
 androidx-exifinterface = "1.4.1"
 
@@ -38,6 +40,9 @@ compose-ui-tooling = { module = "org.jetbrains.compose.ui:ui-tooling", version.r
 compose-ui-tooling-preview = { module = "org.jetbrains.compose.ui:ui-tooling-preview", version.ref = "compose-multiplatform" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidx-core" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 qrose = { module = "io.github.alexzhirkevich:qrose", version.ref = "qrose" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }

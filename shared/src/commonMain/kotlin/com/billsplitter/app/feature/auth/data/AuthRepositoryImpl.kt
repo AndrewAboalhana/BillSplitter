@@ -46,6 +46,10 @@ class AuthRepositoryImpl(
         sessions.save(s)
     }
 
+    override suspend fun signInWithIdToken(provider: String, idToken: String, nonce: String?, name: String?): Result<Unit> = call {
+        sessions.save(client.signInWithIdToken(provider, idToken, nonce, name))
+    }
+
     override suspend fun signUp(name: String, email: String, password: String): Result<SignUpOutcome> = call {
         val s = client.signUp(email, password, name)
         if (s == null) SignUpOutcome.ConfirmEmail else {

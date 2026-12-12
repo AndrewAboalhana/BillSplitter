@@ -20,12 +20,13 @@ import org.koin.core.context.startKoin
 /** Called from the :androidApp Application. Keeps all Compose/Koin deps inside :shared. */
 fun startAppKoin(
     app: Application, supabaseUrl: String, supabaseAnonKey: String,
+    googleWebClientId: String = "",
     /** FCM lives in :androidApp; it hands its token source in here. */
     pushTokenSource: com.billsplitter.app.core.push.PushTokenSource? = null,
 ) {
     startKoin {
         androidContext(app)
-        installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey))
+        installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey, googleWebClientId))
         if (pushTokenSource != null) modules(org.koin.dsl.module { single<com.billsplitter.app.core.push.PushTokenSource> { pushTokenSource } })
     }
 }

@@ -117,6 +117,7 @@ val authModule = module {
     factory { com.billsplitter.app.feature.auth.domain.usecase.HasSessionUseCase(get()) }
     factory { com.billsplitter.app.feature.auth.domain.usecase.EnsureGuestSessionUseCase(get()) }
     factory { SignInUseCase(get()) }
+    factory { com.billsplitter.app.feature.auth.domain.usecase.SignInWithProviderUseCase(get()) }
     factory { SignUpUseCase(get()) }
     factory { SignOutUseCase(get()) }
     factory { DeleteAccountUseCase(get()) }

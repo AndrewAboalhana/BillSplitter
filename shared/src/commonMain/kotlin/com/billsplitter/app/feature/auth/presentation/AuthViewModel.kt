@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.feature.auth.presentation
 
+import com.billsplitter.app.feature.auth.domain.usecase.SignInWithProviderUseCase
 import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.backend.toUserMessage
@@ -17,6 +18,7 @@ import kotlinx.coroutines.launch
 class AuthViewModel(
     private val signIn: SignInUseCase,
     private val signUp: SignUpUseCase,
+    private val signInWithProvider: SignInWithProviderUseCase,
 ) : BaseViewModel<AuthIntent, AuthUiState, AuthUiEffect>(AuthUiState()) {
 
     override fun onIntent(intent: AuthIntent) {
@@ -28,6 +30,13 @@ class AuthViewModel(
             is AuthIntent.EmailChanged -> setState { copy(email = intent.value, errorMessage = null) }
             is AuthIntent.PasswordChanged -> setState { copy(password = intent.value, errorMessage = null) }
             AuthIntent.SubmitClicked -> submit()
+            is AuthIntent.SocialTokenReceived -> viewModelScope.launch {
+                setState { copy(isLoading = true, errorMessage = null, infoMessage = null) }
+                signInWithProvider(intent.provider, intent.token)
+                    .onSuccess { finish() }
+                    .onFailure { e -> setState { copy(isLoading = false, errorMessage = e.toUserMessage()) } }
+            }
+            is AuthIntent.SocialFailed -> setState { copy(isLoading = false, errorMessage = intent.message) }
             AuthIntent.BackClicked -> {
                 reset()
                 sendEffect(AuthUiEffect.Navigation.NavigateBack)

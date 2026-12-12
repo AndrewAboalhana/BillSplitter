@@ -62,6 +62,17 @@ class SupabaseClient(
         return toSession(parseObject(text), fallbackName = email.substringBefore('@'))
     }
 
+    /**
+     * Native social sign-in: exchanges a Google/Apple ID token for a Supabase session (`grant_type=id_token`).
+     * [nonce] is the raw nonce whose SHA-256 was put in the token request. [fallbackName] fills the profile name.
+     */
+    suspend fun signInWithIdToken(provider: String, idToken: String, nonce: String?, fallbackName: String?): AuthSession {
+        val body = buildJsonObject { put("provider", provider); put("id_token", idToken); if (nonce != null) put("nonce", nonce) }
+        val (status, text) = send(HttpMethod.Post, "${base()}/auth/v1/token?grant_type=id_token", body, token = null)
+        if (status !in 200..299) throw errorFrom(status, text)
+        return toSession(parseObject(text), fallbackName = fallbackName ?: "")
+    }
+
     /** Anonymous sign-in (needs "Allow anonymous sign-ins" in Supabase Auth). Lets the scan quota work without an account. */
     suspend fun signInAnonymously(): AuthSession {
         val (status, text) = send(HttpMethod.Post, "${base()}/auth/v1/signup", buildJsonObject { }, token = null)

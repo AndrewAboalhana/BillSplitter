@@ -19,5 +19,11 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
       (`PushTokenSource` with platform = "ios"; today iOS uses `NoPushTokenSource`, so nothing is registered).
 - [ ] Tap on a push → open the group (data key `group_id`), same as Android.
 
+## Google & Apple sign-in
+- [ ] Apple: enable **Sign in with Apple** on the App ID; add the capability to `project.yml`; Supabase › Auth › Providers › Apple: add the bundle id as Client ID (native flow needs no secret).
+- [ ] Google: create an **iOS** OAuth client (bundle id) in the same Google Cloud project; add its reversed client id as a URL scheme; GoogleSignIn via SPM; add the iOS client id to Supabase Google provider "Authorized Client IDs".
+- [ ] Swift shell: register `IosSocialBridge.sha256Hex` (CryptoKit), `.google` (GIDSignIn with nonce → idToken, name) and `.apple` (ASAuthorizationAppleIDRequest with nonce → identityToken, fullName); call back "cancelled" on user cancel. Buttons appear automatically once set.
+- [ ] App Store 4.8: Apple sign-in must be offered whenever Google is (both register together).
+
 ## Already blind-written for iOS (verify on a device via TestFlight)
 - [ ] `ImageCompressor.ios.kt`, `PlatformShare`, deep links (`billsplitter://join`), `HardwareId` (identifierForVendor).
