@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.di
 
+import com.billsplitter.app.core.app.AppInfo
 import com.billsplitter.app.feature.pro.presentation.ProViewModel
 import com.billsplitter.app.feature.receipt.presentation.MemoriesViewModel
 import com.billsplitter.app.feature.receipt.presentation.ReceiptStudioViewModel
@@ -273,7 +274,7 @@ val appModules = listOf(coreModule, platformModule, authModule, groupsModule, bi
 
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
-fun KoinApplication.installAppModules(backend: BackendConfig, appInfo: com.billsplitter.app.core.app.AppInfo = com.billsplitter.app.core.app.AppInfo()) {
+fun KoinApplication.installAppModules(backend: BackendConfig, appInfo: AppInfo = AppInfo()) {
     modules(module { single { backend }; single { appInfo } })
     modules(appModules)
 }
