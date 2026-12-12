@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -95,15 +95,20 @@ fun ReceiptStage(
         )
     }
     val density = LocalDensity.current
-    BoxWithConstraints(
-        modifier.fillMaxWidth().aspectRatio(0.8f).clip(RoundedCornerShape(28.dp))
-            .let { if (photoMode && onLayoutChange != null) it.transformable(transform) else it },
-    ) {
-        val stageH = with(density) { maxHeight.toPx() }
+    // 4:5 by default; a long receipt (many people) never shrinks below 75% — the stage grows taller instead.
+    BoxWithConstraints(modifier.fillMaxWidth()) {
         val stageW = with(density) { maxWidth.toPx() }
-        stageSize = Offset(stageW, stageH)
         val cardW = with(density) { 270.dp.toPx() }
-        val fit = if (cardH > 0) minOf(stageH * 0.9f / cardH, stageW * 0.86f / cardW, 1.15f) else 1f
+        val widthFit = minOf(stageW * 0.86f / cardW, 1.15f)
+        val baseH = stageW / 0.8f
+        val fitInBase = if (cardH > 0) minOf(baseH * 0.9f / cardH, widthFit) else widthFit
+        val fit = if (photoMode) fitInBase else maxOf(fitInBase, minOf(0.75f, widthFit))
+        val stageH = if (cardH > 0 && !photoMode) maxOf(baseH, cardH * fit / 0.9f) else baseH
+        stageSize = Offset(stageW, stageH)
+        Box(
+            Modifier.fillMaxWidth().height(with(density) { stageH.toDp() }).clip(RoundedCornerShape(28.dp))
+                .let { if (photoMode && onLayoutChange != null) it.transformable(transform) else it },
+        ) {
         Box(
             Modifier.matchParentSize().let { m ->
                 if (layer == null) m else m.drawWithContent {
@@ -151,5 +156,6 @@ fun ReceiptStage(
                 contentAlignment = Alignment.Center,
             ) { AppIconView(AppIcon.Close, size = 16.dp, tint = Color.White) }
         }
+    }
     }
 }

@@ -259,15 +259,17 @@ private fun PersonRow(
         Box(Modifier.size(22.dp).clip(CircleShape).background(if (index % 2 == 0) accent else ink.copy(alpha = 0.8f)), contentAlignment = Alignment.Center) {
             Text(l.name.trim().take(1), style = t(10.sp, paper, FontWeight.Bold, 1f, false))
         }
-        Column {
-            Text(l.name, style = t(12.sp, ink, FontWeight.SemiBold, 1f, false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Name + items take the free space (ellipsized); the dotted leader fills under them; the amount never wraps.
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(l.name, style = t(12.sp, ink, FontWeight.SemiBold, 1f, false), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Box(Modifier.weight(1f).padding(horizontal = 4.dp).height(10.dp).drawBehind {
+                    drawLine(ink.copy(alpha = 0.3f), Offset(0f, size.height * 0.8f), Offset(size.width, size.height * 0.8f), 1.5.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 6f)))
+                })
+            }
             if (l.detail.isNotBlank()) Text(l.detail, style = t(9.sp, ink, FontWeight.Normal, 0.6f, false), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        // Dotted leader.
-        Box(Modifier.weight(1f).height(10.dp).drawBehind {
-            drawLine(ink.copy(alpha = 0.3f), Offset(0f, size.height * 0.8f), Offset(size.width, size.height * 0.8f), 1.5.dp.toPx(), cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0.1f, 6f)))
-        })
-        Text(l.amount, style = t(12.sp, ink, FontWeight.Bold, 1f, false))
+        Text(l.amount, style = t(12.sp, ink, FontWeight.Bold, 1f, false), maxLines = 1, softWrap = false)
     }
 }
 

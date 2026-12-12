@@ -83,7 +83,8 @@ class ReceiptStudioViewModel(
     override fun onIntent(intent: ReceiptStudioIntent) {
         when (intent) {
             // Everyone can preview any theme; the lock is applied when sharing.
-            is ReceiptStudioIntent.ThemeSelected -> setState { copy(theme = ReceiptThemes.byId(intent.id)) }
+            // Look in the full list (built-ins + the user's custom themes), not only the built-in catalog.
+            is ReceiptStudioIntent.ThemeSelected -> setState { copy(theme = themes.firstOrNull { it.id == intent.id } ?: ReceiptThemes.byId(intent.id)) }
             is ReceiptStudioIntent.CaptionChanged -> setState { copy(caption = intent.text.take(60)) }
             is ReceiptStudioIntent.FontSelected -> setState { copy(style = style.copy(font = intent.value)) }
             is ReceiptStudioIntent.BackgroundSelected ->
