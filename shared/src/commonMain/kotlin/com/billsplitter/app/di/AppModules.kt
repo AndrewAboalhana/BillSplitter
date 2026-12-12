@@ -122,8 +122,8 @@ val authModule = module {
     factory { SignInUseCase(get()) }
     factory { com.billsplitter.app.feature.auth.domain.usecase.SignInWithProviderUseCase(get()) }
     factory { SignUpUseCase(get()) }
-    factory { SignOutUseCase(get()) }
-    factory { DeleteAccountUseCase(get()) }
+    factory { SignOutUseCase(get(), get()) }
+    factory { DeleteAccountUseCase(get(), get()) }
     viewModelOf(::AuthViewModel)
 }
 
