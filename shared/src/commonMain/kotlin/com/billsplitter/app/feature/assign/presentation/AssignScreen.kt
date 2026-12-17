@@ -14,6 +14,7 @@
  */
 package com.billsplitter.app.feature.assign.presentation
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.draw.rotate
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.offset
@@ -178,8 +179,8 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
 /**
  * Multi-unit line ("5× Nachos"). Closed: lime "5×" badge, name, everyone on it, "4 of 5 assigned" (warning tint while
  * a unit has nobody) and a chevron; tapping opens it. Open: a "الكل سوا" row (the whole line split equally — today's
- * behaviour) and one row per unit ("Nachos 1…5", unit price) that toggles the selected person on that unit only.
- * Per-unit actions: "كل وحدة على الكل" and "رجّعها قسمة واحدة".
+ * behaviour as a chip) and a compact 2-column grid of unit chips that toggle the selected person on that unit only.
+ * Chips: "الكل سوا", "كل وحدة على الكل", "امسح".
  */
 @Composable
 private fun MultiUnitCard(item: com.billsplitter.app.feature.bill.domain.model.BillItem, uiState: AssignUiState, onIntent: (AssignIntent) -> Unit) {
@@ -219,48 +220,60 @@ private fun MultiUnitCard(item: com.billsplitter.app.feature.bill.domain.model.B
             Text(item.price.formatShort(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
             AppIconView(AppIcon.ChevronLeft, Modifier.rotate(if (open) 90f else -90f), size = 18.dp, tint = AppColors.Text2)
         }
-        if (open) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            UnitRow(
-                label = tr("الكل سوا", "All together"), sub = tr("قسمة واحدة على اللي يختارهم", "One split between the people picked"),
-                price = item.price, people = if (perUnit) emptySet() else bill.assignments[item.id].orEmpty(), bill = bill, active = active,
-            ) { onIntent(AssignIntent.ItemClicked(item.id)) }
-            Text(tr("أو وحدة وحدة", "Or unit by unit"), style = MaterialTheme.typography.labelMedium.copy(color = AppColors.Text2), modifier = Modifier.padding(top = 4.dp))
-            for (k in 0 until item.qty) {
-                UnitRow(
-                    label = "${item.name} ${k + 1}", sub = null, price = item.unitPrice,
-                    people = bill.unitPeople(item, k), bill = bill, active = active,
-                ) { onIntent(AssignIntent.UnitClicked(item.id, k)) }
-            }
-            if (perUnit) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 4.dp)) {
-                com.billsplitter.app.core.ui.TextLink(tr("كل وحدة على الكل", "Every unit on everyone"), { onIntent(AssignIntent.UnitsReset(item.id, everyone = true)) })
-                com.billsplitter.app.core.ui.TextLink(tr("رجّعها قسمة واحدة", "Back to one split"), { onIntent(AssignIntent.UnitsReset(item.id, everyone = false)) })
-            }
-            if (perUnit && done < item.qty) com.billsplitter.app.core.ui.InfoStrip(
-                tr("فاضل ${item.qty - done} من غير حد", "${item.qty - done} still have nobody"), com.billsplitter.app.core.ui.StripKind.Warning,
+        if (open) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Compact: units as a 2-column grid of chips, then small action chips on one line.
+            val activeName = bill.people.firstOrNull { it.id == active }?.name.orEmpty()
+            Text(
+                tr("دوس على اللي أكله $activeName", "Tap what $activeName had"),
+                style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 12.sp),
             )
+            (0 until item.qty).chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    pair.forEach { k ->
+                        UnitChip(k + 1, item.unitPrice, bill.unitPeople(item, k), bill, active, Modifier.weight(1f)) { onIntent(AssignIntent.UnitClicked(item.id, k)) }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val wholeMine = !perUnit && active != null && active in bill.assignments[item.id].orEmpty()
+                SmallChip(tr("الكل سوا", "All together"), wholeMine) { onIntent(AssignIntent.ItemClicked(item.id)) }
+                SmallChip(tr("كل وحدة على الكل", "Each unit on everyone"), false) { onIntent(AssignIntent.UnitsReset(item.id, everyone = true)) }
+                if (perUnit || bill.assignments[item.id].orEmpty().isNotEmpty()) SmallChip(tr("امسح", "Clear"), false) { onIntent(AssignIntent.UnitsReset(item.id, everyone = false)) }
+            }
         }
     }
 }
 
-/** One unit (or "all together") row: check box for the selected person, label, avatars on it, price. */
+/** One unit as a compact chip: number, who's on it (or "—"), unit price; mint + forest border when the selected person has it. */
 @Composable
-private fun UnitRow(label: String, sub: String?, price: Double, people: Set<String>, bill: com.billsplitter.app.feature.bill.domain.model.Bill, active: String?, onClick: () -> Unit) {
+private fun UnitChip(n: Int, price: Double, people: Set<String>, bill: com.billsplitter.app.feature.bill.domain.model.Bill, active: String?, modifier: Modifier, onClick: () -> Unit) {
     val mine = active != null && active in people
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (mine) AppColors.Mint.copy(alpha = 0.5f) else AppColors.Bg3.copy(alpha = 0.5f))
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+        modifier.height(44.dp).clip(RoundedCornerShape(12.dp)).background(if (mine) AppColors.Mint else AppColors.Bg3.copy(alpha = 0.6f))
+            .border(1.5.dp, if (mine) AppColors.Hero else Color.Transparent, RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick).padding(horizontal = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(if (mine) AppColors.Action else AppColors.Border.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
-            if (mine) AppIconView(AppIcon.Check, size = 14.dp, tint = AppColors.OnAction)
+        Text("$n", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, color = if (mine) AppColors.Hero else AppColors.Text2))
+        Box(Modifier.weight(1f)) {
+            if (people.isNotEmpty()) Avatars(bill, people) else Text("—", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnPeach))
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 1)
-            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 11.sp))
-        }
-        if (people.isNotEmpty()) Avatars(bill, people) else Text("—", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnPeach))
-        Text(price.formatShort(), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+        Text(price.formatShort(), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
     }
+}
+
+/** Small pill action (selected = forest/lime). */
+@Composable
+private fun SmallChip(text: String, on: Boolean, onClick: () -> Unit) {
+    Text(
+        text,
+        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(if (on) AppColors.Hero else AppColors.Card)
+            .border(1.dp, if (on) AppColors.Hero else AppColors.Border, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 7.dp),
+        style = MaterialTheme.typography.labelMedium.copy(color = if (on) AppColors.Action else AppColors.Text, fontWeight = FontWeight.SemiBold),
+        maxLines = 1,
+    )
 }
 
 /** Overlapping 22dp initials of [ids] in the people-strip tint order. */

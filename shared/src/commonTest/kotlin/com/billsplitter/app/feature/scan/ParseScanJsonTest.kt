@@ -31,6 +31,14 @@ class ParseScanJsonTest {
     }
 
     @Test
+    fun fixesQuantityReadFromTheWrongRow() {
+        // The AI put the "4" of the next row on a 29 × 1 line; unit 29 and total 29 say qty 1.
+        val r = parseScanJson("""{"items":[{"name":"Sawabe","qty":4,"unitPrice":29,"price":29},{"name":"Foul","qty":1,"unitPrice":24,"price":96}]}""")
+        assertEquals(1, r.items[0].qty)
+        assertEquals(4, r.items[1].qty)
+    }
+
+    @Test
     fun readsMerchantAndIgnoresBlank() {
         val r = parseScanJson("""{"merchant":"  Zooba  ","items":[{"name":"a","price":5}]}""")
         assertEquals("Zooba", r.merchant)
