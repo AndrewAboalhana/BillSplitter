@@ -10,7 +10,7 @@ Return ONLY valid JSON (no explanation, no markdown, no code blocks):
 {
   "merchant": "shop or restaurant name",
   "currency": "EGP",
-  "items": [{"name": "item name", "qty": 1, "price": 25.50}],
+  "items": [{"name": "item name", "qty": 1, "unitPrice": 25.50, "price": 25.50}],
   "serviceRate": 12,
   "vatRate": 14,
   "delivery": 0,
@@ -23,7 +23,9 @@ Return ONLY valid JSON (no explanation, no markdown, no code blocks):
 Rules:
 - merchant is the shop/restaurant name printed on the receipt (short, as printed), "" if not printed
 - price is a number (no currency symbols)
-- qty is the quantity printed on the line (1 if none is printed); price is the line total (unit price × qty), never the unit price alone
+- read each table row straight across (Arabic receipts are right-to-left: the quantity column, often "العدد" or "الكمية", is usually on the right, then the item, unit price "س. وحدة", and line total "الإجمالي")
+- qty is the quantity printed on that same row (1 if none is printed); unitPrice is that row's unit price; price is that row's line total
+- check every row: unitPrice × qty must equal price; if not, re-read the row
 - serviceRate and vatRate as percentage numbers (12 not 0.12), 0 if not found
 - delivery, tip and deposit are amounts in the receipt currency; discount is an amount, or a percentage when the receipt shows a % (then discountPercent true); tipPercent true only when the tip is printed as a %
 - use 0 for anything not printed on the receipt; never guess
