@@ -179,7 +179,7 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
 /**
  * Multi-unit line ("5× Nachos"). Closed: lime "5×" badge, name, everyone on it, "4 of 5 assigned" (warning tint while
  * a unit has nobody) and a chevron; tapping opens it. Open: a "الكل سوا" row (the whole line split equally — today's
- * behaviour as a chip) and a compact 2-column grid of unit chips that toggle the selected person on that unit only.
+ * behaviour as a chip) and one compact row per unit ("Nachos 1…5") that toggles the selected person on that unit only.
  * Chips: "الكل سوا", "كل وحدة على الكل", "امسح".
  */
 @Composable
@@ -205,8 +205,8 @@ private fun MultiUnitCard(item: com.billsplitter.app.feature.bill.domain.model.B
             )
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Text(item.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (who.isNotEmpty()) Avatars(bill, who)
+                if (who.isNotEmpty()) Avatars(bill, who)
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         when {
                             done == 0 -> tr("مش متوزّع", "Not assigned")
@@ -214,6 +214,7 @@ private fun MultiUnitCard(item: com.billsplitter.app.feature.bill.domain.model.B
                             else -> tr("متقسّم على ${who.size}", "Shared by ${who.size}")
                         },
                         style = MaterialTheme.typography.bodySmall.copy(color = if (done < item.qty) AppColors.OnPeach else AppColors.Text2, fontWeight = FontWeight.SemiBold),
+                        maxLines = 1,
                     )
                 }
             }
@@ -227,13 +228,8 @@ private fun MultiUnitCard(item: com.billsplitter.app.feature.bill.domain.model.B
                 tr("دوس على اللي أكله $activeName", "Tap what $activeName had"),
                 style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 12.sp),
             )
-            (0 until item.qty).chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    pair.forEach { k ->
-                        UnitChip(k + 1, item.unitPrice, bill.unitPeople(item, k), bill, active, Modifier.weight(1f)) { onIntent(AssignIntent.UnitClicked(item.id, k)) }
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
+            for (k in 0 until item.qty) {
+                UnitChip("${item.name} ${k + 1}", item.unitPrice, bill.unitPeople(item, k), bill, active, Modifier.fillMaxWidth()) { onIntent(AssignIntent.UnitClicked(item.id, k)) }
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 val wholeMine = !perUnit && active != null && active in bill.assignments[item.id].orEmpty()
@@ -247,7 +243,7 @@ private fun MultiUnitCard(item: com.billsplitter.app.feature.bill.domain.model.B
 
 /** One unit as a compact chip: number, who's on it (or "—"), unit price; mint + forest border when the selected person has it. */
 @Composable
-private fun UnitChip(n: Int, price: Double, people: Set<String>, bill: com.billsplitter.app.feature.bill.domain.model.Bill, active: String?, modifier: Modifier, onClick: () -> Unit) {
+private fun UnitChip(label: String, price: Double, people: Set<String>, bill: com.billsplitter.app.feature.bill.domain.model.Bill, active: String?, modifier: Modifier, onClick: () -> Unit) {
     val mine = active != null && active in people
     Row(
         modifier.height(44.dp).clip(RoundedCornerShape(12.dp)).background(if (mine) AppColors.Mint else AppColors.Bg3.copy(alpha = 0.6f))
@@ -255,10 +251,11 @@ private fun UnitChip(n: Int, price: Double, people: Set<String>, bill: com.bills
             .clickable(onClick = onClick).padding(horizontal = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("$n", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold, color = if (mine) AppColors.Hero else AppColors.Text2))
-        Box(Modifier.weight(1f)) {
-            if (people.isNotEmpty()) Avatars(bill, people) else Text("—", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnPeach))
+        Box(Modifier.size(20.dp).clip(RoundedCornerShape(6.dp)).background(if (mine) AppColors.Action else AppColors.Border.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+            if (mine) AppIconView(AppIcon.Check, size = 13.dp, tint = AppColors.OnAction)
         }
+        Text(label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (people.isNotEmpty()) Avatars(bill, people) else Text("—", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnPeach))
         Text(price.formatShort(), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
     }
 }
@@ -280,9 +277,11 @@ private fun SmallChip(text: String, on: Boolean, onClick: () -> Unit) {
 @Composable
 private fun Avatars(bill: com.billsplitter.app.feature.bill.domain.model.Bill, ids: Set<String>) {
     Row {
-        bill.people.withIndex().filter { it.value.id in ids }.forEachIndexed { k, (pi, p) ->
+        val list = bill.people.withIndex().filter { it.value.id in ids }
+        list.take(4).forEachIndexed { k, (pi, p) ->
             Box(Modifier.offset(x = (-6 * k).dp).size(22.dp).clip(CircleShape).background(AppColors.Card).padding(2.dp)) { Initial(p.name, pi, 18.dp, 9.sp) }
         }
+        if (list.size > 4) Text("+${list.size - 4}", style = MaterialTheme.typography.labelSmall.copy(color = AppColors.Text2, fontWeight = FontWeight.SemiBold), modifier = Modifier.offset(x = (-18).dp).align(Alignment.CenterVertically))
     }
 }
 
