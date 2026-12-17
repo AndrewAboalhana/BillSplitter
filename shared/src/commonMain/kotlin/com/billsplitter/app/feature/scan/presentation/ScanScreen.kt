@@ -307,8 +307,8 @@ private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
         uiState.items.forEachIndexed { i, item ->
             if (i > 0) RowDivider()
             if (editingId == item.id) {
-                EditItemRow(item.name, item.price.format2(), onCancel = { editingId = null }) { n, p ->
-                    onIntent(ScanIntent.ItemEdited(item.id, n, p))
+                EditItemRow(item.name, item.price.format2(), item.qty, onCancel = { editingId = null }) { n, p, q ->
+                    onIntent(ScanIntent.ItemEdited(item.id, n, p, q))
                     if (n.isNotBlank() && p.isNotBlank()) editingId = null
                 }
             } else Row(
@@ -316,7 +316,11 @@ private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { editingId = item.id }.padding(vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(item.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                if (item.qty > 1) QtyBadge(item.qty)
+                Column(Modifier.weight(1f)) {
+                    Text(item.name, style = MaterialTheme.typography.bodyLarge)
+                    if (item.qty > 1) Text(tr("${item.unitPrice.format2()} للواحدة", "${item.unitPrice.format2()} each"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+                }
                 Text(item.price.format2(), style = MaterialTheme.typography.titleMedium)
                 com.billsplitter.app.core.ui.AppIconView(AppIcon.Sliders, size = 17.dp, tint = AppColors.Text3)
                 com.billsplitter.app.core.ui.AppIconView(AppIcon.Trash, size = 18.dp, tint = AppColors.Text3, modifier = Modifier.clip(CircleShape).clickable { onIntent(ScanIntent.ItemRemoved(item.id)) })
@@ -328,19 +332,45 @@ private fun ItemsSection(uiState: ScanUiState, onIntent: (ScanIntent) -> Unit) {
     Totals(uiState, cur)
 }
 
-/** Inline editor for one item: name + price fields, lime check to save, ✕ to cancel. */
+/** Lime "5×" pill for multi-unit lines. */
 @Composable
-private fun EditItemRow(initialName: String, initialPrice: String, onCancel: () -> Unit, onSave: (String, String) -> Unit) {
+private fun QtyBadge(qty: Int) {
+    Text(
+        "$qty×",
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(AppColors.Action).padding(horizontal = 7.dp, vertical = 3.dp),
+        style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnAction, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+    )
+}
+
+/**
+ * Inline editor for one item: name, −/+ quantity (if the AI misread it) and the line-total price;
+ * lime check to save, ✕ to cancel.
+ */
+@Composable
+private fun EditItemRow(initialName: String, initialPrice: String, initialQty: Int, onCancel: () -> Unit, onSave: (String, String, Int) -> Unit) {
     var name by remember { mutableStateOf(initialName) }
     var price by remember { mutableStateOf(initialPrice) }
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
+    var qty by remember { mutableStateOf(initialQty) }
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("العدد", "Qty"), style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
+            StepButton("−", qty > 1) { qty-- }
+            Text("$qty", style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(28.dp), textAlign = TextAlign.Center)
+            StepButton("+", qty < 99) { qty++ }
+            if (qty > 1) Text(
+                tr("السعر = إجمالي الـ $qty", "Price = total of $qty"),
+                style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2),
+            )
+        }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp), verticalAlignment = Alignment.CenterVertically) {
         AppField(name, { name = it }, tr("اسم الصنف", "Item name"), Modifier.weight(1f))
         AppField(price, { price = it }, tr("السعر", "Price"), Modifier.width(86.dp), KeyboardType.Decimal, textAlign = TextAlign.Center)
         androidx.compose.foundation.layout.Box(
-            Modifier.size(40.dp).clip(CircleShape).background(AppColors.Action).clickable { onSave(name, price) },
+            Modifier.size(40.dp).clip(CircleShape).background(AppColors.Action).clickable { onSave(name, price, qty) },
             contentAlignment = Alignment.Center,
         ) { com.billsplitter.app.core.ui.AppIconView(AppIcon.Check, size = 18.dp, tint = AppColors.OnAction) }
         com.billsplitter.app.core.ui.AppIconView(AppIcon.Close, size = 18.dp, tint = AppColors.Text3, modifier = Modifier.clip(CircleShape).clickable(onClick = onCancel))
+    }
     }
 }
 
@@ -404,3 +434,12 @@ private fun ScanItemsPreview() {
 @Preview
 @Composable
 private fun ScanConsentPreview() { AppTheme { ScanContent(ScanUiState(showConsentDialog = true), remember { SnackbarHostState() }) {} } }
+
+/** 32dp round −/+ button. */
+@Composable
+private fun StepButton(label: String, enabled: Boolean, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        Modifier.size(32.dp).clip(CircleShape).background(if (enabled) AppColors.Bg3 else AppColors.Bg3.copy(alpha = 0.4f)).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, style = MaterialTheme.typography.titleMedium.copy(color = if (enabled) AppColors.Text else AppColors.Text3)) }
+}

@@ -18,8 +18,19 @@ data class Person(
 data class BillItem(
     val id: String,
     val name: String,
+    /** Line total (all units). */
     val price: Double,
-)
+    /** Units on the line ("5× Nachos" = 5). Old bills / manual items = 1. */
+    val qty: Int = 1,
+) {
+    val unitPrice: Double get() = if (qty > 1) price / qty else price
+}
+
+/**
+ * Assignment key of one unit of a multi-unit line: "itemId#k" (k = 0 until qty).
+ * A line is in per-unit mode as soon as any of its unit keys exists; its whole-line key is then ignored.
+ */
+fun unitKey(itemId: String, k: Int) = "$itemId#$k"
 
 enum class AdjustmentKind { Tax, Service, Discount, Delivery, Tip, Deposit }
 
@@ -75,8 +86,23 @@ data class Bill(
 ) {
     val effectiveServiceRate: Double get() = if (serviceOn) serviceRate else 0.0
     val effectiveVatRate: Double get() = if (vatOn) vatRate else 0.0
-    val assignedCount: Int get() = items.count { assignments[it.id].orEmpty().isNotEmpty() }
-    val unassigned: List<BillItem> get() = items.filter { assignments[it.id].orEmpty().isEmpty() }
+    /** Per-unit mode: the line's units were assigned one by one. */
+    fun isPerUnit(item: BillItem): Boolean = item.qty > 1 && (0 until item.qty).any { assignments.containsKey(unitKey(item.id, it)) }
+    /** People on unit [k] of [item]. */
+    fun unitPeople(item: BillItem, k: Int): Set<String> = assignments[unitKey(item.id, k)].orEmpty()
+    /** Units with at least one person (per-unit mode), or all units when the whole line is assigned. */
+    fun assignedUnits(item: BillItem): Int = when {
+        isPerUnit(item) -> (0 until item.qty).count { unitPeople(item, it).isNotEmpty() }
+        assignments[item.id].orEmpty().isNotEmpty() -> item.qty
+        else -> 0
+    }
+    /** Everyone with a share of [item] (whole line or any unit). */
+    fun peopleOn(item: BillItem): Set<String> =
+        if (isPerUnit(item)) (0 until item.qty).flatMap { unitPeople(item, it) }.toSet() else assignments[item.id].orEmpty()
+    /** A line counts as assigned only when every unit has someone. */
+    fun isAssigned(item: BillItem): Boolean = assignedUnits(item) == item.qty
+    val assignedCount: Int get() = items.count { isAssigned(it) }
+    val unassigned: List<BillItem> get() = items.filter { !isAssigned(it) }
 
     /** The current value of [kind] (a rate for tax/service, otherwise % or amount). */
     fun valueOf(kind: AdjustmentKind): Double = when (kind) {
@@ -99,7 +125,8 @@ data class Bill(
     }
 }
 
-data class ShareLine(val name: String, val share: Double, val splitCount: Int)
+/** [units] = how many units of a multi-unit line this person is on (0 = whole-line share). */
+data class ShareLine(val name: String, val share: Double, val splitCount: Int, val units: Int = 0)
 
 data class PersonShare(
     val person: Person,

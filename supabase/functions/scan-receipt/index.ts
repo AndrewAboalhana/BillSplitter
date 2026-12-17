@@ -10,7 +10,7 @@ Return ONLY valid JSON (no explanation, no markdown, no code blocks):
 {
   "merchant": "shop or restaurant name",
   "currency": "EGP",
-  "items": [{"name": "item name", "price": 25.50}],
+  "items": [{"name": "item name", "qty": 1, "price": 25.50}],
   "serviceRate": 12,
   "vatRate": 14,
   "delivery": 0,
@@ -23,7 +23,7 @@ Return ONLY valid JSON (no explanation, no markdown, no code blocks):
 Rules:
 - merchant is the shop/restaurant name printed on the receipt (short, as printed), "" if not printed
 - price is a number (no currency symbols)
-- if qty > 1, multiply price × qty to get total per line
+- qty is the quantity printed on the line (1 if none is printed); price is the line total (unit price × qty), never the unit price alone
 - serviceRate and vatRate as percentage numbers (12 not 0.12), 0 if not found
 - delivery, tip and deposit are amounts in the receipt currency; discount is an amount, or a percentage when the receipt shows a % (then discountPercent true); tipPercent true only when the tip is printed as a %
 - use 0 for anything not printed on the receipt; never guess

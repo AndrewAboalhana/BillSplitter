@@ -11,6 +11,12 @@ sealed interface AssignIntent {
     /** Tap an item: toggles it for the selected person. */
     data class ItemClicked(val itemId: String) : AssignIntent
     data object SplitAllClicked : AssignIntent
+    /** Multi-unit line ("5× Nachos"): open / close its unit rows. */
+    data class ItemExpandToggled(val itemId: String) : AssignIntent
+    /** Toggle the selected person on unit [k] of a multi-unit line (switches it to per-unit mode). */
+    data class UnitClicked(val itemId: String, val k: Int) : AssignIntent
+    /** Per-unit line: every unit on everyone ([everyone] = true) or back to one shared line (false). */
+    data class UnitsReset(val itemId: String, val everyone: Boolean) : AssignIntent
     /** Group item split: toggle one member on one item directly (no "selected person"). */
     data class ItemPersonToggled(val itemId: String, val personId: String) : AssignIntent
     data object NextClicked : AssignIntent

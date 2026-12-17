@@ -14,5 +14,7 @@ data class AssignUiState(
     val bill: Bill = Bill(),
     val activePersonId: String? = null,
     /** Each person's total incl. service/VAT (group item split "كل واحد عليه"). */
+    /** Multi-unit lines whose unit rows are open. */
+    val expanded: Set<String> = emptySet(),
     val shares: Map<String, Double> = emptyMap(),
 ) : BaseUiState

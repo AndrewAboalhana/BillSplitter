@@ -73,7 +73,7 @@ class ScanViewModel(
             ScanIntent.RetryClicked -> setState { copy(errorMessage = null, limitReached = false) }
             is ScanIntent.AddItem -> add(intent.name, intent.priceText)
             is ScanIntent.ItemRemoved -> removeItem(intent.id)
-            is ScanIntent.ItemEdited -> edit(intent.id, intent.name, intent.priceText)
+            is ScanIntent.ItemEdited -> edit(intent.id, intent.name, intent.priceText, intent.qty)
             is ScanIntent.AdjustmentToggled -> { setState { copy(adjustmentHint = null) }; toggleAdjustment(intent.kind, intent.on) }
             is ScanIntent.AdjustmentEditClicked -> setState { copy(editing = intent.kind) }
             ScanIntent.AdjustmentEditDismissed -> setState { copy(editing = null) }
@@ -166,7 +166,7 @@ class ScanViewModel(
             setState { copy(isLoading = true, errorMessage = null) }
             scanReceipt(bytes)
                 .onSuccess { result ->
-                    replaceItems(result.items.map { it.name to it.price })
+                    replaceItems(result.items.map { it.name to it.price }, result.items.map { it.qty })
                     applyDetected(result.toDetected())
                     setState { copy(isLoading = false) }
                     sendEffect(
@@ -195,12 +195,12 @@ class ScanViewModel(
         }
     }
 
-    private fun edit(id: String, name: String, priceText: String) {
+    private fun edit(id: String, name: String, priceText: String, qty: Int) {
         val price = priceText.toDoubleOrZero()
         when {
             name.isBlank() -> sendEffect(ScanUiEffect.Ui.ShowMessage(tr("اكتب اسم الصنف", "Enter the item name")))
             priceText.isBlank() || price < 0 -> sendEffect(ScanUiEffect.Ui.ShowMessage(tr("أدخل سعر صحيح", "Enter a valid price")))
-            else -> updateItem(id, name.trim(), price)
+            else -> updateItem(id, name.trim(), price, qty)
         }
     }
 

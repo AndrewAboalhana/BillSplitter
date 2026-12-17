@@ -14,6 +14,8 @@
  */
 package com.billsplitter.app.feature.assign.presentation
 
+import androidx.compose.ui.draw.rotate
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.offset
 import com.billsplitter.app.core.ui.AppIconView
 import com.billsplitter.app.core.ui.AppIcon
@@ -132,6 +134,7 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
         // 2. Items: white cards; forest 2dp border + lime check when the selected person has the item.
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             bill.items.forEach { item ->
+                if (item.qty > 1) { MultiUnitCard(item, uiState, onIntent); return@forEach }
                 val who = bill.assignments[item.id].orEmpty()
                 val mine = uiState.activePersonId in who
                 val border by androidx.compose.animation.animateColorAsState(if (mine) AppColors.Hero else Color.Transparent, label = "itemBorder")
@@ -169,6 +172,104 @@ private fun AssignContent(uiState: AssignUiState, snackbar: SnackbarHostState, o
         }
         // 3. Progress: teal bar + "اتوزّع X من Y".
         StepProgress(tr("اتوزّع $done من $total", "Assigned $done of $total"), if (total == 0) 0f else done.toFloat() / total)
+    }
+}
+
+/**
+ * Multi-unit line ("5× Nachos"). Closed: lime "5×" badge, name, everyone on it, "4 of 5 assigned" (warning tint while
+ * a unit has nobody) and a chevron; tapping opens it. Open: a "الكل سوا" row (the whole line split equally — today's
+ * behaviour) and one row per unit ("Nachos 1…5", unit price) that toggles the selected person on that unit only.
+ * Per-unit actions: "كل وحدة على الكل" and "رجّعها قسمة واحدة".
+ */
+@Composable
+private fun MultiUnitCard(item: com.billsplitter.app.feature.bill.domain.model.BillItem, uiState: AssignUiState, onIntent: (AssignIntent) -> Unit) {
+    val bill = uiState.bill
+    val open = item.id in uiState.expanded
+    val perUnit = bill.isPerUnit(item)
+    val done = bill.assignedUnits(item)
+    val who = bill.peopleOn(item)
+    val active = uiState.activePersonId
+    val border by androidx.compose.animation.animateColorAsState(if (active != null && active in who) AppColors.Hero else Color.Transparent, label = "unitBorder")
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AppColors.Card).border(2.dp, border, RoundedCornerShape(20.dp))
+            .animateContentSize(),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().clickable { onIntent(AssignIntent.ItemExpandToggled(item.id)) }.padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "${item.qty}×", modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(AppColors.Action).padding(horizontal = 7.dp, vertical = 3.dp),
+                style = MaterialTheme.typography.labelLarge.copy(color = AppColors.OnAction, fontWeight = FontWeight.Bold),
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(item.name, style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (who.isNotEmpty()) Avatars(bill, who)
+                    Text(
+                        when {
+                            done == 0 -> tr("مش متوزّع", "Not assigned")
+                            perUnit -> tr("اتوزّع $done من ${item.qty}", "$done of ${item.qty} assigned")
+                            else -> tr("متقسّم على ${who.size}", "Shared by ${who.size}")
+                        },
+                        style = MaterialTheme.typography.bodySmall.copy(color = if (done < item.qty) AppColors.OnPeach else AppColors.Text2, fontWeight = FontWeight.SemiBold),
+                    )
+                }
+            }
+            Text(item.price.formatShort(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
+            AppIconView(AppIcon.ChevronLeft, Modifier.rotate(if (open) 90f else -90f), size = 18.dp, tint = AppColors.Text2)
+        }
+        if (open) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            UnitRow(
+                label = tr("الكل سوا", "All together"), sub = tr("قسمة واحدة على اللي يختارهم", "One split between the people picked"),
+                price = item.price, people = if (perUnit) emptySet() else bill.assignments[item.id].orEmpty(), bill = bill, active = active,
+            ) { onIntent(AssignIntent.ItemClicked(item.id)) }
+            Text(tr("أو وحدة وحدة", "Or unit by unit"), style = MaterialTheme.typography.labelMedium.copy(color = AppColors.Text2), modifier = Modifier.padding(top = 4.dp))
+            for (k in 0 until item.qty) {
+                UnitRow(
+                    label = "${item.name} ${k + 1}", sub = null, price = item.unitPrice,
+                    people = bill.unitPeople(item, k), bill = bill, active = active,
+                ) { onIntent(AssignIntent.UnitClicked(item.id, k)) }
+            }
+            if (perUnit) Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.padding(top = 4.dp)) {
+                com.billsplitter.app.core.ui.TextLink(tr("كل وحدة على الكل", "Every unit on everyone"), { onIntent(AssignIntent.UnitsReset(item.id, everyone = true)) })
+                com.billsplitter.app.core.ui.TextLink(tr("رجّعها قسمة واحدة", "Back to one split"), { onIntent(AssignIntent.UnitsReset(item.id, everyone = false)) })
+            }
+            if (perUnit && done < item.qty) com.billsplitter.app.core.ui.InfoStrip(
+                tr("فاضل ${item.qty - done} من غير حد", "${item.qty - done} still have nobody"), com.billsplitter.app.core.ui.StripKind.Warning,
+            )
+        }
+    }
+}
+
+/** One unit (or "all together") row: check box for the selected person, label, avatars on it, price. */
+@Composable
+private fun UnitRow(label: String, sub: String?, price: Double, people: Set<String>, bill: com.billsplitter.app.feature.bill.domain.model.Bill, active: String?, onClick: () -> Unit) {
+    val mine = active != null && active in people
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (mine) AppColors.Mint.copy(alpha = 0.5f) else AppColors.Bg3.copy(alpha = 0.5f))
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(if (mine) AppColors.Action else AppColors.Border.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+            if (mine) AppIconView(AppIcon.Check, size = 14.dp, tint = AppColors.OnAction)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 1)
+            if (sub != null) Text(sub, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 11.sp))
+        }
+        if (people.isNotEmpty()) Avatars(bill, people) else Text("—", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnPeach))
+        Text(price.formatShort(), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+    }
+}
+
+/** Overlapping 22dp initials of [ids] in the people-strip tint order. */
+@Composable
+private fun Avatars(bill: com.billsplitter.app.feature.bill.domain.model.Bill, ids: Set<String>) {
+    Row {
+        bill.people.withIndex().filter { it.value.id in ids }.forEachIndexed { k, (pi, p) ->
+            Box(Modifier.offset(x = (-6 * k).dp).size(22.dp).clip(CircleShape).background(AppColors.Card).padding(2.dp)) { Initial(p.name, pi, 18.dp, 9.sp) }
+        }
     }
 }
 

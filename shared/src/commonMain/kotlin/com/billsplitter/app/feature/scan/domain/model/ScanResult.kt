@@ -5,7 +5,8 @@
  */
 package com.billsplitter.app.feature.scan.domain.model
 
-data class ScannedItem(val name: String, val price: Double)
+/** [price] = line total; [qty] = printed quantity (1 when not printed). */
+data class ScannedItem(val name: String, val price: Double, val qty: Int = 1)
 
 data class ScanResult(
     val items: List<ScannedItem>,
