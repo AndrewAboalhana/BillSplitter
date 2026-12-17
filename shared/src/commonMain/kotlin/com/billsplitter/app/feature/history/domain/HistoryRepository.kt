@@ -13,4 +13,8 @@ interface HistoryRepository {
     val entries: StateFlow<List<HistoryEntry>>
     fun add(entry: HistoryEntry)
     fun clear()
+    /** Delete one bill. */
+    fun remove(id: Long)
+    /** Put a deleted bill back in its place (newest first). */
+    fun restore(entry: HistoryEntry)
 }

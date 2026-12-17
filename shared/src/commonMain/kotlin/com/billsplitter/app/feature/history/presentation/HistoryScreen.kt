@@ -14,6 +14,7 @@
 package com.billsplitter.app.feature.history.presentation
 
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxHeight
 import com.billsplitter.app.core.ui.sameMonth
 import com.billsplitter.app.core.ui.dayLabel
 import com.billsplitter.app.core.ui.nowMs
@@ -68,7 +69,15 @@ fun HistoryScreen(viewModel: HistoryViewModel = koinViewModel()) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     CollectEffects(viewModel.effect) { effect ->
-        when (effect) { is HistoryUiEffect.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) } }
+        when (effect) {
+            is HistoryUiEffect.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
+            is HistoryUiEffect.ShowUndo -> scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                if (snackbar.showSnackbar(effect.message, actionLabel = effect.action, duration = androidx.compose.material3.SnackbarDuration.Short) == androidx.compose.material3.SnackbarResult.ActionPerformed) {
+                    viewModel.onIntent(HistoryIntent.UndoDelete)
+                }
+            }
+        }
     }
     HistoryContent(uiState, snackbar, viewModel::onIntent)
 }
@@ -99,6 +108,8 @@ private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState,
                 shown.forEachIndexed { i, e ->
                     if (i > 0) com.billsplitter.app.core.ui.RowDivider()
                     val (bg, fg) = tint(i)
+                    // Swipe either way to delete this bill (snackbar offers Undo).
+                    SwipeToDelete(key = e.id, onDelete = { onIntent(HistoryIntent.DeleteSwiped(e.id)) }) {
                     com.billsplitter.app.core.ui.ListRow(
                         title = e.merchant.ifBlank { formatDateTime(e.createdAtMs + 2 * 3_600_000L).takeLast(5).let { tr("فاتورة الساعة $it", "Bill at $it") } },
                         caption = tr("${e.people.size} أشخاص · ${e.itemCount} أصناف · ", "${e.people.size} people · ${e.itemCount} items · ") + dayLabel(e.createdAtMs, now),
@@ -112,6 +123,7 @@ private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState,
                         trailing = e.total.format2(),
                         onClick = { onIntent(HistoryIntent.ToggleExpanded(e.id)) },
                     )
+                    }
                     if (uiState.expandedId == e.id) {
                         Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             e.people.forEach { p -> com.billsplitter.app.core.ui.BreakdownRow(p.name, "${p.total.format2()} ${currencyLabel(e.currency)}") }
@@ -168,4 +180,26 @@ private fun FilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
 private fun HistoryPreview() {
     val e = HistoryEntry(1, 1_764_900_000_000, tr("ج.م", "EGP"), 491.6, 3, listOf(HistoryPerson(tr("أحمد", "Ahmed"), 318.1), HistoryPerson(tr("سارة", "Sara"), 173.5)))
     AppTheme { HistoryContent(HistoryUiState(entries = listOf(e), expandedId = 1), remember { SnackbarHostState() }) {} }
+}
+
+/** Swipe a row away (either direction) → red strip with a trash icon underneath → [onDelete]. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToDelete(key: Any, onDelete: () -> Unit, content: @Composable () -> Unit) {
+    val state = androidx.compose.material3.rememberSwipeToDismissBoxState()
+    androidx.compose.runtime.LaunchedEffect(state.currentValue) {
+        if (state.currentValue != androidx.compose.material3.SwipeToDismissBoxValue.Settled) { onDelete(); state.snapTo(androidx.compose.material3.SwipeToDismissBoxValue.Settled) }
+    }
+    androidx.compose.runtime.key(key) {
+        androidx.compose.material3.SwipeToDismissBox(
+            state = state,
+            backgroundContent = {
+                Row(
+                    Modifier.fillMaxWidth().fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(AppColors.Red.copy(alpha = 0.14f)).padding(horizontal = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = if (state.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd) Arrangement.Start else Arrangement.End,
+                ) { com.billsplitter.app.core.ui.AppIconView(AppIcon.Trash, size = 20.dp, tint = AppColors.Red) }
+            },
+        ) { androidx.compose.foundation.layout.Box(Modifier.background(AppColors.Card)) { content() } }
+    }
 }

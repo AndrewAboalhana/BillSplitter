@@ -7,6 +7,9 @@ package com.billsplitter.app.feature.history.presentation
 
 sealed interface HistoryIntent {
     data class ToggleExpanded(val id: Long) : HistoryIntent
+    /** Swiped a bill away; [UndoDelete] brings it back (snackbar action). */
+    data class DeleteSwiped(val id: Long) : HistoryIntent
+    data object UndoDelete : HistoryIntent
     data object ClearClicked : HistoryIntent
     data object ClearConfirmed : HistoryIntent
     data object DialogDismissed : HistoryIntent

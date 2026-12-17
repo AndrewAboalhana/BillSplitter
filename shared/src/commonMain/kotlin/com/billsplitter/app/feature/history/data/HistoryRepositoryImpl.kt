@@ -61,6 +61,16 @@ class HistoryRepositoryImpl(
         save()
     }
 
+    override fun remove(id: Long) {
+        _entries.value = _entries.value.filterNot { it.id == id }
+        save()
+    }
+
+    override fun restore(entry: HistoryEntry) {
+        _entries.value = (_entries.value.filterNot { it.id == entry.id } + entry).sortedByDescending { it.createdAtMs }.take(MAX)
+        save()
+    }
+
     override fun clear() {
         _entries.value = emptyList()
         store.remove(key)
