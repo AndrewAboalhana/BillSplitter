@@ -219,6 +219,7 @@ val historyModule = module {
     single<HistoryRepository> { HistoryRepositoryImpl(get(), get<AuthRepository>().user) }
     factory { ObserveHistoryUseCase(get()) }
     factory { ClearHistoryUseCase(get()) }
+    factory { com.billsplitter.app.feature.history.domain.usecase.DeleteHistoryEntryUseCase(get()) }
     factory { SaveBillToHistoryUseCase(get(), get()) }
     viewModelOf(::HistoryViewModel)
 }

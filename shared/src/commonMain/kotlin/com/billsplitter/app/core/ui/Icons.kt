@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.core.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -50,7 +51,10 @@ enum class AppIcon(vararg val paths: String) {
 @Composable
 fun AppIconView(icon: AppIcon, modifier: Modifier = Modifier, size: Dp = 24.dp, tint: Color = AppColors.Text, strokeWidth: Float = 2f) {
     val parsed = remember(icon) { icon.paths.map { PathParser().parsePathString(it).toPath() } }
-    Canvas(modifier.size(size)) {
+    // Directional glyphs are drawn for Arabic (RTL, "forward" = left). In LTR they are mirrored so a row chevron
+    // points right and the back button (which flips the chevron itself) points left.
+    val mirror = icon == AppIcon.ChevronLeft && androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Ltr
+    Canvas(modifier.size(size).let { if (mirror) it.graphicsLayer(scaleX = -1f) else it }) {
         val k = this.size.width / 24f
         scale(k, k, pivot = Offset.Zero) {
             parsed.forEach { p: Path ->

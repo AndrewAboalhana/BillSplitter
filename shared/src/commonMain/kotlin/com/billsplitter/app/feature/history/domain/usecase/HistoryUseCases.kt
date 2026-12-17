@@ -17,6 +17,12 @@ class ObserveHistoryUseCase(private val repository: HistoryRepository) {
     operator fun invoke() = repository.entries
 }
 
+/** Swipe-to-delete one bill; [undo] puts it back. */
+class DeleteHistoryEntryUseCase(private val repository: HistoryRepository) {
+    operator fun invoke(id: Long) = repository.remove(id)
+    fun undo(entry: com.billsplitter.app.feature.history.domain.model.HistoryEntry) = repository.restore(entry)
+}
+
 class ClearHistoryUseCase(private val repository: HistoryRepository) {
     operator fun invoke() = repository.clear()
 }
