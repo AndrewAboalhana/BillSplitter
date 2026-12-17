@@ -26,8 +26,18 @@ class CalculateSharesUseCase {
     operator fun invoke(bill: Bill): List<PersonShare> {
         val subs = bill.people.map { person ->
             bill.items.mapNotNull { item ->
-                val ids = bill.assignments[item.id].orEmpty()
-                if (person.id in ids) ShareLine(item.name, item.price / ids.size, ids.size) else null
+                if (bill.isPerUnit(item)) {
+                    // Each unit is split only among the people on that unit.
+                    var share = 0.0; var units = 0; var maxSplit = 1
+                    for (k in 0 until item.qty) {
+                        val ids = bill.unitPeople(item, k)
+                        if (person.id in ids) { share += item.unitPrice / ids.size; units++; maxSplit = maxOf(maxSplit, ids.size) }
+                    }
+                    if (units > 0) ShareLine(item.name, share, maxSplit, units) else null
+                } else {
+                    val ids = bill.assignments[item.id].orEmpty()
+                    if (person.id in ids) ShareLine(item.name, item.price / ids.size, ids.size) else null
+                }
             }
         }
         val subtotals = subs.map { lines -> lines.sumOf { it.share } }

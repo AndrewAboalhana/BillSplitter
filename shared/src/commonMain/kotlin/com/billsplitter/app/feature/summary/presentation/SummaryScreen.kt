@@ -146,7 +146,7 @@ private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState,
                     )
                     if (expanded) {
                         Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            share.lines.forEach { l -> BreakdownRow(l.name + if (l.splitCount > 1) " ÷${l.splitCount}" else "", l.share.format2()) }
+                            share.lines.forEach { l -> BreakdownRow(l.name + when { l.units > 0 -> " ×${l.units}"; l.splitCount > 1 -> " ÷${l.splitCount}"; else -> "" }, l.share.format2()) }
                             if (share.discount > 0) BreakdownRow(tr("الخصم", "Discount"), "-${share.discount.format2()}")
                             if (uiState.serviceRate > 0) BreakdownRow(tr("الخدمة ${uiState.serviceRate.toInputText()}%", "Service ${uiState.serviceRate.toInputText()}%"), share.service.format2())
                             if (uiState.vatRate > 0) BreakdownRow(tr("الضريبة ${uiState.vatRate.toInputText()}%", "VAT ${uiState.vatRate.toInputText()}%"), share.vat.format2())

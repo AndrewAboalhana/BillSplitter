@@ -22,6 +22,15 @@ class ParseScanJsonTest {
     }
 
     @Test
+    fun readsQuantityDefaultingToOne() {
+        val r = parseScanJson("""{"items":[{"name":"Nachos","qty":5,"price":250},{"name":"Tea","price":20},{"name":"X","qty":0,"price":1}]}""")
+        assertEquals(5, r.items[0].qty)
+        assertEquals(250.0, r.items[0].price)
+        assertEquals(1, r.items[1].qty)
+        assertEquals(1, r.items[2].qty)
+    }
+
+    @Test
     fun readsMerchantAndIgnoresBlank() {
         val r = parseScanJson("""{"merchant":"  Zooba  ","items":[{"name":"a","price":5}]}""")
         assertEquals("Zooba", r.merchant)
@@ -55,5 +64,15 @@ class ParseScanJsonTest {
     fun oldReplyWithoutExtrasStillParses() {
         val r = parseScanJson("""{"items":[{"name":"a","price":1}],"serviceRate":12,"vatRate":14}""")
         assertEquals(null, r.delivery); assertEquals(false, r.discountPercent)
+    }
+}
+
+/** The client copy of the prompt asks for qty + line totals (the Edge Function copy must say the same). */
+class ReceiptPromptTest {
+    @Test
+    fun promptAsksForQuantityAndLineTotal() {
+        val p = com.billsplitter.app.feature.scan.data.source.EXTRACT_PROMPT
+        kotlin.test.assertTrue("\"qty\"" in p)
+        kotlin.test.assertTrue("line total" in p)
     }
 }

@@ -180,6 +180,8 @@ val billModule = module {
     factory { RemovePersonUseCase(get()) }
     factory { com.billsplitter.app.feature.bill.domain.usecase.MarkMeUseCase(get()) }
     factory { ToggleAssignmentUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.ToggleUnitAssignmentUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.ResetUnitsUseCase(get()) }
     factory { AssignAllToEveryoneUseCase(get()) }
     factory { CalculateSharesUseCase() }
 }

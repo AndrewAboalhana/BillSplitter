@@ -244,3 +244,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ Scan review: tap an item to edit its name/price inline (AI misreads).
 - ✅ Force update: `app_config` table (migration 20261212130000, public read) — min_version blocks with ForceUpdateScreen, latest_version shows a dismissible dialog. Android versionCode / iOS CFBundleVersion. 👤 run `supabase db push --remote`; to force an update raise `min_version` for the platform row.
 - ✅ Bugs: chevrons mirror in English (row chevrons point right, back points left); History: swipe a bill to delete it (Undo in the snackbar).
+- ✅ Multi-unit items ("5× Nachos"): AI returns qty (prompt updated in both copies), scan review shows the 5× badge + unit price and edits qty with −/+, Assign card opens into "all together" + one row per unit (per-unit split, "4 of 5 assigned", reset links). Tests: MultiUnitItemsTest, qty parsing, prompt. 👤 redeploy `scan-receipt` for the new prompt.

@@ -77,6 +77,7 @@ internal fun parseScanJson(raw: String): ScanResult {
         ScannedItem(
             name = o["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: tr("صنف", "Item"),
             price = o["price"]?.num() ?: 0.0,
+            qty = (o["qty"]?.num()?.toInt() ?: 1).coerceIn(1, 99),
         )
     }
     return ScanResult(

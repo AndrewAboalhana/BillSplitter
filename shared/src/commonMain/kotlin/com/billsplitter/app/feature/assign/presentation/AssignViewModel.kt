@@ -16,6 +16,8 @@ class AssignViewModel(
     private val observeBill: ObserveBillUseCase,
     private val toggleAssignment: ToggleAssignmentUseCase,
     private val assignAll: AssignAllToEveryoneUseCase,
+    private val toggleUnit: com.billsplitter.app.feature.bill.domain.usecase.ToggleUnitAssignmentUseCase,
+    private val resetUnits: com.billsplitter.app.feature.bill.domain.usecase.ResetUnitsUseCase,
     private val calculateShares: com.billsplitter.app.feature.bill.domain.usecase.CalculateSharesUseCase,
 ) : BaseViewModel<AssignIntent, AssignUiState, AssignUiEffect>(AssignUiState()) {
 
@@ -38,6 +40,9 @@ class AssignViewModel(
             is AssignIntent.PersonSelected -> setState { copy(activePersonId = intent.personId) }
             is AssignIntent.ItemClicked -> uiState.value.activePersonId?.let { toggleAssignment(intent.itemId, it) }
             AssignIntent.SplitAllClicked -> assignAll()
+            is AssignIntent.ItemExpandToggled -> setState { copy(expanded = if (intent.itemId in expanded) expanded - intent.itemId else expanded + intent.itemId) }
+            is AssignIntent.UnitClicked -> uiState.value.activePersonId?.let { toggleUnit(intent.itemId, intent.k, it) }
+            is AssignIntent.UnitsReset -> resetUnits(intent.itemId, intent.everyone)
             is AssignIntent.ItemPersonToggled -> toggleAssignment(intent.itemId, intent.personId)
             AssignIntent.NextClicked -> sendEffect(AssignUiEffect.Navigation.ToSummary)
             AssignIntent.BackClicked -> sendEffect(AssignUiEffect.Navigation.NavigateBack)
