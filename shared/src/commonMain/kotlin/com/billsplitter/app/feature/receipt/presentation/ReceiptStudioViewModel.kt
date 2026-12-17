@@ -55,7 +55,7 @@ class ReceiptStudioViewModel(
                     val t = calculateShares.totals(bill)
                     val now = com.billsplitter.app.core.ui.nowMs()
                     ReceiptData(
-                        lines = shares.map { s -> ReceiptLine(s.person.name, s.total.format2(), s.lines.map { it.name }.distinct().take(3).joinToString(" · ")) },
+                        lines = shares.map { s -> ReceiptLine(s.person.name, s.total.format2(), s.lines.map { l -> if (l.units > 1) "${l.name} ×${l.units}" else l.name }.distinct().take(3).joinToString(" · ")) },
                         total = t.total.format2(),
                         currency = bill.currency.ifBlank { tr("ج.م", "EGP") },
                         title = bill.merchant.trim(),
