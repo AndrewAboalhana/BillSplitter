@@ -107,13 +107,13 @@ private fun kotlinx.serialization.json.JsonElement.num(): Double? {
 }
 
 /**
- * Guards against the AI reading a quantity from the wrong row: when it also gave a unit price and
- * unit × qty doesn't match the line total, trust the prices (qty = total ÷ unit when that is a whole number, else 1).
+ * The price columns are read far more reliably than the small quantity column, so when the AI gives a unit price,
+ * the quantity is total ÷ unit (when that is a whole number) — this fixes a qty read from the wrong row and a qty
+ * the AI missed. Without a usable unit price, the AI's qty is kept.
  */
 internal fun consistentQty(qty: Int, unitPrice: Double?, total: Double): Int {
     if (unitPrice == null || unitPrice <= 0.0 || total <= 0.0) return qty
-    if (kotlin.math.abs(unitPrice * qty - total) <= 0.01 * total + 0.01) return qty
     val derived = total / unitPrice
     val rounded = kotlin.math.round(derived)
-    return if (rounded >= 1 && kotlin.math.abs(derived - rounded) < 0.01) rounded.toInt().coerceIn(1, 99) else 1
+    return if (rounded >= 1 && kotlin.math.abs(derived - rounded) < 0.01) rounded.toInt().coerceIn(1, 99) else qty
 }

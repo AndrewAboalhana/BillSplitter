@@ -36,6 +36,8 @@ class ParseScanJsonTest {
         val r = parseScanJson("""{"items":[{"name":"Sawabe","qty":4,"unitPrice":29,"price":29},{"name":"Foul","qty":1,"unitPrice":24,"price":96}]}""")
         assertEquals(1, r.items[0].qty)
         assertEquals(4, r.items[1].qty)
+        // Missed qty: unit 30, total 90 → 3.
+        assertEquals(3, parseScanJson("""{"items":[{"name":"F","qty":1,"unitPrice":30,"price":90}]}""").items[0].qty)
     }
 
     @Test
