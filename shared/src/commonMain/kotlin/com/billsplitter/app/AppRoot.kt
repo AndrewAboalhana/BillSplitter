@@ -61,6 +61,9 @@ fun AppRoot() {
         var showSplash by remember { mutableStateOf(true) }
         val pushRegistrar = koinInject<com.billsplitter.app.core.push.PushRegistrar>()
         LaunchedEffect(Unit) { pushRegistrar.start() }
+        // Admin stats: last seen / platform / build (best effort, see TrackSessionUseCase).
+        val trackSession = koinInject<com.billsplitter.app.feature.session.domain.usecase.TrackSessionUseCase>()
+        LaunchedEffect(Unit) { trackSession() }
         val homeVm: com.billsplitter.app.feature.home.presentation.HomeViewModel = org.koin.compose.viewmodel.koinViewModel()
         val onboardingSeen = koinInject<IsOnboardingSeenUseCase>()
         val startNavigator = koinInject<AppNavigator>()

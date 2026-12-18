@@ -273,6 +273,8 @@ val updateModule = module {
 
     factory { com.billsplitter.app.feature.update.domain.usecase.CheckForUpdateUseCase(get(), get()) }
     factory { com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase(get()) }
+    single<com.billsplitter.app.feature.session.domain.repository.SessionRepository> { com.billsplitter.app.feature.session.data.SessionRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.session.domain.usecase.TrackSessionUseCase(get(), get(), get()) }
     viewModelOf(::UpdateViewModel)
 }
 
