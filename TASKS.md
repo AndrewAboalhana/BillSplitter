@@ -271,3 +271,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
   - Firebase Crashlytics + Analytics (Android). ⚠️ not verified on a device.
   👤 db push; enable pg_cron (Database → Extensions) for campaigns; redeploy scan-receipt + send-push; set support_email.
 - ✅ Pro build: audience targeting by plan (migration 20261218140000_control_pro: audience_matches uses is_pro), flags.pro pauses new subscriptions + hides "جرّب Pro" for free users.
+- ✅ Daily encrypted DB backup workflow (`.github/workflows/db-backup.yml`). Needs secrets SUPABASE_DB_URL + BACKUP_PASSPHRASE; schedule runs only once it's on the default branch (not verified yet).
