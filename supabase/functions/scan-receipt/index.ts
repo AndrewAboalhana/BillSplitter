@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
   if (quotaError || !quota?.[0]) return json(500, { error: "quota_unavailable" });
   const q = quota[0];
   if (!q.allowed) {
-    return await logEvent(admin, user.id, false, "limit", null, null), json(429, { error: "daily_limit_reached", used: q.used, limit: q.daily_limit, resets_at: q.resets_at });
+    return await logEvent(admin, user.id, false, "limit_account", null, null), json(429, { error: "daily_limit_reached", used: q.used, limit: q.daily_limit, resets_at: q.resets_at });
   }
 
   let devUsed = q.used;
@@ -108,7 +108,7 @@ Deno.serve(async (req) => {
     devUsed = devRes[0].used;
     if (!devRes[0].allowed) {
       await admin.rpc("refund_scan_quota", { p_user: user.id });
-      return await logEvent(admin, user.id, false, "limit", null, null), json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
+      return await logEvent(admin, user.id, false, "limit_device", null, null), json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
     }
 
     // Second cap per network address (salted hash) so many anonymous accounts can't multiply the daily limit.
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
     if (!ipAllowed) {
       await admin.rpc("refund_scan_quota", { p_user: user.id });
       await admin.rpc("refund_scan_quota_device", { p_device: deviceId });
-      return await logEvent(admin, user.id, false, "limit", null, null), json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
+      return await logEvent(admin, user.id, false, "limit_ip", null, null), json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
     }
   }
 

@@ -83,8 +83,14 @@ begin
     'mau', (select count(*) from profiles where last_seen_at >= now() - interval '30 days'),
     'scans_today', (select count(*) from scan_events where at >= current_date),
     'scans_ok_today', (select count(*) from scan_events where at >= current_date and ok),
+    'scans_limit_today', (select count(*) from scan_events where at >= current_date and error like 'limit%'),
+    'scans_fail_1h', (select count(*) from scan_events where at >= now() - interval '1 hour' and not ok and coalesce(error, '') not like 'limit%'),
+    'scans_1h', (select count(*) from scan_events where at >= now() - interval '1 hour' and coalesce(error, '') not like 'limit%'),
     'groups', (select count(*) from groups),
+    'groups_7d', (select count(*) from groups where created_at >= now() - interval '7 days'),
     'bills_saved', (select count(*) from bill_history),
+    'bills_7d', (select count(*) from bill_history where created_at >= now() - interval '7 days'),
+    'pushes_7d', (select count(*) from notifications where kind = 'announcement' and created_at >= now() - interval '7 days'),
     'banned', (select count(*) from profiles where banned),
     'platforms', (select coalesce(jsonb_object_agg(coalesce(platform, 'unknown'), n), '{}') from (select platform, count(*) n from profiles group by platform) p),
     'below_min', (select count(*) from profiles p join app_config c on c.platform = p.platform
@@ -96,9 +102,14 @@ begin
       'in_group', (select count(distinct user_id) from group_members where user_id is not null)),
     'new_users_30d', (select coalesce(jsonb_agg(jsonb_build_object('day', d, 'n', n) order by d), '[]') from
       (select created_at::date d, count(*) n from profiles where created_at >= current_date - 29 group by 1) x),
-    'scans_30d', (select coalesce(jsonb_agg(jsonb_build_object('day', d, 'ok', ok, 'fail', fail) order by d), '[]') from
-      (select at::date d, count(*) filter (where ok) ok, count(*) filter (where not ok) fail
-       from scan_events where at >= current_date - 29 group by 1) y)
+    'scans_30d', (select coalesce(jsonb_agg(jsonb_build_object('day', d, 'ok', ok, 'fail', fail, 'limit', lim) order by d), '[]') from
+      (select at::date d, count(*) filter (where ok) ok, count(*) filter (where not ok and coalesce(error, '') not like 'limit%') fail,
+              count(*) filter (where error like 'limit%') lim
+       from scan_events where at >= current_date - 29 group by 1) y),
+    'scans_24h', (select coalesce(jsonb_agg(jsonb_build_object('hour', h, 'ok', ok, 'fail', fail, 'limit', lim) order by h), '[]') from
+      (select date_trunc('hour', at) h, count(*) filter (where ok) ok, count(*) filter (where not ok and coalesce(error, '') not like 'limit%') fail,
+              count(*) filter (where error like 'limit%') lim
+       from scan_events where at >= now() - interval '24 hours' group by 1) z)
   ) into r;
   return r;
 end $$;
@@ -148,20 +159,32 @@ declare d int := least(greatest(p_days, 1), 90);
 begin
   perform assert_admin();
   return jsonb_build_object(
-    'total', (select count(*) from scan_events where at >= now() - make_interval(days => d)),
+    'total', (select count(*) from scan_events where coalesce(error, '') not like 'limit%' and at >= now() - make_interval(days => d)),
+    'today', (select count(*) from scan_events where coalesce(error, '') not like 'limit%' and at >= current_date),
+    'ok_today', (select count(*) from scan_events where ok and at >= current_date),
+    'limits_today', (select coalesce(jsonb_object_agg(error, n), '{}') from (select error, count(*) n from scan_events
+               where error like 'limit%' and at >= current_date group by error) l),
     'ok', (select count(*) from scan_events where ok and at >= now() - make_interval(days => d)),
     'avg_ms', (select round(avg(ms)) from scan_events where ok and at >= now() - make_interval(days => d)),
     'avg_items', (select round(avg(items)::numeric, 1) from scan_events where ok and at >= now() - make_interval(days => d)),
     'errors', (select coalesce(jsonb_object_agg(error, n), '{}') from (select error, count(*) n from scan_events
-               where not ok and at >= now() - make_interval(days => d) group by error) e),
+               where not ok and coalesce(error, '') not like 'limit%' and at >= now() - make_interval(days => d) group by error) e),
     'by_hour', (select coalesce(jsonb_agg(jsonb_build_object('hour', h, 'n', n, 'avg_ms', ms) order by h), '[]') from
                (select extract(hour from at at time zone 'Africa/Cairo')::int h, count(*) n, round(avg(ms)) ms
                 from scan_events where at >= now() - make_interval(days => d) group by 1) x),
     'limit_hits_today', jsonb_build_object(
       'account', (select count(*) from scan_usage where day = current_date and count >= scan_daily_limit()),
       'ip', (select count(*) from scan_ip_usage where day = current_date and count >= 10)),
-    'top_users_today', (select coalesce(jsonb_agg(jsonb_build_object('user_id', user_id, 'n', count) order by count desc), '[]') from
-               (select user_id, count from scan_usage where day = current_date order by count desc limit 10) t));
+    'top_today', (select coalesce(jsonb_agg(x order by (x ->> 'n')::int desc), '[]') from (
+               (select jsonb_build_object('kind', 'account', 'id', s.user_id, 'label', coalesce(p.display_name, s.user_id::text),
+                  'n', s.count, 'banned', coalesce(p.banned, false), 'at_limit', s.count >= scan_daily_limit()) x
+                from scan_usage s left join profiles p on p.id = s.user_id where s.day = current_date order by s.count desc limit 8)
+               union all
+               (select jsonb_build_object('kind', 'ip', 'label', left(ip_hash, 10) || '…', 'n', count, 'at_limit', count >= 10)
+                from scan_ip_usage where day = current_date order by count desc limit 4)
+               union all
+               (select jsonb_build_object('kind', 'device', 'label', left(encode(device_hash, 'hex'), 10) || '…', 'n', count, 'at_limit', count >= scan_daily_limit())
+                from scan_device_usage where day = current_date order by count desc limit 4)) u));
 end $$;
 
 create or replace function public.admin_groups(p_limit int default 50, p_offset int default 0) returns jsonb
@@ -184,6 +207,15 @@ begin
                  (select max(created_at) from expenses e where e.group_id = g.id) last_activity
                from groups g left join profiles p on p.id = g.created_by
                order by last_activity desc nulls last limit least(greatest(p_limit, 1), 200) offset greatest(p_offset, 0)) g));
+end $$;
+
+-- Active users (30 days) per build, so the dashboard can show who a new min/latest version would hit.
+create or replace function public.admin_version_counts(p_platform text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+begin
+  perform assert_admin();
+  return (select coalesce(jsonb_object_agg(app_version, n), '{}') from (select app_version, count(*) n from profiles
+    where platform = p_platform and app_version is not null and last_seen_at >= now() - interval '30 days' group by app_version) v);
 end $$;
 
 create or replace function public.admin_list_campaigns() returns setof public.campaigns
@@ -313,7 +345,7 @@ do $$
 declare f text;
 begin
   foreach f in array array['assert_admin()', 'admin_overview()', 'admin_users(text,text,int,int)', 'admin_user(uuid)',
-    'admin_scan_stats(int)', 'admin_groups(int,int)', 'admin_list_campaigns()', 'admin_list_offers()', 'admin_config()',
+    'admin_scan_stats(int)', 'admin_groups(int,int)', 'admin_version_counts(text)', 'admin_list_campaigns()', 'admin_list_offers()', 'admin_config()',
     'admin_audit_log(int)', 'admin_set_ban(uuid,boolean,text)', 'admin_reset_scans(uuid)', 'admin_update_config(jsonb,text)',
     'admin_save_campaign(jsonb)', 'admin_save_offer(jsonb)'] loop
     execute format('revoke all on function public.%s from public, anon', f);
