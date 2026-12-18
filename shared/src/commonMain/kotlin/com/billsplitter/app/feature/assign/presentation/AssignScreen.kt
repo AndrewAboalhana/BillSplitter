@@ -241,6 +241,21 @@ private fun MultiUnitCard(item: com.billsplitter.app.feature.bill.domain.model.B
     }
 }
 
+/** Member initials that toggle on/off (group item split); faded when off. Scrolls when the group is big. */
+@Composable
+private fun MemberToggles(bill: com.billsplitter.app.feature.bill.domain.model.Bill, on: Set<String>, size: androidx.compose.ui.unit.Dp = 28.dp, onToggle: (String) -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        bill.people.forEachIndexed { pi, p ->
+            Box(Modifier.clip(CircleShape).clickable { onToggle(p.id) }) {
+                if (p.id in on) Initial(p.name, pi, size, (size.value * 0.43f).sp)
+                else Box(Modifier.size(size).clip(CircleShape).background(AppColors.Bg3), contentAlignment = Alignment.Center) {
+                    Text(p.name.trim().take(1), style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFA4ADA7), fontSize = (size.value * 0.43f).sp, fontWeight = FontWeight.SemiBold))
+                }
+            }
+        }
+    }
+}
+
 /** One unit as a compact chip: number, who's on it (or "—"), unit price; mint + forest border when the selected person has it. */
 @Composable
 private fun UnitChip(label: String, price: Double, people: Set<String>, bill: com.billsplitter.app.feature.bill.domain.model.Bill, active: String?, modifier: Modifier, onClick: () -> Unit) {
@@ -305,22 +320,42 @@ private fun GroupItemSplitContent(uiState: AssignUiState, snackbar: SnackbarHost
         com.billsplitter.app.core.ui.SplitCard(gap = 0.dp, padding = 16.dp) {
             bill.items.forEachIndexed { i, item ->
                 if (i > 0) com.billsplitter.app.core.ui.RowDivider()
-                val who = bill.assignments[item.id].orEmpty()
-                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val perUnit = bill.isPerUnit(item)
+                val open = item.qty > 1 && item.id in uiState.expanded
+                Row(
+                    Modifier.fillMaxWidth().let { if (item.qty > 1) it.clickable { onIntent(AssignIntent.ItemExpandToggled(item.id)) } else it }.padding(vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (item.qty > 1) Text(
+                        "${item.qty}×", modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(AppColors.Action).padding(horizontal = 6.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelMedium.copy(color = AppColors.OnAction, fontWeight = FontWeight.Bold),
+                    )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(item.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, fontSize = 14.sp))
-                        Text("${item.price.formatShort()} ${com.billsplitter.app.core.ui.currencyLabel(bill.currency)}", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+                        Text(
+                            "${item.price.formatShort()} ${com.billsplitter.app.core.ui.currencyLabel(bill.currency)}" +
+                                if (perUnit) tr(" · اتوزّع ${bill.assignedUnits(item)} من ${item.qty}", " · ${bill.assignedUnits(item)} of ${item.qty} assigned") else "",
+                            style = MaterialTheme.typography.bodySmall.copy(color = if (perUnit && !bill.isAssigned(item)) AppColors.OnPeach else AppColors.Text2),
+                        )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        bill.people.forEachIndexed { pi, p ->
-                            val on = p.id in who
-                            Box(Modifier.clip(CircleShape).clickable { onIntent(AssignIntent.ItemPersonToggled(item.id, p.id)) }) {
-                                if (on) Initial(p.name, pi, 28.dp, 12.sp)
-                                else Box(Modifier.size(28.dp).clip(CircleShape).background(AppColors.Bg3), contentAlignment = Alignment.Center) {
-                                    Text(p.name.trim().take(1), style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFA4ADA7), fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
-                                }
-                            }
+                    // Whole line: member toggles (hidden while the line is split unit by unit).
+                    if (!perUnit) MemberToggles(bill, bill.assignments[item.id].orEmpty()) { pid -> onIntent(AssignIntent.ItemPersonToggled(item.id, pid)) }
+                    if (item.qty > 1) AppIconView(AppIcon.ChevronLeft, Modifier.rotate(if (open) 90f else -90f), size = 16.dp, tint = AppColors.Text2)
+                }
+                // Open multi-unit line: one row per unit with its own member toggles.
+                if (open) Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (k in 0 until item.qty) {
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppColors.Bg3.copy(alpha = 0.5f)).padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("${item.name} ${k + 1}", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text(item.unitPrice.formatShort(), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+                            MemberToggles(bill, bill.unitPeople(item, k), size = 24.dp) { pid -> onIntent(AssignIntent.UnitPersonToggled(item.id, k, pid)) }
                         }
+                    }
+                    if (perUnit) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallChip(tr("رجّعها قسمة واحدة", "Back to one split"), false) { onIntent(AssignIntent.UnitsReset(item.id, everyone = false)) }
                     }
                 }
             }
@@ -344,7 +379,7 @@ private fun GroupItemSplitContent(uiState: AssignUiState, snackbar: SnackbarHost
             }
         }
         if (done < bill.items.size) com.billsplitter.app.core.ui.InfoStrip(
-            tr("فاضل ${bill.items.size - done} أصناف من غير ناس", "${bill.items.size - done} items still have nobody"),
+            tr("فاضل ${bill.items.size - done} أصناف (أو وحدات منها) من غير ناس", "${bill.items.size - done} items (or units of them) still have nobody"),
             com.billsplitter.app.core.ui.StripKind.Warning,
         )
     }
