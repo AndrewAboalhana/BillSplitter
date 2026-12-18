@@ -261,3 +261,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ Bugs: chevrons mirror in English (row chevrons point right, back points left); History: swipe a bill to delete it (Undo in the snackbar).
 - ✅ Multi-unit items ("5× Nachos"): AI returns qty (prompt updated in both copies), scan review shows the 5× badge + unit price and edits qty with −/+, Assign card opens into "all together" + one row per unit (per-unit split, "4 of 5 assigned", reset links). Tests: MultiUnitItemsTest, qty parsing, prompt. 👤 redeploy `scan-receipt` for the new prompt.
 - ✅ Group split by items: multi-unit lines (5×) open into per-unit rows with member toggles; per-unit cents flow through CalculateShares.
+- ✅ Bill history in the cloud for everyone (bill_history table + RPCs, migration 20261218120000): mirrored on save/delete/clear, merged back on sign-in. 👤 supabase db push --remote.

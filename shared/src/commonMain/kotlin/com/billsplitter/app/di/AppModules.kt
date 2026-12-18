@@ -218,7 +218,7 @@ val onboardingModule = module {
 }
 
 val historyModule = module {
-    single<HistoryRepository> { HistoryRepositoryImpl(get(), get<AuthRepository>().user) }
+    single<HistoryRepository> { HistoryRepositoryImpl(get(), get<AuthRepository>().user, get()) }
     factory { ObserveHistoryUseCase(get()) }
     factory { ClearHistoryUseCase(get()) }
     factory { com.billsplitter.app.feature.history.domain.usecase.DeleteHistoryEntryUseCase(get()) }
