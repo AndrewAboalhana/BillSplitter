@@ -45,4 +45,5 @@ begin
   assert (j ->> 'total')::int = 2 and (j -> 'errors' ->> 'blurry')::int = 1, 'scan stats';
   assert jsonb_array_length(admin_audit_log(50)) >= 5, 'audit rows';
   assert (admin_groups(10, 0) ->> 'count') is not null, 'groups';
+  assert admin_version_counts('android') ? '105', 'version counts';
 end $$;
