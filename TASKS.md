@@ -255,3 +255,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
   - Settings: "ابعتلنا رأيك" (mail) + "قيّم Split" (store) from app_config.
   - Firebase Crashlytics + Analytics (Android). ⚠️ not verified on a device.
   👤 db push; enable pg_cron (Database → Extensions) for campaigns; redeploy scan-receipt + send-push; set support_email.
+- ✅ Daily encrypted DB backup workflow (`.github/workflows/db-backup.yml`). Needs secrets SUPABASE_DB_URL + BACKUP_PASSPHRASE; schedule runs only once it's on the default branch (not verified yet).
