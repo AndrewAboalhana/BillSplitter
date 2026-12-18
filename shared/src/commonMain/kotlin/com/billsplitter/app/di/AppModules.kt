@@ -236,9 +236,10 @@ val presentationModule = module {
 
 /** Pro (subscription, saved names). Billing itself = PlatformBilling in platformModule. */
 val proModule = module {
-    single<com.billsplitter.app.feature.pro.domain.repository.ProRepository> { com.billsplitter.app.feature.pro.data.ProRepositoryImpl(get()) }
+    single<com.billsplitter.app.feature.pro.domain.repository.ProRepository> { com.billsplitter.app.feature.pro.data.ProRepositoryImpl(get(), get(), get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase(get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.RefreshProUseCase(get()) }
+    factory { com.billsplitter.app.feature.pro.domain.usecase.EnsureProUseCase(get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.LoadProProductUseCase(get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.ManageSubscriptionUrlUseCase(get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.PurchaseProUseCase(get(), get(), get()) }

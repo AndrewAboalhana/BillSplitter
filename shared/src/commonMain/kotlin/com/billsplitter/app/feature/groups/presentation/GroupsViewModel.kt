@@ -24,6 +24,7 @@ class GroupsViewModel(
     private val openGroup: OpenGroupUseCase,
     private val pendingInvite: com.billsplitter.app.core.deeplink.PendingInvite,
     observePro: com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase,
+    private val ensurePro: com.billsplitter.app.feature.pro.domain.usecase.EnsureProUseCase,
 ) : BaseViewModel<GroupsIntent, GroupsUiState, GroupsUiEffect>(GroupsUiState()) {
 
     init {
@@ -41,9 +42,12 @@ class GroupsViewModel(
             GroupsIntent.RetryClicked -> viewModelScope.launch { load() }
             is GroupsIntent.GroupClicked -> { openGroup(intent.id); sendEffect(GroupsUiEffect.Navigation.ToGroup) }
             // Free plan = one group (server enforces it too: group_limit). Pro = unlimited.
-            GroupsIntent.NewGroupClicked ->
-                if (!uiState.value.isPro && uiState.value.groups.isNotEmpty()) setState { copy(showLimit = true) }
+            // Ask the server first if it hasn't answered yet, so a Pro user never sees the limit by mistake.
+            GroupsIntent.NewGroupClicked -> viewModelScope.launch {
+                val pro = uiState.value.isPro || ensurePro()
+                if (!pro && uiState.value.groups.isNotEmpty()) setState { copy(showLimit = true) }
                 else setState { copy(showCreate = true, newName = "", newIcon = "sparkle", createError = null) }
+            }
             GroupsIntent.LimitDismissed -> setState { copy(showLimit = false) }
             GroupsIntent.UpgradeClicked -> { setState { copy(showLimit = false) }; sendEffect(GroupsUiEffect.Navigation.ToPro) }
             is GroupsIntent.IconPicked -> setState { copy(newIcon = intent.key) }

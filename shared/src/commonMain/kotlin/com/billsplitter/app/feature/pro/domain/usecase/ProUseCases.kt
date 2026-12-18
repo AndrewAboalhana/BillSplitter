@@ -62,3 +62,14 @@ class RestorePurchasesUseCase(private val billing: PlatformBilling, private val 
         return if (pro || repo.state.value.isPro) PurchaseResult.Success else PurchaseResult.Cancelled
     }
 }
+
+/**
+ * The Pro answer to gate a paid action on. If the server hasn't answered yet this session, ask it first, so a
+ * paying user is never sent to the paywall because of a slow start. Offline → last known (cached) answer.
+ */
+class EnsureProUseCase(private val repository: ProRepository) {
+    suspend operator fun invoke(): Boolean {
+        if (!repository.state.value.known) repository.refresh()
+        return repository.state.value.isPro
+    }
+}

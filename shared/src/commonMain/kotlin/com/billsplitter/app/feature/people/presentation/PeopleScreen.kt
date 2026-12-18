@@ -6,7 +6,7 @@
  * - People card: one white card, a row per person — 42dp initial avatar cycling lime / mint / peach / blue tints,
  *   bold name, "ده أنا" chip (lime on the person who is you → History "فيها أنا"), muted ✕ to remove; hairline dividers. Empty → [EmptyState] hint.
  * - Bottom: lime "التالي · N أشخاص".
- * - "أسماء محفوظة" (Pro): chips that add a saved name (long-press removes); lapsed Pro shows them blurred + renew.
+ * - "أسماء محفوظة" (Pro): chips that add a saved name; the ✕ on a chip removes it from the saved list; lapsed Pro shows them blurred + renew.
  *
  * Created by Andrew Abo Alhana — AA
  */
@@ -148,11 +148,16 @@ private fun SavedPeopleSection(uiState: PeopleUiState, onIntent: (PeopleIntent) 
                 Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(999.dp)).background(AppColors.Card)
                     .border(1.5.dp, AppColors.Border, androidx.compose.foundation.shape.RoundedCornerShape(999.dp))
                     .combinedClickable(onClick = { onIntent(PeopleIntent.SavedClicked(sp.id)) }, onLongClick = { onIntent(PeopleIntent.SavedRemoved(sp.id)) })
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
+                    .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
             ) {
                 com.billsplitter.app.core.ui.AppIconView(AppIcon.Plus, size = 14.dp, tint = AppColors.Gold)
                 Text(sp.name.orEmpty(), style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
+                // ✕ removes the name from the saved list (not from this bill).
+                androidx.compose.foundation.layout.Box(
+                    Modifier.size(24.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable { onIntent(PeopleIntent.SavedRemoved(sp.id)) },
+                    contentAlignment = androidx.compose.ui.Alignment.Center,
+                ) { com.billsplitter.app.core.ui.AppIconView(AppIcon.Close, size = 12.dp, tint = AppColors.Text3) }
             }
         } else repeat(uiState.lockedCount.coerceAtMost(6)) {
             Text(
