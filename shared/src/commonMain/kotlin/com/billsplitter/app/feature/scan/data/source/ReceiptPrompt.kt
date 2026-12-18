@@ -14,7 +14,9 @@ Return ONLY valid JSON (no explanation, no markdown, no code blocks):
   "currency": "EGP",
   "items": [{"name": "item name", "qty": 1, "unitPrice": 25.50, "price": 25.50}],
   "serviceRate": 12,
+  "serviceAmount": 0,
   "vatRate": 14,
+  "vatAmount": 0,
   "delivery": 0,
   "discount": 0,
   "discountPercent": false,
@@ -29,6 +31,7 @@ Rules:
 - qty is the quantity printed on that same row (1 if none is printed); unitPrice is that row's unit price; price is that row's line total
 - check every row: unitPrice × qty must equal price; if not, re-read the row
 - serviceRate and vatRate as percentage numbers (12 not 0.12), 0 if not found
+- when service (or "service fee") or VAT/tax is printed only as an amount with no %, put that amount in serviceAmount / vatAmount and leave the rate 0
 - delivery, tip and deposit are amounts in the receipt currency; discount is an amount, or a percentage when the receipt shows a % (then discountPercent true); tipPercent true only when the tip is printed as a %
 - use 0 for anything not printed on the receipt; never guess
 - do NOT list service, VAT/tax, delivery, discount, tip or deposit lines as items

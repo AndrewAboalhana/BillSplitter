@@ -81,11 +81,18 @@ internal fun parseScanJson(raw: String): ScanResult {
             qty = consistentQty((o["qty"]?.num()?.toInt() ?: 1).coerceIn(1, 99), o["unitPrice"]?.num(), price),
         )
     }
+    // Service / VAT printed as an amount (e.g. "Service fee EGP 29.99") → the equivalent rate, so the bill keeps one model.
+    val itemsTotal = items.sumOf { it.price }
+    val disc = obj["discount"]?.num() ?: 0.0
+    val base = if (obj["discountPercent"]?.flag() == true) itemsTotal * (1 - disc / 100.0) else itemsTotal - disc
+    val svcRate = rateOf(obj["serviceRate"]?.num(), obj["serviceAmount"]?.num(), base)
+    val svcAmount = base * (svcRate ?: 0.0) / 100.0
+    val vatRate = rateOf(obj["vatRate"]?.num(), obj["vatAmount"]?.num(), base + svcAmount)
     return ScanResult(
         items = items,
         currency = obj["currency"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
-        serviceRate = obj["serviceRate"]?.num(),
-        vatRate = obj["vatRate"]?.num(),
+        serviceRate = svcRate,
+        vatRate = vatRate,
         delivery = obj["delivery"]?.num(),
         discount = obj["discount"]?.num(),
         discountPercent = obj["discountPercent"]?.flag() ?: false,
@@ -111,6 +118,13 @@ private fun kotlinx.serialization.json.JsonElement.num(): Double? {
  * the quantity is total ÷ unit (when that is a whole number) — this fixes a qty read from the wrong row and a qty
  * the AI missed. Without a usable unit price, the AI's qty is kept.
  */
+/** A printed rate wins; else an amount over [base] becomes a rate (4 decimals); null when neither was reported. */
+internal fun rateOf(rate: Double?, amount: Double?, base: Double): Double? = when {
+    rate != null && rate > 0.0 -> rate
+    amount != null && amount > 0.0 && base > 0.0 -> kotlin.math.round(amount / base * 100.0 * 10_000.0) / 10_000.0
+    else -> rate
+}
+
 internal fun consistentQty(qty: Int, unitPrice: Double?, total: Double): Int {
     if (unitPrice == null || unitPrice <= 0.0 || total <= 0.0) return qty
     val derived = total / unitPrice
