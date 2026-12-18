@@ -10,7 +10,7 @@
  */
 package com.billsplitter.app.feature.notifications.domain.model
 
-enum class NotificationKind { ExpenseAdded, Settlement, DueSoon, Reminder }
+enum class NotificationKind { ExpenseAdded, Settlement, DueSoon, Reminder, Announcement }
 
 data class AppNotification(
     val id: String,
@@ -18,6 +18,8 @@ data class AppNotification(
     val title: String,
     val body: String,
     val groupId: String?,
+    /** Announcement: screen key to open on tap (campaigns.route), "" = none. */
+    val route: String = "",
     val createdAtMs: Long,
     val read: Boolean,
 )

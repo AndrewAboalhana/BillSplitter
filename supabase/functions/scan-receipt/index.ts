@@ -69,6 +69,10 @@ Deno.serve(async (req) => {
   if (image.length > MAX_BASE64_CHARS) return json(413, { error: "image_too_large" });
 
   const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  // Banned accounts (profiles.banned, set from the dashboard) can't scan.
+  const { data: banned } = await admin.rpc("is_banned", { p_user: user.id });
+  if (banned === true) return json(403, { error: "banned" });
+
   const { data: quota, error: quotaError } = await admin.rpc("consume_scan_quota", { p_user: user.id });
   if (quotaError || !quota?.[0]) return json(500, { error: "quota_unavailable" });
   const q = quota[0];

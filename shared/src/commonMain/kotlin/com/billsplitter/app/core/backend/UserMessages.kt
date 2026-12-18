@@ -30,6 +30,7 @@ fun Throwable.toUserMessage(): String {
         "pro_required" -> tr("الميزة دي في Pro", "This feature is in Pro")
         "memory_limit" -> tr("وصلت للحد الأقصى من الذكريات (200). امسح شوية الأول", "You've reached the memories limit (200). Delete a few first")
         "too_large" -> tr("الفاتورة كبيرة قوي على الحفظ", "The receipt is too large to save")
+        "banned" -> tr("الحساب ده موقوف. لو شايف إن ده غلط، كلّمنا.", "This account is suspended. If you think this is a mistake, contact us.")
         "group_limit" -> tr("الخطة المجانية جروب واحد بس (تعمله أو تدخله). اخرج من جروبك الحالي الأول.", "The free plan allows one group only (create it or join it). Leave your current group first.")
         "invalid_name" -> tr("الاسم مش مقبول — من 1 لـ 60 حرف", "The name isn't accepted — 1 to 60 characters")
         "invalid_title" -> tr("اكتب عنوان للمصروف", "Enter a title for the expense")

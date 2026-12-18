@@ -17,4 +17,10 @@ class PendingGroupOpen {
 
     fun offer(id: String?) { if (!id.isNullOrBlank()) _groupId.value = id }
     fun consume() { _groupId.value = null }
+
+    /** Announcement push tap: a screen key from campaigns.route ("pro", "scan", "groups", "history", "settings", "home"). */
+    private val _route = MutableStateFlow<String?>(null)
+    val route: StateFlow<String?> = _route.asStateFlow()
+    fun offerRoute(r: String?) { if (!r.isNullOrBlank()) _route.value = r }
+    fun consumeRoute() { _route.value = null }
 }

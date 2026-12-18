@@ -129,6 +129,13 @@ fun AppRoot() {
             openGroupUseCase(id)
             navigator.navigate(Route.GroupDetail)
         }
+        // Announcement push tap → the screen the campaign points at.
+        val pushRoute by pendingGroup.route.collectAsStateWithLifecycle()
+        LaunchedEffect(pushRoute) {
+            val r = pushRoute ?: return@LaunchedEffect
+            pendingGroup.consumeRoute()
+            routeForKey(r)?.let { navigator.openTab(it) }
+        }
         val pendingCode by pendingInvite.code.collectAsStateWithLifecycle()
         LaunchedEffect(pendingCode) {
             if (pendingCode != null && navigator.current != Route.JoinGroup && navigator.current != Route.Auth) navigator.navigate(Route.JoinGroup)
@@ -171,7 +178,7 @@ fun AppRoot() {
                     onNavigateToGroup = { navigator.navigate(Route.GroupDetail) },
                     onNavigateToNotifications = { navigator.navigate(Route.Notifications) },
                 )
-                Route.Notifications -> com.billsplitter.app.feature.notifications.presentation.NotificationsScreen(onNavigateBack = navigator::back, onNavigateToGroup = { navigator.navigate(Route.GroupDetail) })
+                Route.Notifications -> com.billsplitter.app.feature.notifications.presentation.NotificationsScreen(onNavigateBack = navigator::back, onNavigateToGroup = { navigator.navigate(Route.GroupDetail) }, onNavigateToRoute = { k -> routeForKey(k)?.let { navigator.openTab(it) } })
                 Route.Scan -> ScanScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToPeople = {
@@ -255,4 +262,14 @@ fun AppRoot() {
             }
         }
     }
+}
+
+/** campaigns.route → screen. Unknown / blank → null (stay where you are). "pro" exists only on the Pro build. */
+internal fun routeForKey(key: String): Route? = when (key) {
+    "home" -> Route.Home
+    "scan" -> Route.Scan
+    "groups" -> Route.Groups
+    "history" -> Route.History
+    "settings" -> Route.Settings
+    else -> Route.entries.firstOrNull { it.name.equals(key, ignoreCase = true) }
 }

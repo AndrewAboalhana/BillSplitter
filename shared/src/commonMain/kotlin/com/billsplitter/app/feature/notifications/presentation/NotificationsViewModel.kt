@@ -26,7 +26,10 @@ class NotificationsViewModel(
         when (intent) {
             NotificationsIntent.BackClicked -> sendEffect(NotificationsUiEffect.Navigation.Back)
             NotificationsIntent.Refresh -> load()
-            is NotificationsIntent.ItemClicked -> intent.groupId?.let { openGroup(it); sendEffect(NotificationsUiEffect.Navigation.ToGroup) }
+            is NotificationsIntent.ItemClicked -> when {
+                intent.groupId != null -> { openGroup(intent.groupId); sendEffect(NotificationsUiEffect.Navigation.ToGroup) }
+                intent.route.isNotBlank() -> sendEffect(NotificationsUiEffect.Navigation.ToRoute(intent.route))
+            }
         }
     }
 

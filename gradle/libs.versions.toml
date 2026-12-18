@@ -16,6 +16,7 @@ qrose = "1.0.1"
 credentials = "1.5.0"
 googleid = "1.1.1"
 google-services = "4.4.3"
+firebase-crashlytics-plugin = "3.0.6"
 androidx-exifinterface = "1.4.1"
 play-billing = "8.0.0"
 
@@ -47,6 +48,8 @@ googleid = { module = "com.google.android.libraries.identity.googleid:googleid",
 qrose = { module = "io.github.alexzhirkevich:qrose", version.ref = "qrose" }
 firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebase-bom" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
+firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "androidx-exifinterface" }
 play-billing = { module = "com.android.billingclient:billing", version.ref = "play-billing" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -58,4 +61,5 @@ compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "
 compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
+firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-plugin" }
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }

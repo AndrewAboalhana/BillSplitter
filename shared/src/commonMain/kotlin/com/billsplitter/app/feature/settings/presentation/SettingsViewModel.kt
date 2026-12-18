@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class SettingsViewModel(
+    private val remoteConfig: com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase,
     observeUser: ObserveAuthUserUseCase,
     observeQuota: ObserveScanQuotaUseCase,
     observeSettings: ObserveSettingsUseCase,
@@ -36,6 +37,7 @@ class SettingsViewModel(
 ) : BaseViewModel<SettingsIntent, SettingsUiState, SettingsUiEffect>(SettingsUiState()) {
 
     init {
+        viewModelScope.launch { remoteConfig().collect { c -> setState { copy(supportEmail = c?.supportEmail.orEmpty(), storeUrl = c?.storeUrl.orEmpty(), proEnabled = c?.isOn(com.billsplitter.app.feature.update.domain.model.Flags.PRO) ?: true) } } }
         viewModelScope.launch {
             combine(observeUser(), observeQuota(), observeSettings()) { u, q, s -> Triple(u, q, s) }.collect { (u, q, s) ->
                 val signedInNow = u != null && uiState.value.user == null
@@ -65,6 +67,10 @@ class SettingsViewModel(
                 sendEffect(SettingsUiEffect.Ui.ShowMessage(tr("اتلغت الموافقة — هنسألك تاني قبل أول مسح", "Consent withdrawn — we'll ask again before your first scan")))
             }
             SettingsIntent.PrivacyPolicyClicked -> sendEffect(SettingsUiEffect.Ui.OpenUrl(PRIVACY_URL))
+            SettingsIntent.FeedbackClicked -> remoteConfig().value?.supportEmail?.takeIf { it.isNotBlank() }?.let {
+                sendEffect(SettingsUiEffect.Ui.OpenUrl("mailto:$it?subject=Split%20feedback"))
+            }
+            SettingsIntent.RateClicked -> remoteConfig().value?.storeUrl?.takeIf { it.isNotBlank() }?.let { sendEffect(SettingsUiEffect.Ui.OpenUrl(it)) }
             is SettingsIntent.InstapayChanged -> setState { copy(instapayText = intent.value.take(80)) }
             SettingsIntent.InstapaySaveClicked -> saveInstapayAddress()
             is SettingsIntent.ThemeSelected -> setTheme(intent.mode)

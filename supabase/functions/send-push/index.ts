@@ -72,7 +72,7 @@ Deno.serve(async (req) => {
         message: {
           token: t.token,
           notification: { title: row.title_ar, body: row.body_ar },
-          data: { group_id: row.group_id ?? "", kind: row.kind, notification_id: row.id },
+          data: { group_id: row.group_id ?? "", kind: row.kind, notification_id: row.id, route: row.data?.route ?? "" },
           android: { notification: { channel_id: "split_activity" } },
         },
       }),

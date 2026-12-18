@@ -27,6 +27,7 @@ import com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCa
 import kotlinx.coroutines.launch
 
 class ScanViewModel(
+    private val remoteConfig: com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase,
     private val observeBill: ObserveBillUseCase,
     private val observeSettings: ObserveSettingsUseCase,
     private val hasSession: HasSessionUseCase,
@@ -66,7 +67,10 @@ class ScanViewModel(
 
     override fun onIntent(intent: ScanIntent) {
         when (intent) {
-            ScanIntent.CameraClicked, ScanIntent.GalleryClicked -> requestPicker(intent)
+            ScanIntent.CameraClicked, ScanIntent.GalleryClicked ->
+                // Server switch (app_config.flags.scan): scanning can be paused without an app update.
+                if (!remoteConfig.isOn(com.billsplitter.app.feature.update.domain.model.Flags.SCAN)) sendEffect(ScanUiEffect.Ui.ShowMessage(tr("المسح متوقف مؤقتاً — تقدر تدخل الأصناف يدوي", "Scanning is paused for now — you can enter items manually")))
+                else requestPicker(intent)
             is ScanIntent.ImagePicked -> scan(intent.bytes)
             ScanIntent.ProClicked -> sendEffect(ScanUiEffect.Navigation.ToPro)
             ScanIntent.EnterManuallyClicked -> { setState { copy(errorMessage = null, limitReached = false) }; enableManualEntry() }

@@ -60,12 +60,14 @@ import org.koin.compose.viewmodel.koinViewModel
 fun NotificationsScreen(
     onNavigateBack: () -> Unit,
     onNavigateToGroup: () -> Unit,
+    onNavigateToRoute: (String) -> Unit = {},
     viewModel: NotificationsViewModel = koinViewModel(),
 ) {
     CollectEffects(viewModel.effect) { effect ->
         when (effect) {
             NotificationsUiEffect.Navigation.Back -> onNavigateBack()
             NotificationsUiEffect.Navigation.ToGroup -> onNavigateToGroup()
+            is NotificationsUiEffect.Navigation.ToRoute -> onNavigateToRoute(effect.key)
         }
     }
     LaunchedEffect(Unit) { viewModel.onIntent(NotificationsIntent.Refresh) }
@@ -122,9 +124,10 @@ private fun Section(label: String, items: List<AppNotification>, now: Long, onIn
                 NotificationKind.ExpenseAdded -> AppIcon.Receipt to (AppColors.Mint to AppColors.OnMint)
                 NotificationKind.Settlement -> AppIcon.Check to (AppColors.Bg3 to AppColors.Text2)
                 NotificationKind.DueSoon, NotificationKind.Reminder -> AppIcon.Bell to (AppColors.Peach to AppColors.OnPeach)
+                NotificationKind.Announcement -> AppIcon.Sparkle to (AppColors.Action to AppColors.OnAction)
             }
             Row(
-                Modifier.fillMaxWidth().clickable(enabled = n.groupId != null) { onIntent(NotificationsIntent.ItemClicked(n.groupId)) }.padding(vertical = 12.dp),
+                Modifier.fillMaxWidth().clickable(enabled = n.groupId != null || n.route.isNotBlank()) { onIntent(NotificationsIntent.ItemClicked(n.groupId, n.route)) }.padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top,
             ) {
                 IconTile(icon, colors.first, colors.second, size = 40.dp, iconSize = 20.dp)

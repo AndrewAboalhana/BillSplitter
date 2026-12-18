@@ -132,7 +132,7 @@ val authModule = module {
 val groupsModule = module {
     single { com.billsplitter.app.feature.groups.domain.GroupScanSession() }
     single<GroupsRepository> { GroupsRepositoryImpl(get(), get()) }
-    single<com.billsplitter.app.feature.offers.domain.repository.OffersRepository> { com.billsplitter.app.feature.offers.data.OffersRepositoryImpl(get()) }
+    single<com.billsplitter.app.feature.offers.domain.repository.OffersRepository> { com.billsplitter.app.feature.offers.data.OffersRepositoryImpl(get(), get()) }
     factory { com.billsplitter.app.feature.offers.domain.usecase.GetUpcomingOffersUseCase(get()) }
     single<com.billsplitter.app.feature.notifications.domain.repository.NotificationsRepository> { com.billsplitter.app.feature.notifications.data.NotificationsRepositoryImpl(get(), get()) }
     factory { com.billsplitter.app.feature.notifications.domain.usecase.GetNotificationsUseCase(get()) }
@@ -272,6 +272,7 @@ val updateModule = module {
     single<com.billsplitter.app.feature.update.domain.repository.UpdateRepository> { com.billsplitter.app.feature.update.data.UpdateRepositoryImpl(get()) }
 
     factory { com.billsplitter.app.feature.update.domain.usecase.CheckForUpdateUseCase(get(), get()) }
+    factory { com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase(get()) }
     viewModelOf(::UpdateViewModel)
 }
 

@@ -25,3 +25,9 @@ class CheckForUpdateUseCase(private val repo: UpdateRepository, private val app:
         }
     }
 }
+
+/** Server feature flags + banner (last fetched config). Null config = everything on, no banner. */
+class ObserveRemoteConfigUseCase(private val repo: UpdateRepository) {
+    operator fun invoke(): kotlinx.coroutines.flow.StateFlow<com.billsplitter.app.feature.update.domain.model.AppConfig?> = repo.current
+    fun isOn(flag: String): Boolean = repo.current.value?.isOn(flag) ?: true
+}

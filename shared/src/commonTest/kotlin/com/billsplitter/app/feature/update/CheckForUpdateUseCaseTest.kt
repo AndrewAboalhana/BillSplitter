@@ -16,7 +16,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class CheckForUpdateUseCaseTest {
-    private fun repo(r: Result<AppConfig?>) = object : UpdateRepository { override suspend fun config(platform: String) = r }
+    private fun repo(r: Result<AppConfig?>) = object : UpdateRepository {
+        override suspend fun config(platform: String) = r
+        override val current = kotlinx.coroutines.flow.MutableStateFlow<AppConfig?>(null)
+    }
     private val cfg = AppConfig(minVersion = 5, latestVersion = 8, storeUrl = "s", messageAr = "", messageEn = "")
 
     @Test fun belowMinIsRequired() = runTest {

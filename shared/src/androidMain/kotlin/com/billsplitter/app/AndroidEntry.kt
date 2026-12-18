@@ -42,8 +42,10 @@ fun ComponentActivity.setAppContent() {
 /** Call from MainActivity.onNewIntent as well: an invite link opened while the app is already running. */
 /** Push tap: FCM puts the message data (group_id) into the launch intent extras. */
 fun handlePushIntent(intent: Intent?) {
+    val pending = GlobalContext.get().get<com.billsplitter.app.core.deeplink.PendingGroupOpen>()
+    pending.offerRoute(intent?.getStringExtra("route"))
     val id = intent?.getStringExtra("group_id") ?: return
-    GlobalContext.get().get<com.billsplitter.app.core.deeplink.PendingGroupOpen>().offer(id)
+    pending.offer(id)
 }
 
 fun handleInviteIntent(intent: Intent?) {

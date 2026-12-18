@@ -25,6 +25,11 @@ data class HomeUiState(
     val userName: String? = null,
     val groups: List<GroupOverview> = emptyList(),
     val offers: List<Offer> = emptyList(),
+    /** Server switch (app_config.flags.offers). */
+    val offersEnabled: Boolean = true,
+    /** Maintenance / announcement strip from app_config (blank = none). */
+    val banner: String = "",
+    val bannerWarning: Boolean = false,
     /** Unread feed rows → coral dot on the bell. */
     val unreadCount: Int = 0,
     /** First load finished (user known, groups + offers fetched or failed). Splash waits on this so Home never jumps. */

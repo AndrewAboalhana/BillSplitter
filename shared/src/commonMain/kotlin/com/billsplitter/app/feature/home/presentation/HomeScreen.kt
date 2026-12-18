@@ -130,6 +130,9 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
             BellButton(hasDot = uiState.unreadCount > 0) { onIntent(HomeIntent.NotificationsClicked) }
         }
 
+        // 1b. Server banner (maintenance / announcement)
+        if (uiState.banner.isNotBlank()) com.billsplitter.app.core.ui.InfoStrip(uiState.banner, if (uiState.bannerWarning) com.billsplitter.app.core.ui.StripKind.Warning else com.billsplitter.app.core.ui.StripKind.Info)
+
         // 2. Hero
         if (uiState.hasBalances) BalanceHero(uiState, onIntent) else ScanHero(badge.text, onIntent)
 
@@ -146,7 +149,7 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
         }
 
         // 4b. Upcoming offers
-        if (uiState.offers.isNotEmpty()) {
+        if (uiState.offersEnabled && uiState.offers.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Text(tr("قريباً مع Split", "Coming soon with Split"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(tr("خصومات للي بيقسموا", "Deals for splitters"), style = MaterialTheme.typography.bodySmall)

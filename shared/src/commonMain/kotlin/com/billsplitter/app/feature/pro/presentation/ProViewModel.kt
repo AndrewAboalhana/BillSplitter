@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 class ProViewModel(
+    private val remoteConfig: com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase,
     observeUser: ObserveAuthUserUseCase,
     observePro: ObserveProStateUseCase,
     private val refreshPro: RefreshProUseCase,
@@ -47,7 +48,10 @@ class ProViewModel(
     override fun onIntent(intent: ProIntent) {
         when (intent) {
             is ProIntent.PlanSelected -> setState { copy(selectedPlan = intent.plan) }
-            ProIntent.SubscribeClicked -> subscribe()
+            // Server switch (app_config.flags.pro): new subscriptions can be paused; existing Pro keeps working.
+            ProIntent.SubscribeClicked ->
+                if (!remoteConfig.isOn(com.billsplitter.app.feature.update.domain.model.Flags.PRO)) sendEffect(ProUiEffect.Ui.ShowMessage(com.billsplitter.app.core.i18n.tr("الاشتراك متوقف مؤقتاً — جرّب كمان شوية", "Subscriptions are paused for now — try again later")))
+                else subscribe()
             ProIntent.RestoreClicked -> restorePurchases()
             ProIntent.ManageClicked -> sendEffect(ProUiEffect.Ui.OpenUrl(manageUrl()))
             ProIntent.SignInClicked -> sendEffect(ProUiEffect.Navigation.ToAuth)

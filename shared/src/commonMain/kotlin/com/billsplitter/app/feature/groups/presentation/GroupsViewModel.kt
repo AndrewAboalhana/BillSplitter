@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.feature.groups.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class GroupsViewModel(
+    private val remoteConfig: com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase,
     observeUser: ObserveAuthUserUseCase,
     private val listGroups: ListGroupsUseCase,
     private val getOverview: com.billsplitter.app.feature.groups.domain.usecase.GetGroupsOverviewUseCase,
@@ -43,10 +45,11 @@ class GroupsViewModel(
             is GroupsIntent.GroupClicked -> { openGroup(intent.id); sendEffect(GroupsUiEffect.Navigation.ToGroup) }
             // Free plan = one group (server enforces it too: group_limit). Pro = unlimited.
             // Ask the server first if it hasn't answered yet, so a Pro user never sees the limit by mistake.
+            // Server switch (app_config.flags.groups): creating groups can be paused; existing groups keep working.
             GroupsIntent.NewGroupClicked -> viewModelScope.launch {
                 val pro = uiState.value.isPro || ensurePro()
-                if (!pro && uiState.value.groups.isNotEmpty()) setState { copy(showLimit = true) }
-                else setState { copy(showCreate = true, newName = "", newIcon = "sparkle", createError = null) }
+                if (!pro && uiState.value.groups.isNotEmpty() && !groupsPaused()) setState { copy(showLimit = true) }
+                else setState { copy(showCreate = true, newName = "", newIcon = "sparkle", createError = if (groupsPaused()) pausedText() else null) }
             }
             GroupsIntent.LimitDismissed -> setState { copy(showLimit = false) }
             GroupsIntent.UpgradeClicked -> { setState { copy(showLimit = false) }; sendEffect(GroupsUiEffect.Navigation.ToPro) }
@@ -71,6 +74,7 @@ class GroupsViewModel(
 
     private fun create() {
         if (uiState.value.isCreating) return
+        if (groupsPaused()) { setState { copy(createError = pausedText()) }; return }
         // An invite code pasted as a group name must join that group, not create one named after the code.
         if (pendingInvite.offerIfCode(uiState.value.newName)) {
             setState { copy(showCreate = false, newName = "", createError = null) }
@@ -90,4 +94,7 @@ class GroupsViewModel(
                 }
         }
     }
+
+    private fun groupsPaused() = !remoteConfig.isOn(com.billsplitter.app.feature.update.domain.model.Flags.GROUPS)
+    private fun pausedText() = tr("إنشاء الجروبات متوقف مؤقتاً — جرّب كمان شوية", "Creating groups is paused for now — try again later")
 }

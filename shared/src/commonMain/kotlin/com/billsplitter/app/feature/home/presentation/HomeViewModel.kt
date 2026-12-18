@@ -10,6 +10,7 @@
  */
 package com.billsplitter.app.feature.home.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase
@@ -31,6 +32,7 @@ class HomeViewModel(
     private val openGroup: OpenGroupUseCase,
     private val getOffers: GetUpcomingOffersUseCase,
     private val getNotifications: com.billsplitter.app.feature.notifications.domain.usecase.GetNotificationsUseCase,
+    private val remoteConfig: com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase,
 ) : BaseViewModel<HomeIntent, HomeUiState, HomeUiEffect>(HomeUiState()) {
 
     init {
@@ -62,6 +64,15 @@ class HomeViewModel(
 
     /** Offers are public (RLS); failures just keep the section hidden. */
     private fun loadOffers() {
+        viewModelScope.launch {
+            // Server banner + the offers switch follow app_config (fetched by the update check at start).
+            remoteConfig().collect { c ->
+                val now = com.billsplitter.app.core.ui.nowMs()
+                val text = c?.let { tr(it.bannerAr, it.bannerEn.ifBlank { it.bannerAr }) }.orEmpty()
+                val live = text.isNotBlank() && (c?.bannerUntilMs ?: 0L).let { it == 0L || it > now }
+                setState { copy(banner = if (live) text else "", bannerWarning = c?.bannerWarning == true, offersEnabled = c?.isOn(com.billsplitter.app.feature.update.domain.model.Flags.OFFERS) ?: true) }
+            }
+        }
         viewModelScope.launch {
             getOffers().onSuccess { list -> setState { copy(offers = list) } }
             setState { copy(offersDone = true) }
