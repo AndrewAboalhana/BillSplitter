@@ -81,6 +81,7 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261218150000_admin.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_admin.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261218170000_admin_v2.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261218180000_scan_events_grant.sql
   admin-dashboard:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: admin } }
