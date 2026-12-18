@@ -10,6 +10,7 @@
  */
 package com.billsplitter.app.feature.home.presentation
 
+import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.feature.auth.domain.usecase.ObserveAuthUserUseCase
