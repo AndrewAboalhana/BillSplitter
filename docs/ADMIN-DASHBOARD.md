@@ -77,8 +77,8 @@ Figma: page **"Admin Dashboard"** in `fPtSCW2N7lfOPZl6qvkKoi` (node ids in `TASK
 
 All aggregates come from admin RPCs (`admin_overview()`, `admin_users(p_query, p_filters, p_page)`, `admin_scan_stats(p_days)`, …) so heavy queries stay in Postgres.
 
-## Stack (proposal — to confirm)
-- Web app: **Compose Multiplatform Web (wasm)** reusing the app theme, or a small React + supabase-js app (faster charts). Hosted on GitHub Pages / Vercel.
+## Stack
+- Web app: **React + supabase-js** (decided 2026-12-18). Hosted on GitHub Pages / Vercel.
 - Data: supabase-js / Ktor with the user's session; only admin RPCs.
 
 ## Build order
