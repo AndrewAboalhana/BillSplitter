@@ -52,9 +52,11 @@ async function sha256Hex(text: string): Promise<string> {
 
 // Admin stats only: outcome, item count and time. Never the image or the receipt text.
 // deno-lint-ignore no-explicit-any
-async function logEvent(admin: any, userId: string, ok: boolean, error: string | null, items: number | null, ms: number | null) {
+async function logEvent(admin: any, userId: string, ok: boolean, error: string | null, items: number | null, ms: number | null,
+  device: string | null, ipHash: string | null) {
   try {
-    await admin.rpc("log_scan_event", { p_user: userId, p_ok: ok, p_error: error, p_items: items, p_ms: ms });
+    // device / ipHash are hashed or already hashed: they let an admin "reset today's scans" clear the device and network counters too.
+    await admin.rpc("log_scan_event", { p_user: userId, p_ok: ok, p_error: error, p_items: items, p_ms: ms, p_device: device, p_ip_hash: ipHash });
   } catch (_) { /* stats must never break a scan */ }
 }
 
@@ -96,7 +98,7 @@ Deno.serve(async (req) => {
   if (quotaError || !quota?.[0]) return json(500, { error: "quota_unavailable" });
   const q = quota[0];
   if (!q.allowed) {
-    return await logEvent(admin, user.id, false, "limit_account", null, null), json(429, { error: "daily_limit_reached", used: q.used, limit: q.daily_limit, resets_at: q.resets_at });
+    return await logEvent(admin, user.id, false, "limit_account", null, null, deviceId, null), json(429, { error: "daily_limit_reached", used: q.used, limit: q.daily_limit, resets_at: q.resets_at });
   }
 
   let devUsed = q.used;
@@ -111,7 +113,7 @@ Deno.serve(async (req) => {
     devUsed = devRes[0].used;
     if (!devRes[0].allowed) {
       await admin.rpc("refund_scan_quota", { p_user: user.id });
-      return await logEvent(admin, user.id, false, "limit_device", null, null), json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
+      return await logEvent(admin, user.id, false, "limit_device", null, null, deviceId, null), json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
     }
 
     // Second cap per network address (salted hash) so many anonymous accounts can't multiply the daily limit.
@@ -126,7 +128,7 @@ Deno.serve(async (req) => {
     if (!ipAllowed) {
       await admin.rpc("refund_scan_quota", { p_user: user.id });
       await admin.rpc("refund_scan_quota_device", { p_device: deviceId });
-      return await logEvent(admin, user.id, false, "limit_ip", null, null), json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
+      return await logEvent(admin, user.id, false, "limit_ip", null, null, deviceId, ipHash), json(429, { error: "daily_limit_reached", used: q.daily_limit, limit: q.daily_limit, resets_at: q.resets_at });
     }
   }
 
@@ -139,7 +141,7 @@ Deno.serve(async (req) => {
     }
     const text = out.result.text;
     const used = Math.max(q.used, devUsed);
-    await logEvent(admin, user.id, true, null, countItems(text), Date.now() - started);
+    await logEvent(admin, user.id, true, null, countItems(text), Date.now() - started, deviceId, ipHash);
     return json(200, { text, used, limit: q.daily_limit, remaining: q.daily_limit - used, resets_at: q.resets_at });
   } catch (_e) {
     // A failed scan must not cost the user a scan.
@@ -148,7 +150,7 @@ Deno.serve(async (req) => {
       await admin.rpc("refund_scan_quota_ip", { p_ip_hash: ipHash });
       await admin.rpc("refund_scan_quota_device", { p_device: deviceId });
     }
-    await logEvent(admin, user.id, false, "ai_failed", null, Date.now() - started);
+    await logEvent(admin, user.id, false, "ai_failed", null, Date.now() - started, deviceId, ipHash);
     return json(502, { error: "scan_failed" });
   }
 });
