@@ -28,7 +28,7 @@ export function Overview() {
   const log = useRpc<Log[]>("admin_audit_log", { p_limit: 4 });
   if (o.error) return <Page title="نظرة عامة"><ErrorBox error={o.error} /></Page>;
   if (!o.data) return <Page title="نظرة عامة"><Loading /></Page>;
-  const d = o.data;
+  const d = { ...o.data, scans_24h: o.data.scans_24h ?? [], scans_30d: o.data.scans_30d ?? [], platforms: o.data.platforms ?? {}, funnel: o.data.funnel ?? { signed_in: 0, scanned: 0, saved_bill: 0, in_group: 0 } };
 
   // Chart: same stacked bars as the design (ok / failed / hit the limit).
   const series = range === "today"

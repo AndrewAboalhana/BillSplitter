@@ -20,7 +20,7 @@ export function Scans() {
   const s = useRpc<S>("admin_scan_stats", { p_days: 7 });
   if (s.error) return <Page title="المسح والـ AI"><ErrorBox error={s.error} /></Page>;
   if (!s.data) return <Page title="المسح والـ AI"><Loading /></Page>;
-  const d = s.data;
+  const d = { ...s.data, errors: s.data.errors ?? {}, limits_today: s.data.limits_today ?? {}, by_hour: s.data.by_hour ?? [], top_today: s.data.top_today ?? [], today: s.data.today ?? s.data.total ?? 0, ok_today: s.data.ok_today ?? 0 };
   const lim = d.limits_today;
   const limTotal = Object.values(lim).reduce((a, b) => a + b, 0);
   const hours = Array.from({ length: 24 }, (_, h) => d.by_hour.find((x) => x.hour === h)?.avg_ms ?? 0).map((ms) => ms / 1000);

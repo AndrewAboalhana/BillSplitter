@@ -3,7 +3,7 @@
  *
  * Created by Andrew Abo Alhana — AA
  */
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { configured, mock, rpc, supabase } from "./supabase";
 import { PAGES, Sidebar, type PageId } from "./Sidebar";
@@ -60,11 +60,22 @@ export function App() {
   return (
     <div dir="rtl" style={{ display: "flex", flexWrap: "wrap", background: C.bg, color: C.text, minHeight: "100vh" }}>
       <Sidebar active={page} pages={pages} name={name} onSignOut={() => supabase.auth.signOut()} />
-      <Body />
+      <Boundary key={page}><Body /></Boundary>
     </div>
   );
 }
 
 function Center({ children }: { children: React.ReactNode }) {
   return <div dir="rtl" style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", color: C.text2, fontSize: 15, padding: 24, textAlign: "center" }}>{children}</div>;
+}
+
+/** A page that throws shows its error instead of a blank screen (usually: database migration not pushed yet). */
+class Boundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  render() {
+    if (!this.state.error) return this.props.children;
+    return <main style={{ flex: "999 1 560px", padding: "32px 36px" }}><div style={{ background: C.redBg, color: C.redText, borderRadius: 16, padding: "12px 16px", fontSize: 14 }}>
+      الصفحة دي وقعت: {this.state.error.message}. غالباً الداتابيز محتاجة <code dir="ltr">supabase db push</code>.</div></main>;
+  }
 }
