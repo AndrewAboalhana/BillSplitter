@@ -85,4 +85,19 @@ class ReceiptPromptTest {
         kotlin.test.assertTrue("\"qty\"" in p)
         kotlin.test.assertTrue("line total" in p)
     }
+
+    @Test
+    fun serviceFeePrintedAsAmountBecomesRate() {
+        // Talabat-style: subtotal 640, "Service fee EGP 29.99", no % printed.
+        val r = parseScanJson("""{"items":[{"name":"Fries","qty":4,"unitPrice":50,"price":200},{"name":"Meal","qty":1,"unitPrice":160,"price":160},{"name":"Meal","qty":2,"unitPrice":140,"price":280}],"serviceRate":0,"serviceAmount":29.99,"vatRate":0,"delivery":0}""")
+        val svc = r.serviceRate!!
+        assertEquals(29.99, 640.0 * svc / 100.0, 0.01)
+        assertEquals(0.0, r.vatRate)
+    }
+
+    @Test
+    fun printedRateWinsOverAmount() {
+        val r = parseScanJson("""{"items":[{"name":"A","price":100}],"serviceRate":12,"serviceAmount":12}""")
+        assertEquals(12.0, r.serviceRate)
+    }
 }
