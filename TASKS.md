@@ -247,3 +247,11 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ Multi-unit items ("5× Nachos"): AI returns qty (prompt updated in both copies), scan review shows the 5× badge + unit price and edits qty with −/+, Assign card opens into "all together" + one row per unit (per-unit split, "4 of 5 assigned", reset links). Tests: MultiUnitItemsTest, qty parsing, prompt. 👤 redeploy `scan-receipt` for the new prompt.
 - ✅ Group split by items: multi-unit lines (5×) open into per-unit rows with member toggles; per-unit cents flow through CalculateShares.
 - ✅ Bill history in the cloud for everyone (bill_history table + RPCs, migration 20261218120000): mirrored on save/delete/clear, merged back on sign-in. 👤 supabase db push --remote.
+- ✅ Post-release control (migration 20261218130000_control, tests rpc_test_control):
+  - offers targeting: audience (all/free/pro), platforms, langs, min/max version, user_ids → `list_offers()`.
+  - campaigns table: your own pushes (now / at a time / daily / weekly, same targeting, route to a screen); pg_cron every minute → `send_due_campaigns()` → notifications (kind `announcement`) → push.
+  - app_config: `flags` (scan / groups / offers / pro; missing = on), banner (ar/en, info|warning, until), `support_email`.
+  - profiles.banned → scan-receipt returns 403 "banned".
+  - Settings: "ابعتلنا رأيك" (mail) + "قيّم Split" (store) from app_config.
+  - Firebase Crashlytics + Analytics (Android). ⚠️ not verified on a device.
+  👤 db push; enable pg_cron (Database → Extensions) for campaigns; redeploy scan-receipt + send-push; set support_email.

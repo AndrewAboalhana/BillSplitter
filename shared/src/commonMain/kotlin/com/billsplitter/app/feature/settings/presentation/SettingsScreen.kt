@@ -166,6 +166,14 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
                 com.billsplitter.app.core.ui.SettingsRow(com.billsplitter.app.core.ui.AppIcon.Check, tr("موافقة الذكاء الاصطناعي", "AI consent"), tr("مفعّلة · دوس علشان تسحبها", "On · tap to withdraw")) { onIntent(SettingsIntent.RevokeConsentClicked) }
                 com.billsplitter.app.core.ui.RowDivider()
             }
+            if (uiState.supportEmail.isNotBlank()) {
+                com.billsplitter.app.core.ui.SettingsRow(com.billsplitter.app.core.ui.AppIcon.Bell, tr("ابعتلنا رأيك", "Send feedback"), tr("مشكلة أو فكرة؟ قولنا", "A problem or an idea? Tell us")) { onIntent(SettingsIntent.FeedbackClicked) }
+                com.billsplitter.app.core.ui.RowDivider()
+            }
+            if (uiState.storeUrl.isNotBlank()) {
+                com.billsplitter.app.core.ui.SettingsRow(com.billsplitter.app.core.ui.AppIcon.Sparkle, tr("قيّم Split", "Rate Split"), tr("تقييمك بيفرق معانا", "Your rating helps a lot")) { onIntent(SettingsIntent.RateClicked) }
+                com.billsplitter.app.core.ui.RowDivider()
+            }
             com.billsplitter.app.core.ui.SettingsRow(com.billsplitter.app.core.ui.AppIcon.Info, tr("سياسة الخصوصية", "Privacy policy"), tr("مش بنحفظ صورة الفاتورة ولا بنسجّلها", "We never store or log your receipt photo")) { onIntent(SettingsIntent.PrivacyPolicyClicked) }
         }
         if (uiState.user != null) {

@@ -11,6 +11,9 @@ import com.billsplitter.app.feature.scan.domain.model.ScanQuota
 import com.billsplitter.app.feature.settings.domain.model.ThemeMode
 
 data class SettingsUiState(
+    /** From app_config: feedback mail + store page (blank = row hidden). */
+    val supportEmail: String = "",
+    val storeUrl: String = "",
     override val isLoading: Boolean = false,
     override val errorMessage: String? = null,
     val user: AuthUser? = null,

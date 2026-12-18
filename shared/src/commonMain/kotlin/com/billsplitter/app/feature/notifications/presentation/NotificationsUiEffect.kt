@@ -10,5 +10,7 @@ sealed interface NotificationsUiEffect {
     sealed interface Navigation : NotificationsUiEffect {
         data object Back : Navigation
         data object ToGroup : Navigation
+        /** Announcement tap: open the screen with this key. */
+        data class ToRoute(val key: String) : Navigation
     }
 }

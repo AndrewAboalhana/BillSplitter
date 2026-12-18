@@ -15,5 +15,23 @@ sealed interface UpdateRequirement {
     data class Required(val storeUrl: String, val message: String) : UpdateRequirement
 }
 
-/** One platform row of public.app_config. */
-data class AppConfig(val minVersion: Int, val latestVersion: Int, val storeUrl: String, val messageAr: String, val messageEn: String)
+/**
+ * One platform row of public.app_config. [flags]: feature switches from the server (a missing key = on).
+ * [bannerAr]/[bannerEn]: maintenance / announcement strip on Home (blank = none; [bannerUntilMs] 0 = no end).
+ */
+data class AppConfig(
+    val minVersion: Int, val latestVersion: Int, val storeUrl: String, val messageAr: String, val messageEn: String,
+    val flags: Map<String, Boolean> = emptyMap(),
+    val bannerAr: String = "", val bannerEn: String = "", val bannerWarning: Boolean = false, val bannerUntilMs: Long = 0,
+    val supportEmail: String = "",
+) {
+    fun isOn(flag: String): Boolean = flags[flag] ?: true
+}
+
+/** Known flag keys (columns of app_config.flags). */
+object Flags {
+    const val SCAN = "scan"
+    const val GROUPS = "groups"
+    const val OFFERS = "offers"
+    const val PRO = "pro"
+}

@@ -29,7 +29,7 @@ class NotificationsRepositoryImpl(
 
     override suspend fun latest(): Result<List<AppNotification>> = call {
         if (sessions.session.value == null) return@call emptyList()
-        val rows = (client.get("notifications?select=id,kind,group_id,title_ar,title_en,body_ar,body_en,read_at,created_at&order=created_at.desc&limit=50") as? JsonArray)
+        val rows = (client.get("notifications?select=id,kind,group_id,data,title_ar,title_en,body_ar,body_en,read_at,created_at&order=created_at.desc&limit=50") as? JsonArray)
             ?.mapNotNull { it as? JsonObject }.orEmpty()
         rows.map { r ->
             AppNotification(
@@ -38,11 +38,13 @@ class NotificationsRepositoryImpl(
                     "settlement" -> NotificationKind.Settlement
                     "due_soon" -> NotificationKind.DueSoon
                     "reminder" -> NotificationKind.Reminder
+                    "announcement" -> NotificationKind.Announcement
                     else -> NotificationKind.ExpenseAdded
                 },
                 title = tr(r.s("title_ar"), r.s("title_en")),
                 body = tr(r.s("body_ar"), r.s("body_en")),
                 groupId = r.s("group_id").ifBlank { null },
+                route = ((r["data"] as? kotlinx.serialization.json.JsonObject)?.get("route") as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty(),
                 createdAtMs = isoToEpochMs(r.s("created_at")),
                 read = r.s("read_at").isNotBlank(),
             )

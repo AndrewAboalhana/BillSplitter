@@ -9,5 +9,5 @@ package com.billsplitter.app.feature.notifications.presentation
 sealed interface NotificationsIntent {
     data object BackClicked : NotificationsIntent
     data object Refresh : NotificationsIntent
-    data class ItemClicked(val groupId: String?) : NotificationsIntent
+    data class ItemClicked(val groupId: String?, val route: String = "") : NotificationsIntent
 }

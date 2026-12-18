@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 class GroupsViewModel(
+    private val remoteConfig: com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase,
     observeUser: ObserveAuthUserUseCase,
     private val listGroups: ListGroupsUseCase,
     private val getOverview: com.billsplitter.app.feature.groups.domain.usecase.GetGroupsOverviewUseCase,
@@ -38,7 +39,10 @@ class GroupsViewModel(
             GroupsIntent.Refresh -> if (uiState.value.signedIn) viewModelScope.launch { load(silent = uiState.value.loaded) }
             GroupsIntent.RetryClicked -> viewModelScope.launch { load() }
             is GroupsIntent.GroupClicked -> { openGroup(intent.id); sendEffect(GroupsUiEffect.Navigation.ToGroup) }
-            GroupsIntent.NewGroupClicked -> setState { copy(showCreate = true, newName = "", newIcon = "sparkle", createError = null) }
+            GroupsIntent.NewGroupClicked -> setState {
+                // Server switch (app_config.flags.groups): creating groups can be paused; existing groups keep working.
+                copy(showCreate = true, newName = "", newIcon = "sparkle", createError = if (groupsPaused()) pausedText() else null)
+            }
             is GroupsIntent.IconPicked -> setState { copy(newIcon = intent.key) }
             is GroupsIntent.NameChanged -> setState { copy(newName = intent.value, createError = null) }
             GroupsIntent.CreateCancelled -> setState { copy(showCreate = false, createError = null) }
@@ -60,6 +64,7 @@ class GroupsViewModel(
 
     private fun create() {
         if (uiState.value.isCreating) return
+        if (groupsPaused()) { setState { copy(createError = pausedText()) }; return }
         // An invite code pasted as a group name must join that group, not create one named after the code.
         if (pendingInvite.offerIfCode(uiState.value.newName)) {
             setState { copy(showCreate = false, newName = "", createError = null) }
@@ -76,4 +81,7 @@ class GroupsViewModel(
                 .onFailure { e -> setState { copy(isCreating = false, createError = e.toUserMessage()) } }
         }
     }
+
+    private fun groupsPaused() = !remoteConfig.isOn(com.billsplitter.app.feature.update.domain.model.Flags.GROUPS)
+    private fun pausedText() = tr("إنشاء الجروبات متوقف مؤقتاً — جرّب كمان شوية", "Creating groups is paused for now — try again later")
 }

@@ -16,9 +16,14 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-class OffersRepositoryImpl(private val client: SupabaseClient) : OffersRepository {
+class OffersRepositoryImpl(
+    private val client: SupabaseClient,
+    private val app: com.billsplitter.app.core.app.AppInfo = com.billsplitter.app.core.app.AppInfo(),
+) : OffersRepository {
     override suspend fun upcomingOffers(): Result<List<Offer>> = try {
-        val rows = (client.publicGet("offers?select=id,shop_name,title_ar,title_en,subtitle_ar,subtitle_en,starts_at&order=starts_at.asc&limit=10") as? JsonArray)
+        // list_offers applies the targeting (audience, platform, language, app version, specific accounts).
+        val version = if (app.versionCode == Int.MAX_VALUE) 0 else app.versionCode
+        val rows = (client.publicGet("rpc/list_offers?p_platform=${app.platform}&p_lang=${tr("ar", "en")}&p_version=$version") as? JsonArray)
             ?.mapNotNull { it as? JsonObject }.orEmpty()
         Result.success(rows.map { r ->
             Offer(

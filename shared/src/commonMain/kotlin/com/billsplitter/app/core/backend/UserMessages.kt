@@ -26,6 +26,7 @@ fun Throwable.toUserMessage(): String {
         "invalid_invite" -> tr("كود الدعوة غلط أو منتهي", "The invite code is wrong or expired")
         "too_many_attempts" -> tr("محاولات كتير غلط — استنى 10 دقايق وجرّب تاني", "Too many wrong attempts — wait 10 minutes and try again")
         "member_limit" -> tr("الجروب وصل للحد الأقصى من الأعضاء", "The group has reached the maximum number of members")
+        "banned" -> tr("الحساب ده موقوف. لو شايف إن ده غلط، كلّمنا.", "This account is suspended. If you think this is a mistake, contact us.")
         "group_limit" -> tr("الخطة المجانية جروب واحد بس (تعمله أو تدخله). اخرج من جروبك الحالي الأول.", "The free plan allows one group only (create it or join it). Leave your current group first.")
         "invalid_name" -> tr("الاسم مش مقبول — من 1 لـ 60 حرف", "The name isn't accepted — 1 to 60 characters")
         "invalid_title" -> tr("اكتب عنوان للمصروف", "Enter a title for the expense")

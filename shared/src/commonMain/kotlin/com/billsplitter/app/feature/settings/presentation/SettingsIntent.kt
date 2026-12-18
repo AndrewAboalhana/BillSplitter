@@ -16,6 +16,9 @@ sealed interface SettingsIntent {
     data object DialogDismissed : SettingsIntent
     data object RevokeConsentClicked : SettingsIntent
     data object PrivacyPolicyClicked : SettingsIntent
+    /** "ابعتلنا رأيك" (mail to app_config.support_email) and "قيّم Split" (store page). */
+    data object FeedbackClicked : SettingsIntent
+    data object RateClicked : SettingsIntent
     data class InstapayChanged(val value: String) : SettingsIntent
     data object InstapaySaveClicked : SettingsIntent
     data class ThemeSelected(val mode: ThemeMode) : SettingsIntent
