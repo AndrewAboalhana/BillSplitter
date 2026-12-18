@@ -83,11 +83,15 @@ export function Control() {
           <div style={{ background: C.redBg, color: C.redText, borderRadius: 16, padding: "12px 14px", fontSize: 14 }}>{n(counts.blocked)} مستخدم نشط هيتقفل عليهم التطبيق لحد ما يحدّثوا</div>
           <div style={{ background: C.inner, borderRadius: 16, padding: "12px 14px", fontSize: 14, color: C.text3 }}>{n(counts.nudged)} هيشوفوا رسالة «فيه تحديث جديد»</div>
           <div><Btn onClick={() => {
-            const min = Number(ver.min), latest = Number(ver.latest);
-            if (!min || !latest || latest < min) { setMsg("آخر نسخة لازم تكون أكبر من أو تساوي أقل نسخة"); return; }
+            const min = Number(ver.min);
+            if (!min) { setMsg("اكتب أقل نسخة"); return; }
+            // "latest" below "min" makes no sense: raise it to min (forced update wins).
+            const latest = Math.max(Number(ver.latest) || min, min);
+            setVer({ min: String(min), latest: String(latest) });
             if (counts.blocked && !confirm(`${counts.blocked} مستخدم هيتقفل عليهم التطبيق. نكمل؟`)) return;
             patch({ min_version: min, latest_version: latest }, "android", "النسخ اتحفظت");
           }}>احفظ النسخ</Btn></div>
+          {msg && <span style={{ fontSize: 13, color: C.lime }}>{msg}</span>}
         </section>
 
         <section style={{ ...card, gap: 14 }}>
