@@ -1,3 +1,8 @@
+/**
+ * AppNavigator
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.navigation
 
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,7 +21,20 @@ class AppNavigator {
     val current: Route get() = _stack.value.last()
     val canGoBack: Boolean get() = _stack.value.size > 1
 
-    fun navigate(route: Route) = _stack.update { it + route }
+    /** Push; ignored when [route] is already on top (double taps never stack duplicates). */
+    fun navigate(route: Route) = _stack.update { if (it.lastOrNull() == route) it else it + route }
     fun back() = _stack.update { if (it.size > 1) it.dropLast(1) else it }
     fun resetTo(route: Route) = _stack.update { listOf(route) }
+
+    /** Swap the top screen (e.g. Join → Group): back then skips the replaced one. */
+    fun replace(route: Route) = _stack.update { it.dropLast(1) + route }
+
+    /** Pop [count] screens in ONE update (one transition instead of several). */
+    fun back(count: Int) = _stack.update { if (it.size > count) it.dropLast(count) else it.take(1) }
+
+    /**
+     * Bottom tabs: Home is the root; any other tab sits on top of Home, so system back from a tab returns
+     * Home instead of closing the app. Re-selecting a tab pops back to its root.
+     */
+    fun openTab(route: Route) = _stack.update { if (route == Route.Home) listOf(Route.Home) else listOf(Route.Home, route) }
 }

@@ -1,3 +1,8 @@
+/**
+ * BaseViewModel
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.base
 
 import androidx.lifecycle.ViewModel

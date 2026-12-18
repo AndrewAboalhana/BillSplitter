@@ -1,44 +1,52 @@
+/**
+ * AppLogo
+ *
+ * Created by Andrew Abo Alhana — AA
+ */
 package com.billsplitter.app.core.ui
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 
-/** The brand mark: a receipt split in two with a coin. Mirrors design Figma "LogoMark" (viewBox 64x72). */
+private const val LEFT = "M33 19H53L49 31L57 43L49 55L57 67L49 79L45 87L39 83L33 87L27 83V25Q27 19 33 19Z"
+private const val RIGHT = "M59 25H79Q85 25 85 31V89L77 93L69 89L61 93L55 85L63 73L55 61L63 49L55 37Z"
+private const val LINES = "M34 37H45M34 47H42M69 55H78M67 65H78"
+
+/**
+ * Split brand mark: a receipt torn lengthwise into two halves (design canvas "Split — New Identity", viewBox 112).
+ * Same paths are in the Android launcher icon and store-assets/app-icon.svg (iOS AppIcon).
+ *
+ * @param background tile colour; null draws the halves without a tile.
+ */
 @Composable
-fun AppLogo(height: Dp, modifier: Modifier = Modifier) {
-    Canvas(modifier.height(height).aspectRatio(64f / 72f)) {
-        val s = size.height / 72f
-        fun o(x: Float, y: Float) = Offset(x * s, y * s)
-        val body = Path().apply {
-            moveTo(8 * s, 4 * s); lineTo(56 * s, 4 * s); lineTo(60 * s, 8 * s); lineTo(60 * s, 68 * s)
-            var x = 60f; var down = true
-            repeat(8) { x -= 7f; lineTo(x * s, (if (down) 64f else 68f) * s); down = !down }
-            lineTo(4 * s, 8 * s); lineTo(8 * s, 4 * s); close()
+fun AppLogo(
+    size: Dp,
+    modifier: Modifier = Modifier,
+    background: Color? = Color(0xFF0F3D2E),
+    left: Color = Color(0xFFC6F24E),
+    right: Color = Color(0xFFF1F3EE),
+) {
+    val l = remember { PathParser().parsePathString(LEFT).toPath() }
+    val r = remember { PathParser().parsePathString(RIGHT).toPath() }
+    val lines = remember { PathParser().parsePathString(LINES).toPath() }
+    Canvas(modifier.size(size)) {
+        val k = this.size.minDimension / 112f
+        scale(k, k, pivot = Offset.Zero) {
+            if (background != null) drawRoundRect(background, size = androidx.compose.ui.geometry.Size(112f, 112f), cornerRadius = CornerRadius(30f, 30f))
+            drawPath(l, left)
+            drawPath(r, right)
+            drawPath(lines, background ?: Color(0xFF0F3D2E), style = Stroke(width = 4f, cap = StrokeCap.Round))
         }
-        drawPath(body, AppColors.Gold)
-        val dark = AppColors.Bg
-        drawLine(dark, o(32f, 14f), o(32f, 50f), strokeWidth = 3 * s, cap = StrokeCap.Round,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(1f * s, 6f * s)))
-        listOf(14f to 12f, 14f to 9f, 14f to 12f, 38f to 12f, 41f to 9f, 38f to 12f).forEachIndexed { i, (x, w) ->
-            val y = listOf(18f, 27f, 36f)[i % 3]
-            drawRoundRect(dark, o(x, y), Size(w * s, 3.5f * s), CornerRadius(1.75f * s))
-        }
-        drawCircle(dark, 5 * s, o(32f, 54f))
-        val st = Stroke(1.4f * s, cap = StrokeCap.Round)
-        drawLine(AppColors.Gold2, o(32f, 51.5f), o(32f, 56.5f), strokeWidth = st.width, cap = StrokeCap.Round)
-        drawLine(AppColors.Gold2, o(30f, 53f), o(34f, 53f), strokeWidth = st.width, cap = StrokeCap.Round)
-        drawLine(AppColors.Gold2, o(30f, 55f), o(34f, 55f), strokeWidth = st.width, cap = StrokeCap.Round)
     }
 }

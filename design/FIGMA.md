@@ -1,3 +1,9 @@
+# Design source (release 2)
+
+The current design is the **Claude Design canvas** "قسّم الحساب — الهوية الجديدة" (identity, cards, 4 core screens; light + dark). Tokens: `design/tokens.json`, logo: `store-assets/app-icon.svg`.
+
+The Figma file below is the **v1** design (Cairo font, dark, starry backdrop) and is outdated.
+
 # Figma (matches the web PWA `bill-splitter.html`)
 
 File: https://www.figma.com/design/JQnRqZ0OZeIkl3IleRY3MU (Starter plan = max 3 pages)

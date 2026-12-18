@@ -1,8 +1,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <group android:scaleX="0.72" android:scaleY="0.72" android:translateX="30.9" android:translateY="28">
-        <path android:fillColor="#D4A853" android:pathData="M8,4L56,4L60,8L60,68L53,64L46,68L39,64L32,68L25,64L18,68L11,64L4,68L4,8Z"/>
-        <path android:fillColor="#0C0C18" android:pathData="M14,18h12v3.5h-12z M14,27h9v3.5h-9z M14,36h12v3.5h-12z M38,18h12v3.5h-12z M41,27h9v3.5h-9z M38,36h12v3.5h-12z M31,14h2v36h-2z"/>
-        <path android:fillColor="#0C0C18" android:pathData="M27,54a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z"/>
+    <!-- Split mark: a receipt torn in two (design canvas "Split — New Identity", viewBox 112), centred in the 66dp safe zone. -->
+    <group android:scaleX="0.62" android:scaleY="0.62" android:translateX="19.3" android:translateY="19.3">
+        <path android:fillColor="#C6F24E" android:pathData="M33,19H53L49,31L57,43L49,55L57,67L49,79L45,87L39,83L33,87L27,83V25Q27,19,33,19Z"/>
+        <path android:fillColor="#F1F3EE" android:pathData="M59,25H79Q85,25,85,31V89L77,93L69,89L61,93L55,85L63,73L55,61L63,49L55,37Z"/>
+        <path android:strokeColor="#0F3D2E" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M34,37H45M34,47H42M69,55H78M67,65H78"/>
     </group>
 </vector>

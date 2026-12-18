@@ -18,7 +18,15 @@ Use case: a workplace group orders food every day; only some people pay each day
 - Bill history (SQLDelight).
 - Tablet/landscape layout.
 - Image fallback chain: try cheaper model first, then stronger model on low-confidence.
-- Optional backend proxy so users don't need their own key (monetization path).
+- ~~Optional backend proxy so users don't need their own key~~ DONE in release 2 (Supabase `scan-receipt`).
+- Session/token storage -> Keystore/Keychain (currently plain prefs).
+- Light theme (Figma has it; the app ships the refined dark palette only) + Readex Pro / Plus Jakarta Sans fonts (need .ttf bundles; Cairo for now).
+- Custom domain + Android App Links / iOS Universal Links for invites (now: join.html page + billsplitter:// scheme).
+- Sign in with Google/Apple, password reset flow, email confirmation on.
+- Group extras: unequal/itemised splits from a scanned bill, edit expense, group currency, push notifications, offline cache.
+- OCR-first hybrid (on-device OCR + rules, AI fallback) to cut AI cost.
 
 ## 3. Post-launch product plans
 New UI + rebrand (see DESIGN-HANDOFF), additional features per owner's roadmap.
+
+- In-app payment-reminder notifications (push) for group debts. Today "ذكّر الكل بالدفع" opens the share sheet (WhatsApp etc).

@@ -20,6 +20,9 @@ jobs:
       - name: Sync identity into xcconfig
         run: |
           sed -i '' "s/^BUNDLE_ID=.*/BUNDLE_ID=${{ vars.APP_ID }}/; s/^TEAM_ID=.*/TEAM_ID=${{ secrets.APPLE_TEAM_ID }}/" iosApp/Config.xcconfig
+      - name: Supabase config (public values)
+        run: |
+          printf 'SUPABASE_HOST=%s\nSUPABASE_ANON_KEY=%s\n' "${{ secrets.SUPABASE_HOST }}" "${{ secrets.SUPABASE_ANON_KEY }}" > iosApp/Secrets.xcconfig
       - name: Build + upload
         run: bundle exec fastlane ios beta
         env:
