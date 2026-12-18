@@ -256,3 +256,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
   - Firebase Crashlytics + Analytics (Android). ⚠️ not verified on a device.
   👤 db push; enable pg_cron (Database → Extensions) for campaigns; redeploy scan-receipt + send-push; set support_email.
 - ✅ Daily encrypted DB backup workflow (`.github/workflows/db-backup.yml`). Needs secrets SUPABASE_DB_URL + BACKUP_PASSPHRASE; schedule runs only once it's on the default branch (not verified yet).
+- ✅ Admin backend: migration `20261218150000_admin.sql` (is_admin + assert_admin, admin_audit, touch_session, scan_events + log_scan_event, admin_* read/write RPCs) + `rpc_test_admin.sql` (passes locally). App reports last seen/platform/build (TrackSessionUseCase). scan-receipt logs outcome/items/ms (no image/text). Needs `db push` + redeploy scan-receipt; first admin: `update profiles set is_admin = true where id = '<your uuid>'`. Dashboard web app (React) not built yet.
