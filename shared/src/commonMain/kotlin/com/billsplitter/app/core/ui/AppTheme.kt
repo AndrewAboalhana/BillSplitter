@@ -82,7 +82,11 @@ fun AppTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit
     // Direction follows the in-app language (not the device locale): Arabic = RTL, English = LTR.
     CompositionLocalProvider(LocalLayoutDirection provides if (com.billsplitter.app.core.i18n.I18n.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr) {
         MaterialTheme(colorScheme = colors, typography = typography) {
-            Box(Modifier.fillMaxSize().background(AppColors.Bg)) { content() }
+            // Text/Icon without an explicit color use LocalContentColor, which Material defaults to black:
+            // invisible on the dark theme. Point it at the theme's text color (follows dark/light).
+            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides AppColors.Text) {
+                Box(Modifier.fillMaxSize().background(AppColors.Bg)) { content() }
+            }
         }
     }
 }
