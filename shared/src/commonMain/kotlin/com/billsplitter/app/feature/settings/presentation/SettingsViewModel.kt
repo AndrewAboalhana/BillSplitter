@@ -32,22 +32,27 @@ class SettingsViewModel(
     private val saveInstapay: SetInstapayAddressUseCase,
     private val setTheme: com.billsplitter.app.feature.settings.domain.usecase.SetThemeUseCase,
     private val setLanguage: com.billsplitter.app.feature.settings.domain.usecase.SetLanguageUseCase,
+    observePro: com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase,
+    private val refreshPro: com.billsplitter.app.feature.pro.domain.usecase.RefreshProUseCase,
 ) : BaseViewModel<SettingsIntent, SettingsUiState, SettingsUiEffect>(SettingsUiState()) {
 
     init {
-        viewModelScope.launch { remoteConfig().collect { c -> setState { copy(supportEmail = c?.supportEmail.orEmpty(), storeUrl = c?.storeUrl.orEmpty()) } } }
+        viewModelScope.launch { remoteConfig().collect { c -> setState { copy(supportEmail = c?.supportEmail.orEmpty(), storeUrl = c?.storeUrl.orEmpty(), proEnabled = c?.isOn(com.billsplitter.app.feature.update.domain.model.Flags.PRO) ?: true) } } }
         viewModelScope.launch {
             combine(observeUser(), observeQuota(), observeSettings()) { u, q, s -> Triple(u, q, s) }.collect { (u, q, s) ->
                 val signedInNow = u != null && uiState.value.user == null
                 setState { copy(user = u, quota = q, aiConsentGiven = s.aiConsentGiven, theme = s.theme, language = s.language) }
-                if (signedInNow) loadInstapay()
+                if (signedInNow) { loadInstapay(); refreshPro() }
             }
         }
+        viewModelScope.launch { observePro().collect { p -> setState { copy(isPro = p.isPro) } } }
     }
 
     override fun onIntent(intent: SettingsIntent) {
         when (intent) {
             SettingsIntent.SignInClicked -> sendEffect(SettingsUiEffect.Navigation.ToAuth)
+            SettingsIntent.ProClicked -> sendEffect(SettingsUiEffect.Navigation.ToPro)
+            SettingsIntent.MemoriesClicked -> sendEffect(SettingsUiEffect.Navigation.ToMemories)
             SettingsIntent.SignOutClicked -> setState { copy(showSignOutConfirm = true) }
             SettingsIntent.SignOutConfirmed -> {
                 setState { copy(showSignOutConfirm = false) }

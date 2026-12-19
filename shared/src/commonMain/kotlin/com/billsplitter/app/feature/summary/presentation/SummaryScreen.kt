@@ -7,7 +7,7 @@
  * - Warning strip (yellow) when items are still unassigned.
  * - People card: initial avatar (lime / mint / peach / blue), name, "صنف واحد" / "N أصناف", bold share.
  *   Tapping a row expands that person's breakdown (items ÷ sharers, service, VAT, extras).
- * - Bottom: ghost "شارك الفاتورة" (system share sheet, plain text) beside lime "تمام" (saves to history, new bill).
+ * - Bottom: ghost "شارك الفاتورة" (opens Receipt Studio: themed image/text share) beside lime "تمام" (saves to history, new bill).
  *
  * Created by Andrew Abo Alhana — AA
  */
@@ -76,6 +76,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SummaryScreen(
     onNavigateBack: () -> Unit,
     onNewBill: () -> Unit,
+    onNavigateToReceiptStudio: () -> Unit,
     viewModel: SummaryViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -87,6 +88,7 @@ fun SummaryScreen(
             SummaryUiEffect.Navigation.NavigateBack -> onNavigateBack()
             SummaryUiEffect.Navigation.ToNewBill -> onNewBill()
             is SummaryUiEffect.Ui.ShareText -> share.shareText(effect.text)
+            SummaryUiEffect.Navigation.ToReceiptStudio -> onNavigateToReceiptStudio()
         }
     }
 
@@ -106,7 +108,7 @@ private fun SummaryContent(uiState: SummaryUiState, snackbar: SnackbarHostState,
         topBack = { onIntent(SummaryIntent.BackClicked) },
         bottomLabel = tr("تمام", "Done"),
         onBottomClick = { onIntent(SummaryIntent.NewBillClicked) },
-        onBack = { onIntent(SummaryIntent.ShareClicked) },
+        onBack = { onIntent(SummaryIntent.ShareReceiptClicked) },
         secondaryLabel = tr("شارك الفاتورة", "Share the bill"),
         secondaryBeside = true,
     ) {

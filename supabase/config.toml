@@ -16,3 +16,10 @@ enable_confirmations = false
 [functions.send-push]
 # Called by the Database Webhook; protected by the x-push-secret header instead of a user JWT.
 verify_jwt = false
+
+[functions.verify-purchase]
+verify_jwt = true
+
+# Pub/Sub cannot send a Supabase JWT: protected by the RTDN_SECRET query parameter instead.
+[functions.play-rtdn]
+verify_jwt = false

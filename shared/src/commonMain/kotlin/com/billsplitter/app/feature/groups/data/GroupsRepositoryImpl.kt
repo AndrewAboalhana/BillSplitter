@@ -108,6 +108,7 @@ class GroupsRepositoryImpl(
             members = members, expenses = expenses, settlements = settlements,
             myMemberId = myMember.id, iAmOwner = myMember.isOwner,
             dueDate = info.optStr("settle_due_date"),
+            writable = runCatching { client.rpc("group_writable", buildJsonObject { put("p_group", id) }).jsonPrimitive.booleanOrNull }.getOrNull() ?: true,
         )
     }
 

@@ -14,7 +14,7 @@
 <body>
   <h1>Privacy Policy — Split</h1>
   <p><em>Last updated: 2026-12-18. Contact: <a href="mailto:Kotlinaizer@gmail.com">Kotlinaizer@gmail.com</a> · <a href="#ar">العربية</a></em></p>
-  <p><strong>Summary: you can split a bill without an account. Receipt scanning sends the photo to an AI provider (Google Gemini; OpenAI or Anthropic only as a backup) and the photo is never stored. Accounts, groups and (when you are signed in) your saved bills are stored on Supabase. Push notifications use Firebase Cloud Messaging. Crash reports and basic usage statistics use Firebase Crashlytics and Analytics. No ads, no selling of data.</strong></p>
+    <p><strong>Summary: you can split a bill without an account. Receipt scanning sends the photo to an AI provider (Google Gemini; OpenAI or Anthropic only as a backup) and the photo is never stored. Accounts, groups and (when you are signed in) your saved bills are stored on Supabase. Push notifications use Firebase Cloud Messaging. Crash reports and basic usage statistics use Firebase Crashlytics and Analytics. No ads, no selling of data.</strong></p>
   <h2>Receipt scanning</h2>
   <ul>
     <li>Scanning is optional and starts only after you agree to the in-app consent screen.</li>
@@ -68,9 +68,17 @@
     <li>Data is stored by Supabase in their cloud. An encrypted copy of the database is made daily for disaster recovery and kept for 30 days in a private, access-controlled storage area (GitHub Actions); after that it is deleted automatically.</li>
     <li>We keep account data while your account exists. When you delete your account it is removed from the live database right away and disappears from backups within 30 days.</li>
   </ul>
+  <h2>Split Pro (subscription)</h2>
+  <ul>
+    <li>Pro is an optional monthly or yearly subscription (with a free trial) bought through Google Play (Apple App Store on iPhone, when available). We never see your card or payment details; the store handles payment.</li>
+    <li>To activate Pro, the app sends the store's purchase token to our server, which verifies it with Google and stores your Pro status (active, expiry, store order id) on your account. Google tells our server about renewals and cancellations.</li>
+    <li>Pro-only data saved on your account: saved friend names, custom receipt themes and saved receipts ("memories", up to 200, including a signature you draw, your InstaPay address if you add the QR, and stickers). They are deleted with your account; if Pro ends they are kept but hidden until you renew, and you can delete them anytime.</li>
+    <li>Receipt images you share, and any photo you pick as a receipt background, stay on your device and go only to the app you choose; we don't upload them.</li>
+    <li>Our team can also grant Pro to an account by hand (for example as a gift or for support); this is recorded on the account.</li>
+  </ul>
   <h2>Service providers</h2>
   <ul>
-    <li>Supabase (database, authentication, server functions), Google Gemini, OpenAI and Anthropic (receipt reading; the backups are used only if Gemini is unavailable), Google Firebase (Cloud Messaging, Crashlytics, Analytics), Google Sign-In (optional sign-in), GitHub (encrypted backups). Each processes data only to provide its service.</li>
+    <li>Supabase (database, authentication, server functions), Google Gemini, OpenAI and Anthropic (receipt reading; the backups are used only if Gemini is unavailable), Google Firebase (Cloud Messaging, Crashlytics, Analytics), Google Sign-In (optional sign-in), Google Play Billing (subscriptions), GitHub (encrypted backups). Each processes data only to provide its service.</li>
   </ul>
   <h2>Your choices</h2>
   <ul>
@@ -141,9 +149,17 @@
     <li>البيانات محفوظة عند Supabase. كل يوم بتتعمل نسخة احتياطية مشفّرة من قاعدة البيانات للطوارئ، وبتفضل ٣٠ يوم في مكان خاص (GitHub Actions) وبعدها بتتمسح لوحدها.</li>
     <li>بنحتفظ ببيانات الحساب طول ما الحساب موجود. لما تمسح حسابك بيتمسح فوراً من قاعدة البيانات، ويختفي من النسخ الاحتياطية خلال ٣٠ يوم.</li>
   </ul>
+  <h2>Split Pro (الاشتراك)</h2>
+  <ul>
+    <li>Pro اشتراك شهري أو سنوي اختياري (بفترة تجربة مجانية) بيتم من Google Play (ومن App Store على الآيفون لما يتوفر). إحنا مش بنشوف بيانات الكارت أو الدفع؛ المتجر هو اللي بيتعامل معاها.</li>
+    <li>علشان Pro يتفعّل، التطبيق بيبعت رمز الشراء للسيرفر بتاعنا، واللي بيتأكد منه مع Google ويحفظ حالة اشتراكك (شغال، تاريخ الانتهاء، رقم الطلب) على حسابك. Google بتبلّغ السيرفر بالتجديد والإلغاء.</li>
+    <li>بيانات Pro المحفوظة على حسابك: أسماء صحابك المحفوظة، ثيمات الفاتورة بتاعتك، والفواتير المحفوظة («ذكرياتي»، لحد 200، ومعاها توقيعك وعنوان إنستاباي لو حطّيت الـ QR والستيكرز). بتتمسح مع حسابك؛ ولو Pro خلص بتفضل محفوظة ومخفية لحد ما تجدد، وتقدر تمسحها في أي وقت.</li>
+    <li>صور الفواتير اللي بتشاركها، وأي صورة بتختارها خلفية للفاتورة، بتفضل على موبايلك وبتروح للتطبيق اللي تختاره؛ مش بنرفعها.</li>
+    <li>فريقنا ممكن كمان يدّي Pro لحساب بإيده (زي هدية أو للدعم)، وده بيتسجّل على الحساب.</li>
+  </ul>
   <h2>مقدّمو الخدمة</h2>
   <ul>
-    <li>Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini وOpenAI وAnthropic (قراءة الفواتير، والأخيرين بس لو Gemini مش متاح)، Google Firebase (الإشعارات وتقارير الأعطال والإحصائيات)، Google Sign-In (دخول اختياري)، GitHub (النسخ الاحتياطية المشفّرة).</li>
+    <li>Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini وOpenAI وAnthropic (قراءة الفواتير، والأخيرين بس لو Gemini مش متاح)، Google Firebase (الإشعارات وتقارير الأعطال والإحصائيات)، Google Sign-In (دخول اختياري)، Google Play Billing (الاشتراكات)، GitHub (النسخ الاحتياطية المشفّرة).</li>
   </ul>
   <h2>اختياراتك</h2>
   <ul>

@@ -241,6 +241,21 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - [x] Back stack: navigate() ignores duplicates, tabs sit on Home (back from a tab → Home, not exit), replace()/back(n) for Join→Group and group item split (one transition). Confirm dialog buttons: side by side, tighter padding + single line (delete-account fits). Scanning: dots removed.
 - [x] Group detail: "صوّر فاتورة" + "مصروف" pinned at the bottom (StepScaffold bottomBar), owner only.
 - [x] Privacy policy (EN + AR, privacy-policy.html + docs/PRIVACY-POLICY.md): Gemini scanning, 3/day limits, Google sign-in, Firebase push + tokens, notifications feed, offers, InstaPay, local history.
+
+## Pro on the Split identity (branch `feat/pro-rebrand`, draft PR #4 — do not merge yet)
+- ✅ Rebrand merged into Pro (rebrand UI wins); Pro wiring re-applied: DI (`proModule`, `receiptModule`), routes Pro / ReceiptStudio / Memories, Play Billing dep, FileProvider, error messages, CI pro migrations + `edge-functions` job.
+- ✅ People: "أسماء محفوظة" chips (Pro), long-press removes; lapsed → blurred + "جدّد Pro".
+- ✅ Settings: forest Pro card (try Pro / memories / manage). Scan limit card: "اعرف عن Pro" link (Pro = 30/day, server-side).
+- ✅ Groups / JoinGroup: one-group limit dialog. GroupDetail: read-only when Pro lapsed (owner controls hidden + renew card), "شارك حساب الجروب كفاتورة".
+- ✅ Summary "شارك الفاتورة" and History (expanded bill) → Receipt Studio.
+- ✅ Screens rebuilt per canvas: Pro paywall + "اشتراكك" status, Memories, Receipt Studio (studio / themes / customize / new theme).
+- ✅ Privacy policy: Split Pro section (EN+AR). IOS-PENDING: StoreKit section.
+- ✅ Yearly + monthly: one Play subscription `split_pro`, base plans `monthly` / `yearly`, "وفّر N٪" from store prices. 👤 create it in Play Console (docs/PRO-SETUP.md).
+- ✅ Studio extras (Pro): صورتك (device-only background), توقيعك (finger pad), QR إنستاباي (saved address), ستيكرز (max 4), فوانيس (lanterns). Memory style cap 2→6 KB (migration 20261212120000). ⚠️ verify the gestures/picker on a device.
+- ✅ CI debug APK now has the public backend values + is uploaded as `split-debug-apk` (the old one said "الخدمة مش متظبطة").
+- 👤 Figma frames for the Pro screens: Figma MCP blocked in this environment → still pending (rule: add frames + node ids).
+- 🔲 iOS compile for the Pro branch — checked at the end, after Android (owner's call).
+- 👤 Billing console setup (Play product, service account, Supabase secrets, RTDN) — all at once before internal testing (`docs/PRO-SETUP.md`).
 - ✅ Scan review: tap an item to edit its name/price inline (AI misreads).
 - ✅ Force update: `app_config` table (migration 20261212130000, public read) — min_version blocks with ForceUpdateScreen, latest_version shows a dismissible dialog. Android versionCode / iOS CFBundleVersion. 👤 run `supabase db push --remote`; to force an update raise `min_version` for the platform row.
 - ✅ Bugs: chevrons mirror in English (row chevrons point right, back points left); History: swipe a bill to delete it (Undo in the snackbar).
@@ -255,8 +270,11 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
   - Settings: "ابعتلنا رأيك" (mail) + "قيّم Split" (store) from app_config.
   - Firebase Crashlytics + Analytics (Android). ⚠️ not verified on a device.
   👤 db push; enable pg_cron (Database → Extensions) for campaigns; redeploy scan-receipt + send-push; set support_email.
+- ✅ Pro build: audience targeting by plan (migration 20261218140000_control_pro: audience_matches uses is_pro), flags.pro pauses new subscriptions + hides "جرّب Pro" for free users.
 - ✅ Daily encrypted DB backup workflow (`.github/workflows/db-backup.yml`). Needs secrets SUPABASE_DB_URL + BACKUP_PASSPHRASE; schedule runs only once it's on the default branch (not verified yet).
+- [ ] Admin dashboard: spec in `docs/ADMIN-DASHBOARD.md` (pages, features, analytics sources, security via admin RPCs + is_admin). Design in Claude Design: https://claude.ai/artifact/8P5fay3rXL3uoNLHXLTxzE (all 10 pages + Sidebar component). Figma frames pending (Figma MCP Starter-plan limit reached 2026-12-18). Stack decided: React + supabase-js.
 - ✅ Admin backend: migration `20261218150000_admin.sql` (is_admin + assert_admin, admin_audit, touch_session, scan_events + log_scan_event, admin_* read/write RPCs) + `rpc_test_admin.sql` (passes locally). App reports last seen/platform/build (TrackSessionUseCase). scan-receipt logs outcome/items/ms (no image/text). Needs `db push` + redeploy scan-receipt; first admin: `update profiles set is_admin = true where id = '<your uuid>'`. Dashboard web app (React) not built yet.
+- ✅ Pro build: `20261218160000_admin_pro.sql` — admin_pro_stats(), admin_grant_pro(user, days) (logged) + test.
 - ✅ Admin dashboard web app `admin/` (React + Vite + supabase-js), all 10 pages from the canvas; login (Google / email link) + server-side admin check; `VITE_MOCK=1` design-review mode; CI job `admin-dashboard` builds it. Screenshots checked against the canvas in mock mode (fonts fell back offline). Not tried against the real Supabase yet.
   - Differences from the canvas (data we don't have, or controls needed to save): KPI "وصلوا لحد الجروب"→"حسابات موقوفة", "إشعارات فشلت"→"إشعارات اتبعتت"; funnel starts at sign-in (no install count); Feedback page links out (email / Crashlytics / Play Console); Audit shows backup schedule + restore command (no GitHub status in the browser); Pro "الدخل" links to Play Console; added: banner duration pills + save buttons for versions/support, campaigns list under the composer. TODO: mirror these in the canvas + Figma.
 - ✅ Scan: service / VAT printed only as an amount (e.g. Talabat "Service fee EGP 29.99") → `serviceAmount`/`vatAmount` in the prompt (both copies), converted to the equivalent rate in `parseScanJson` (`rateOf`). Tests in ParseScanJsonTest. Needs `scan-receipt` redeploy. Not tried on real receipts yet.

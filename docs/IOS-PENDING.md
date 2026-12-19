@@ -19,6 +19,12 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
       (`PushTokenSource` with platform = "ios"; today iOS uses `NoPushTokenSource`, so nothing is registered).
 - [ ] Tap on a push → open the group (data key `group_id`), same as Android.
 
+## Pro subscription (StoreKit)
+- [ ] App Store Connect: auto-renewable subscription group "Split Pro" + product (monthly + yearly, mirroring Play `split_pro`), 7-day free trial intro offer.
+- [ ] `PlatformBilling.ios.kt`: implement StoreKit 2 via a Swift bridge (load product, purchase, restore, manage URL). Today it returns "no product", so the paywall shows "not available on your device".
+- [ ] Server: App Store receipt / StoreKit 2 JWS verification in `verify-purchase` + App Store Server Notifications v2 endpoint (Android uses `play-rtdn`).
+- [ ] Receipt Studio PNG share on iOS (`PlatformShare.shareImage`) — verify on a device.
+
 ## Google & Apple sign-in
 - [ ] Apple: enable **Sign in with Apple** on the App ID; add the capability to `project.yml`; Supabase › Auth › Providers › Apple: add the bundle id as Client ID (native flow needs no secret).
 - [ ] Google: create an **iOS** OAuth client (bundle id) in the same Google Cloud project; add its reversed client id as a URL scheme; GoogleSignIn via SPM; add the iOS client id to Supabase Google provider "Authorized Client IDs".

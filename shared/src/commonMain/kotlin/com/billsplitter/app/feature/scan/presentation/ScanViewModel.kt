@@ -72,6 +72,7 @@ class ScanViewModel(
                 if (!remoteConfig.isOn(com.billsplitter.app.feature.update.domain.model.Flags.SCAN)) sendEffect(ScanUiEffect.Ui.ShowMessage(tr("المسح متوقف مؤقتاً — تقدر تدخل الأصناف يدوي", "Scanning is paused for now — you can enter items manually")))
                 else requestPicker(intent)
             is ScanIntent.ImagePicked -> scan(intent.bytes)
+            ScanIntent.ProClicked -> sendEffect(ScanUiEffect.Navigation.ToPro)
             ScanIntent.EnterManuallyClicked -> { setState { copy(errorMessage = null, limitReached = false) }; enableManualEntry() }
             ScanIntent.RetryClicked -> setState { copy(errorMessage = null, limitReached = false) }
             is ScanIntent.AddItem -> add(intent.name, intent.priceText)

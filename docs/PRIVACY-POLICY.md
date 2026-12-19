@@ -55,8 +55,15 @@ _Last updated: 2026-12-18. Contact: **Kotlinaizer@gmail.com**_
 - Data is stored by Supabase in their cloud. An encrypted copy of the database is made daily for disaster recovery and kept for 30 days in a private, access-controlled storage area (GitHub Actions); after that it is deleted automatically.
 - We keep account data while your account exists. When you delete your account it is removed from the live database right away and disappears from backups within 30 days.
 
+## Split Pro (subscription)
+- Pro is an optional monthly or yearly subscription (with a free trial) bought through Google Play (Apple App Store on iPhone, when available). We never see your card or payment details; the store handles payment.
+- To activate Pro, the app sends the store's purchase token to our server, which verifies it with Google and stores your Pro status (active, expiry, store order id) on your account. Google tells our server about renewals and cancellations.
+- Pro-only data saved on your account: saved friend names, custom receipt themes and saved receipts ("memories", up to 200, including a signature you draw, your InstaPay address if you add the QR, and stickers). They are deleted with your account; if Pro ends they are kept but hidden until you renew, and you can delete them anytime.
+- Receipt images you share, and any photo you pick as a receipt background, stay on your device and go only to the app you choose; we don't upload them.
+- Our team can also grant Pro to an account by hand (for example as a gift or for support); this is recorded on the account.
+
 ## Service providers
-- Supabase (database, authentication, server functions), Google Gemini, OpenAI and Anthropic (receipt reading; the backups are used only if Gemini is unavailable), Google Firebase (Cloud Messaging, Crashlytics, Analytics), Google Sign-In (optional sign-in), GitHub (encrypted backups). Each processes data only to provide its service.
+- Supabase (database, authentication, server functions), Google Gemini, OpenAI and Anthropic (receipt reading; the backups are used only if Gemini is unavailable), Google Firebase (Cloud Messaging, Crashlytics, Analytics), Google Sign-In (optional sign-in), Google Play Billing (subscriptions), GitHub (encrypted backups). Each processes data only to provide its service.
 
 ## Your choices
 - Delete your account in the app (Account → Delete account): your account, profile, saved bills and push tokens are deleted; group history stays as described above.
@@ -116,8 +123,15 @@ _Last updated: 2026-12-18. Contact: **Kotlinaizer@gmail.com**_
 - البيانات محفوظة عند Supabase. كل يوم بتتعمل نسخة احتياطية مشفّرة من قاعدة البيانات للطوارئ، وبتفضل ٣٠ يوم في مكان خاص (GitHub Actions) وبعدها بتتمسح لوحدها.
 - بنحتفظ ببيانات الحساب طول ما الحساب موجود. لما تمسح حسابك بيتمسح فوراً من قاعدة البيانات، ويختفي من النسخ الاحتياطية خلال ٣٠ يوم.
 
+## Split Pro (الاشتراك)
+- Pro اشتراك شهري أو سنوي اختياري (بفترة تجربة مجانية) بيتم من Google Play (ومن App Store على الآيفون لما يتوفر). إحنا مش بنشوف بيانات الكارت أو الدفع؛ المتجر هو اللي بيتعامل معاها.
+- علشان Pro يتفعّل، التطبيق بيبعت رمز الشراء للسيرفر بتاعنا، واللي بيتأكد منه مع Google ويحفظ حالة اشتراكك (شغال، تاريخ الانتهاء، رقم الطلب) على حسابك. Google بتبلّغ السيرفر بالتجديد والإلغاء.
+- بيانات Pro المحفوظة على حسابك: أسماء صحابك المحفوظة، ثيمات الفاتورة بتاعتك، والفواتير المحفوظة («ذكرياتي»، لحد 200، ومعاها توقيعك وعنوان إنستاباي لو حطّيت الـ QR والستيكرز). بتتمسح مع حسابك؛ ولو Pro خلص بتفضل محفوظة ومخفية لحد ما تجدد، وتقدر تمسحها في أي وقت.
+- صور الفواتير اللي بتشاركها، وأي صورة بتختارها خلفية للفاتورة، بتفضل على موبايلك وبتروح للتطبيق اللي تختاره؛ مش بنرفعها.
+- فريقنا ممكن كمان يدّي Pro لحساب بإيده (زي هدية أو للدعم)، وده بيتسجّل على الحساب.
+
 ## مقدّمو الخدمة
-- Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini وOpenAI وAnthropic (قراءة الفواتير، والأخيرين بس لو Gemini مش متاح)، Google Firebase (الإشعارات وتقارير الأعطال والإحصائيات)، Google Sign-In (دخول اختياري)، GitHub (النسخ الاحتياطية المشفّرة).
+- Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini وOpenAI وAnthropic (قراءة الفواتير، والأخيرين بس لو Gemini مش متاح)، Google Firebase (الإشعارات وتقارير الأعطال والإحصائيات)، Google Sign-In (دخول اختياري)، Google Play Billing (الاشتراكات)، GitHub (النسخ الاحتياطية المشفّرة).
 
 ## اختياراتك
 - امسح حسابك من التطبيق (حسابي ← امسح الحساب): الحساب والبروفايل والفواتير المحفوظة وتوكنات الإشعارات بيتمسحوا، وتاريخ الجروبات بيفضل زي ما اتشرح فوق.
