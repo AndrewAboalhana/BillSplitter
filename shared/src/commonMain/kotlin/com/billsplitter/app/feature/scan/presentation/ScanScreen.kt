@@ -264,11 +264,11 @@ private fun ScanningScreen() {
                 animationSpec = androidx.compose.animation.core.tween(1600, easing = androidx.compose.animation.core.FastOutSlowInEasing),
                 label = "scanProgress",
             )
-            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.12f))) {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(AppColors.OnHero.copy(alpha = 0.12f))) {
                 androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(progress).height(6.dp).clip(RoundedCornerShape(3.dp)).background(AppColors.Action))
             }
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f)).padding(18.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AppColors.OnHero.copy(alpha = 0.06f)).padding(18.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 listOf(

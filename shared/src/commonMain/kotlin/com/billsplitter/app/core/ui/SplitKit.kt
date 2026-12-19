@@ -169,7 +169,7 @@ fun HeroLine(label: String, value: String, highlight: Boolean = false) {
 @Composable
 fun HeroStat(label: String, value: String, valueColor: Color, modifier: Modifier = Modifier) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.07f)).padding(12.dp),
+        modifier.clip(RoundedCornerShape(16.dp)).background(AppColors.OnHero.copy(alpha = 0.07f)).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(label, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f)))
