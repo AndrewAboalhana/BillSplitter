@@ -2,7 +2,7 @@
 // Verifies the user's JWT, enforces the daily quota (scan_daily_limit() = 3), forwards the image
 // to Gemini and returns the raw model text. The image is never stored or logged.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { buildAttempts, runVision } from "../_shared/vision.ts";
+import { buildAttempts, runVision, type Usage } from "../_shared/vision.ts";
 
 // Identical to shared/.../ReceiptPrompt.kt (EXTRACT_PROMPT). Keep in sync.
 const EXTRACT_PROMPT = `You are a receipt OCR assistant. Extract all items from this receipt image.
@@ -53,10 +53,11 @@ async function sha256Hex(text: string): Promise<string> {
 // Admin stats only: outcome, item count and time. Never the image or the receipt text.
 // deno-lint-ignore no-explicit-any
 async function logEvent(admin: any, userId: string, ok: boolean, error: string | null, items: number | null, ms: number | null,
-  device: string | null, ipHash: string | null) {
+  device: string | null, ipHash: string | null, usage: Usage = {}) {
   try {
     // device / ipHash are hashed or already hashed: they let an admin "reset today's scans" clear the device and network counters too.
-    await admin.rpc("log_scan_event", { p_user: userId, p_ok: ok, p_error: error, p_items: items, p_ms: ms, p_device: device, p_ip_hash: ipHash });
+    await admin.rpc("log_scan_event", { p_user: userId, p_ok: ok, p_error: error, p_items: items, p_ms: ms, p_device: device, p_ip_hash: ipHash,
+      p_model: usage.model ?? null, p_input_tokens: usage.input ?? null, p_output_tokens: usage.output ?? null });
   } catch (_) { /* stats must never break a scan */ }
 }
 
@@ -133,15 +134,16 @@ Deno.serve(async (req) => {
   }
 
   const started = Date.now();
+  const usage: Usage = {};
   try {
-    const out = await runVision(buildAttempts((k) => Deno.env.get(k), EXTRACT_PROMPT, image));
+    const out = await runVision(buildAttempts((k) => Deno.env.get(k), EXTRACT_PROMPT, image, usage));
     if (!out.ok) {
       console.error("scan_failed", JSON.stringify({ tried: out.tried, errors: out.errors })); // statuses only, never the image
       throw new Error("all_providers_failed");
     }
     const text = out.result.text;
     const used = Math.max(q.used, devUsed);
-    await logEvent(admin, user.id, true, null, countItems(text), Date.now() - started, deviceId, ipHash);
+    await logEvent(admin, user.id, true, null, countItems(text), Date.now() - started, deviceId, ipHash, usage);
     return json(200, { text, used, limit: q.daily_limit, remaining: q.daily_limit - used, resets_at: q.resets_at });
   } catch (_e) {
     // A failed scan must not cost the user a scan.
@@ -150,7 +152,7 @@ Deno.serve(async (req) => {
       await admin.rpc("refund_scan_quota_ip", { p_ip_hash: ipHash });
       await admin.rpc("refund_scan_quota_device", { p_device: deviceId });
     }
-    await logEvent(admin, user.id, false, "ai_failed", null, Date.now() - started, deviceId, ipHash);
+    await logEvent(admin, user.id, false, "ai_failed", null, Date.now() - started, deviceId, ipHash, usage);
     return json(502, { error: "scan_failed" });
   }
 });
