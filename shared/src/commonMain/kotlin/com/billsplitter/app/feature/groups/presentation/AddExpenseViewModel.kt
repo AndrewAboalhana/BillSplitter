@@ -49,7 +49,7 @@ class AddExpenseViewModel(
                 sendEffect(AddExpenseUiEffect.Navigation.ToScan)
             }
             is AddExpenseIntent.TitleChanged -> setState { copy(title = intent.value, formError = null) }
-            is AddExpenseIntent.AmountChanged -> setState { copy(amountText = intent.value, itemSplits = null, formError = null) }
+            is AddExpenseIntent.AmountChanged -> setState { copy(amountText = intent.value.filter { it.isDigit() || it == '.' }.take(12), itemSplits = null, formError = null) }
             is AddExpenseIntent.PayerSelected -> setState { copy(paidById = intent.memberId, formError = null) }
             AddExpenseIntent.MultiPayerToggled -> setState { copy(multiPayer = !multiPayer, payerAmounts = emptyMap(), formError = null) }
             is AddExpenseIntent.PayerAmountChanged -> setState { copy(payerAmounts = payerAmounts + (intent.memberId to intent.value), formError = null) }

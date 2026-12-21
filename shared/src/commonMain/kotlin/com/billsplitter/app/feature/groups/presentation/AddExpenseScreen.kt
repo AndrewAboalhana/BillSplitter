@@ -15,6 +15,7 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.billsplitter.app.feature.groups.presentation
 
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.sp
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.padding
@@ -127,16 +128,24 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                 // Big centred amount ("المبلغ" + 44sp number + currency).
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(tr("المبلغ", "Amount"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp))
+                    // Field width = measured text width (no inner scrolling); font shrinks for long amounts; digits stay LTR.
+                    val amountSize = when { uiState.amountText.length > 10 -> 30.sp; uiState.amountText.length > 7 -> 36.sp; else -> 44.sp }
+                    val amountStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = amountSize, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = AppColors.Text, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                    val density = androidx.compose.ui.platform.LocalDensity.current
+                    val textWidth = with(density) { measurer.measure(uiState.amountText.ifEmpty { "0" }, amountStyle, maxLines = 1, softWrap = false).size.width.toDp() }
+                    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
                     Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                         androidx.compose.foundation.text.BasicTextField(
                             value = uiState.amountText, onValueChange = { onIntent(AddExpenseIntent.AmountChanged(it)) }, singleLine = true,
-                            textStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = AppColors.Text, textAlign = androidx.compose.ui.text.style.TextAlign.Center),
+                            textStyle = amountStyle,
                             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Hero),
-                            modifier = Modifier.width(androidx.compose.ui.unit.max(80.dp, (uiState.amountText.length * 26).dp)),
-                            decorationBox = { inner -> Box(contentAlignment = androidx.compose.ui.Alignment.Center) { if (uiState.amountText.isEmpty()) Text("0", style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, color = AppColors.Text2.copy(alpha = 0.5f))); inner() } },
+                            modifier = Modifier.width(androidx.compose.ui.unit.max(60.dp, textWidth + 12.dp)).then(Modifier.widthIn(max = 260.dp)),
+                            decorationBox = { inner -> Box(contentAlignment = androidx.compose.ui.Alignment.Center) { if (uiState.amountText.isEmpty()) Text("0", style = amountStyle.copy(color = AppColors.Text2.copy(alpha = 0.5f))); inner() } },
                         )
                         Text(" " + tr("ج.م", "EGP"), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, color = AppColors.Text2), modifier = Modifier.padding(bottom = 8.dp))
+                    }
                     }
                 }
                 LabeledField(tr("الوصف", "Description")) { AppField(uiState.title, { onIntent(AddExpenseIntent.TitleChanged(it)) }, tr("عشا السمك", "Fish dinner"), Modifier.fillMaxWidth()) }
