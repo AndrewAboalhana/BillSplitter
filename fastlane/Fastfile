@@ -46,12 +46,15 @@ platform :ios do
     key = asc_key
     setup_ci if ENV["CI"]
     match(type: "appstore", readonly: true, api_key: key)
-    increment_build_number(xcodebuild_formatter: "", build_number: ENV["BUILD_NUMBER"] || latest_testflight_build_number(api_key: key) + 1, xcodeproj: "iosApp/iosApp.xcodeproj")
+    # Build number = next after TestFlight's latest. Passed as a build setting (the XcodeGen project keeps
+    # CURRENT_PROJECT_VERSION in Config.xcconfig, so agvtool/increment_build_number can't edit it).
+    build_number = (ENV["BUILD_NUMBER"] || (latest_testflight_build_number(api_key: key, initial_build_number: 0) + 1)).to_s
+    UI.message("Build number: #{build_number}")
     build_app(
       project: "iosApp/iosApp.xcodeproj",
       scheme: "iosApp",
       export_method: "app-store",
-      xcargs: "-allowProvisioningUpdates",
+      xcargs: "-allowProvisioningUpdates CURRENT_PROJECT_VERSION=#{build_number}",
     )
     upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
   end
