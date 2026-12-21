@@ -17,6 +17,9 @@ packages:
   GoogleSignIn:
     url: https://github.com/google/GoogleSignIn-iOS
     from: 8.0.0
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 12.0.0
 targets:
   iosApp:
     type: application
@@ -27,10 +30,13 @@ targets:
     dependencies:
       - package: GoogleSignIn
         product: GoogleSignIn
+      - package: Firebase
+        product: FirebaseMessaging
     entitlements:
       path: iosApp/iosApp.entitlements
       properties:
         com.apple.developer.applesignin: [Default]
+        aps-environment: production   # TestFlight + App Store builds use production APNs
     info:
       path: iosApp/Info.plist
       properties:
@@ -39,6 +45,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [remote-notification]
         SupabaseHost: $(SUPABASE_HOST)
         SupabaseAnonKey: $(SUPABASE_ANON_KEY)
         GIDClientID: $(GOOGLE_IOS_CLIENT_ID)
