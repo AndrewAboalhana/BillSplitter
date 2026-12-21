@@ -37,6 +37,10 @@ data class GroupExpense(
     val canDelete: Boolean,
     /** Who added it, when that's not the payer (any member can add expenses). */
     val addedByName: String? = null,
+    /** Who paid how much (name → cents); shown when the row is expanded. */
+    val payers: List<Pair<String, Long>> = emptyList(),
+    /** Each member's share (name → cents); shown when the row is expanded. */
+    val shares: List<Pair<String, Long>> = emptyList(),
 )
 
 data class GroupSettlement(val id: String, val fromName: String, val toName: String, val amountCents: Long, val date: String)

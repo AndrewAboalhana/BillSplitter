@@ -513,14 +513,18 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         )
                     } else {
                         com.billsplitter.app.core.ui.SplitCard(gap = 0.dp) {
+                            var expanded by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
                             d.expenses.forEachIndexed { i, e ->
                                 if (i > 0) com.billsplitter.app.core.ui.RowDivider()
+                                Column(Modifier.fillMaxWidth().clickable { expanded = if (expanded == e.id) null else e.id }) {
                                 com.billsplitter.app.core.ui.ListRow(
                                     title = e.title, caption = tr("دفع ${e.paidByName}", "Paid by ${e.paidByName}") + (e.addedByName?.let { tr(" · ضافه $it", " · added by $it") } ?: "") + if (e.date.isNotBlank()) " · " + e.date.take(10) else "",
                                     leading = { com.billsplitter.app.core.ui.IconTile(AppIcon.Receipt, AppColors.Bg3, AppColors.Text2, size = 42.dp, iconSize = 20.dp) },
                                     trailing = e.amountCents.formatCents(),
                                     trailingContent = if (e.canDelete) ({ DelButton { onIntent(GroupDetailIntent.DeleteExpenseClicked(e.id)) } }) else null,
                                 )
+                                androidx.compose.animation.AnimatedVisibility(expanded == e.id) { ExpenseDetails(e) }
+                                }
                             }
                         }
                     }
@@ -612,5 +616,27 @@ private fun ReadOnlyCard(onUpgrade: () -> Unit) {
             com.billsplitter.app.core.ui.StripKind.Warning,
         )
         com.billsplitter.app.core.ui.PillButton(tr("جدّد Pro", "Renew Pro"), onUpgrade, Modifier.fillMaxWidth())
+    }
+}
+
+/** Expanded breakdown of one expense: who paid what, each person's share, and who added it. */
+@Composable
+private fun ExpenseDetails(e: com.billsplitter.app.feature.groups.domain.model.GroupExpense) {
+    Column(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(AppColors.Bg3).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        @Composable fun line(name: String, cents: Long) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(name, style = MaterialTheme.typography.bodyMedium)
+            Text(cents.formatCents(), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
+        }
+        Text(tr("دفع", "Paid"), style = MaterialTheme.typography.labelMedium.copy(color = AppColors.Text2))
+        e.payers.forEach { (n, c) -> line(n, c) }
+        if (e.shares.isNotEmpty()) {
+            Text(tr("نصيب كل واحد", "Each share"), style = MaterialTheme.typography.labelMedium.copy(color = AppColors.Text2))
+            e.shares.forEach { (n, c) -> line(n, c) }
+        }
+        e.addedByName?.let { Text(tr("ضافه $it", "Added by $it"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text3)) }
     }
 }
