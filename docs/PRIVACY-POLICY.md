@@ -5,7 +5,7 @@ title: Privacy Policy — Split
 
 # Privacy Policy — Split
 
-_Last updated: 2026-12-18. Contact: **Kotlinaizer@gmail.com**_
+_Last updated: 2026-12-21. Contact: **Kotlinaizer@gmail.com**_
 
 > The hosted copy is `/privacy-policy.html` at the repo root (GitHub Pages). Keep the two in sync. Review wording with a lawyer before wide release.
 
@@ -68,6 +68,7 @@ _Last updated: 2026-12-18. Contact: **Kotlinaizer@gmail.com**_
 ## Your choices
 - Delete your account in the app (Account → Delete account): your account, profile, saved bills and push tokens are deleted; group history stays as described above.
 - Withdraw AI consent, change language/theme, or disable notifications at any time. Contact us for any question or request about your data, including a copy of it.
+- Data deletion request without the app: the "Request data deletion" button on the hosted page (`#delete-data`) emails Kotlinaizer@gmail.com; done within 30 days.
 
 ## Children
 - The app is not directed to children under 13 and we do not knowingly collect their data.
