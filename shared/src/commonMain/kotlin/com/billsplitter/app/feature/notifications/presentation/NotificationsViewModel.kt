@@ -20,12 +20,15 @@ class NotificationsViewModel(
     private val markRead: MarkNotificationsReadUseCase,
     private val getOffers: GetUpcomingOffersUseCase,
     private val openGroup: OpenGroupUseCase,
+    private val trackOfferClick: com.billsplitter.app.feature.offers.domain.usecase.TrackOfferClickUseCase,
 ) : BaseViewModel<NotificationsIntent, NotificationsUiState, NotificationsUiEffect>(NotificationsUiState()) {
 
     override fun onIntent(intent: NotificationsIntent) {
         when (intent) {
             NotificationsIntent.BackClicked -> sendEffect(NotificationsUiEffect.Navigation.Back)
             NotificationsIntent.Refresh -> load()
+            is NotificationsIntent.OfferClicked -> { setState { copy(openOffer = intent.offer) }; viewModelScope.launch { trackOfferClick(intent.offer.id) } }
+            NotificationsIntent.OfferDismissed -> setState { copy(openOffer = null) }
             is NotificationsIntent.ItemClicked -> when {
                 intent.groupId != null -> { openGroup(intent.groupId); sendEffect(NotificationsUiEffect.Navigation.ToGroup) }
                 intent.route.isNotBlank() -> sendEffect(NotificationsUiEffect.Navigation.ToRoute(intent.route))

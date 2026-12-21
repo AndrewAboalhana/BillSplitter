@@ -32,8 +32,21 @@ class OffersRepositoryImpl(
                 title = tr(r.s("title_ar"), r.s("title_en").ifBlank { r.s("title_ar") }),
                 subtitle = tr(r.s("subtitle_ar"), r.s("subtitle_en").ifBlank { r.s("subtitle_ar") }),
                 startsAtMs = isoToEpochMs(r.s("starts_at")),
+                endsAtMs = r.s("ends_at").takeIf { it.length >= 16 }?.let(::isoToEpochMs),
+                placeType = when (r.s("place_type")) { "restaurant" -> com.billsplitter.app.feature.offers.domain.model.PlaceType.Restaurant
+                    "cafe" -> com.billsplitter.app.feature.offers.domain.model.PlaceType.Cafe; "other" -> com.billsplitter.app.feature.offers.domain.model.PlaceType.Other; else -> null },
+                address = tr(r.s("address_ar"), r.s("address_en").ifBlank { r.s("address_ar") }),
+                mapsUrl = r.s("maps_url").takeIf { it.startsWith("https://") },
+                lat = r.s("lat").toDoubleOrNull(), lng = r.s("lng").toDoubleOrNull(),
+                phone = r.s("phone"),
+                details = tr(r.s("details_ar"), r.s("details_en").ifBlank { r.s("details_ar") }),
+                badge = tr(r.s("badge_ar"), r.s("badge_en").ifBlank { r.s("badge_ar") }),
             )
         })
+    } catch (e: CancellationException) { throw e } catch (e: Throwable) { Result.failure(e) }
+
+    override suspend fun trackClick(id: String): Result<Unit> = try {
+        client.rpc("track_offer_click", kotlinx.serialization.json.buildJsonObject { put("p_id", JsonPrimitive(id)) }); Result.success(Unit)
     } catch (e: CancellationException) { throw e } catch (e: Throwable) { Result.failure(e) }
 
     /** Parses the UTC date+time part of a Postgres timestamptz ("2026-12-15T10:00:00+00:00"); KMP-pure, no java.time. */

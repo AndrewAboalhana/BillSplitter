@@ -1,0 +1,2 @@
+Amiri, Aref Ruqaa and Lalezar are licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
+Sources: https://github.com/google/fonts/tree/main/ofl/amiri, /arefruqaa, /lalezar

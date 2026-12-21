@@ -25,9 +25,12 @@ class GroupsViewModel(
     private val createGroup: CreateGroupUseCase,
     private val openGroup: OpenGroupUseCase,
     private val pendingInvite: com.billsplitter.app.core.deeplink.PendingInvite,
+    observePro: com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase,
+    private val ensurePro: com.billsplitter.app.feature.pro.domain.usecase.EnsureProUseCase,
 ) : BaseViewModel<GroupsIntent, GroupsUiState, GroupsUiEffect>(GroupsUiState()) {
 
     init {
+        viewModelScope.launch { observePro().collect { p -> setState { copy(isPro = p.isPro) } } }
         viewModelScope.launch {
             observeUser().map { it?.id }.distinctUntilChanged().collect { id ->
                 if (id == null) setState { GroupsUiState() } else { setState { copy(signedIn = true) }; load() }
@@ -40,10 +43,16 @@ class GroupsViewModel(
             GroupsIntent.Refresh -> if (uiState.value.signedIn) viewModelScope.launch { load(silent = uiState.value.loaded) }
             GroupsIntent.RetryClicked -> viewModelScope.launch { load() }
             is GroupsIntent.GroupClicked -> { openGroup(intent.id); sendEffect(GroupsUiEffect.Navigation.ToGroup) }
-            GroupsIntent.NewGroupClicked -> setState {
-                // Server switch (app_config.flags.groups): creating groups can be paused; existing groups keep working.
-                copy(showCreate = true, newName = "", newIcon = "sparkle", createError = if (groupsPaused()) pausedText() else null)
+            // Free plan = one group (server enforces it too: group_limit). Pro = unlimited.
+            // Ask the server first if it hasn't answered yet, so a Pro user never sees the limit by mistake.
+            // Server switch (app_config.flags.groups): creating groups can be paused; existing groups keep working.
+            GroupsIntent.NewGroupClicked -> viewModelScope.launch {
+                val pro = uiState.value.isPro || ensurePro()
+                if (!pro && uiState.value.groups.isNotEmpty() && !groupsPaused()) setState { copy(showLimit = true) }
+                else setState { copy(showCreate = true, newName = "", newIcon = "sparkle", createError = if (groupsPaused()) pausedText() else null) }
             }
+            GroupsIntent.LimitDismissed -> setState { copy(showLimit = false) }
+            GroupsIntent.UpgradeClicked -> { setState { copy(showLimit = false) }; sendEffect(GroupsUiEffect.Navigation.ToPro) }
             is GroupsIntent.IconPicked -> setState { copy(newIcon = intent.key) }
             is GroupsIntent.NameChanged -> setState { copy(newName = intent.value, createError = null) }
             GroupsIntent.CreateCancelled -> setState { copy(showCreate = false, createError = null) }
@@ -79,7 +88,10 @@ class GroupsViewModel(
                     openGroup(id)
                     sendEffect(GroupsUiEffect.Navigation.ToGroup)
                 }
-                .onFailure { e -> setState { copy(isCreating = false, createError = e.toUserMessage()) } }
+                .onFailure { e ->
+                    if ((e as? com.billsplitter.app.core.backend.BackendException)?.code == "group_limit") setState { copy(isCreating = false, showCreate = false, showLimit = true) }
+                    else setState { copy(isCreating = false, createError = e.toUserMessage()) }
+                }
         }
     }
 

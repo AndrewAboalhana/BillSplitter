@@ -5,6 +5,9 @@
  */
 package com.billsplitter.app.feature.settings.presentation
 
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,7 +32,10 @@ class AccountBadgeViewModel(
     observeUser: ObserveAuthUserUseCase,
     observeQuota: ObserveScanQuotaUseCase,
     private val refreshQuota: RefreshScanQuotaUseCase,
+    observePro: com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase,
 ) : ViewModel() {
+
+    private val proFlow = observePro()
 
     private val user = observeUser()
 
@@ -46,6 +52,10 @@ class AccountBadgeViewModel(
         // Load the quota on sign-in / app start; drop it on sign-out.
         viewModelScope.launch {
             user.collect { u -> if (u != null) refreshQuota() else refreshQuota.clear() }
+        }
+        // Becoming Pro (or lapsing) changes the daily limit (3 ↔ 30): reload it right away, no app restart needed.
+        viewModelScope.launch {
+            proFlow.map { it.isPro }.distinctUntilChanged().drop(1).collect { refreshQuota() }
         }
     }
 }

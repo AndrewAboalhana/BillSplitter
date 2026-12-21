@@ -15,4 +15,5 @@ data class JoinGroupUiState(
     val code: String = "",
     val preview: InvitePreview? = null,
     val isJoining: Boolean = false,
+    val showLimit: Boolean = false,
 ) : BaseUiState

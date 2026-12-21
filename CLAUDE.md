@@ -26,7 +26,7 @@ No Mac? iOS builds run in GitHub Actions (`docs/RELEASE-IOS.md`).
 - Shared bill state lives in `BillRepository` (in-memory `StateFlow`); ViewModels are root-scoped and must observe it, not copy it.
 - Navigation: `AppNavigator` (back stack of `Route`) + `PlatformBackHandler`. Navigation 3 later (BACKLOG).
 - DI: Koin, `di/AppModules.kt`; platform pieces via `platformModule`.
-- Theme: `AppColors` ↔ `design/tokens.json`; one font, Cairo. Never hard-code colors in features.
+- Theme: `AppColors` ↔ `design/tokens.json`; one font, Readex Pro (receipt-only: Amiri, Aref Ruqaa, Lalezar). Never hard-code colors in features.
 - Identity: `APP_ID` in `gradle.properties` + `BUNDLE_ID` in `iosApp/Config.xcconfig` (`scripts/set-app-id.sh`). Kotlin package `com.billsplitter.app` never changes.
 
 ## Rules

@@ -18,6 +18,7 @@ googleid = "1.1.1"
 google-services = "4.4.3"
 firebase-crashlytics-plugin = "3.0.6"
 androidx-exifinterface = "1.4.1"
+play-billing = "8.0.0"
 
 [libraries]
 koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
@@ -50,6 +51,7 @@ firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "androidx-exifinterface" }
+play-billing = { module = "com.android.billingclient:billing", version.ref = "play-billing" }
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 [plugins]

@@ -13,6 +13,8 @@ sealed interface ScanIntent {
     class ImagePicked(val bytes: ByteArray) : ScanIntent
     data object EnterManuallyClicked : ScanIntent
     data object RetryClicked : ScanIntent
+    /** Limit card: "اعرف عن Pro" (Pro = 30 scans a day). */
+    data object ProClicked : ScanIntent
     data class AddItem(val name: String, val priceText: String) : ScanIntent
     data class ItemRemoved(val id: String) : ScanIntent
     /** Fix an item the AI read wrong (name and/or price). */

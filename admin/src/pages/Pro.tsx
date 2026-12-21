@@ -42,11 +42,12 @@ export function Pro() {
             try {
               const rows = await rpc<{ id: string; email: string }[]>("admin_users", { p_query: g.email.trim(), p_filter: "all", p_limit: 5, p_offset: 0 });
               const u = rows.find((r) => r.email?.toLowerCase() === g.email.trim().toLowerCase());
-              if (!u) throw new Error("مفيش حساب بالإيميل ده");
+              if (!u) throw new Error(`مفيش حساب بالإيميل ${g.email.trim()} — اتأكد من الكتابة`);
               await rpc("admin_grant_pro", { p_user: u.id, p_days: Number(g.days) });
               setMsg(`اتدّى Pro ${g.days} يوم`); p.reload();
             } catch (e) { setMsg(String((e as Error).message)); }
           }}>إدّيله Pro</Btn>
+          {msg && <span style={{ fontSize: 13, color: C.lime }}>{msg}</span>}
         </Card>
       </Grid>
       <Card title="آخر عمليات الشراء">

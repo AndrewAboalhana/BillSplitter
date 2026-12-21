@@ -21,6 +21,7 @@ class SummaryViewModel(
     private val calculateShares: CalculateSharesUseCase,
     private val resetBill: ResetBillUseCase,
     private val saveToHistory: SaveBillToHistoryUseCase,
+    private val receiptSource: com.billsplitter.app.feature.receipt.domain.ReceiptSource,
 ) : BaseViewModel<SummaryIntent, SummaryUiState, SummaryUiEffect>(SummaryUiState()) {
 
     private var latestBill = Bill()
@@ -53,6 +54,11 @@ class SummaryViewModel(
                 resetBill()
                 setState { copy(expandedIds = emptySet()) }
                 sendEffect(SummaryUiEffect.Navigation.ToNewBill)
+            }
+            SummaryIntent.ShareReceiptClicked -> {
+                receiptSource.override.value = null
+                receiptSource.caption.value = ""
+                sendEffect(SummaryUiEffect.Navigation.ToReceiptStudio)
             }
             SummaryIntent.BackClicked -> sendEffect(SummaryUiEffect.Navigation.NavigateBack)
             SummaryIntent.ShareClicked -> sendEffect(SummaryUiEffect.Ui.ShareText(shareText()))

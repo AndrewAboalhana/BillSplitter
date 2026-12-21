@@ -25,6 +25,8 @@ data class HomeUiState(
     val userName: String? = null,
     val groups: List<GroupOverview> = emptyList(),
     val offers: List<Offer> = emptyList(),
+    /** Offer whose details sheet is open (null = closed). */
+    val openOffer: Offer? = null,
     /** Server switch (app_config.flags.offers). */
     val offersEnabled: Boolean = true,
     /** Maintenance / announcement strip from app_config (blank = none). */

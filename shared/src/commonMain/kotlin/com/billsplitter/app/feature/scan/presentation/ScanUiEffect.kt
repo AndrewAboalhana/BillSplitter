@@ -10,6 +10,7 @@ sealed interface ScanUiEffect {
         data object ToPeople : Navigation
         data object ToSettings : Navigation
         data object ToAuth : Navigation
+        data object ToPro : Navigation
         data object NavigateBack : Navigation
     }
 

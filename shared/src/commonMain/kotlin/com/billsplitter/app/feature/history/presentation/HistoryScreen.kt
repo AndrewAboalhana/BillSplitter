@@ -4,6 +4,7 @@
  * - Title "السجل" + "الفواتير اللي قسمتها".
  * - Filter chips: "الكل" / "الشهر ده" / "فيها أنا" (lime when selected). "فيها أنا" = bills where you tapped
  *   "ده أنا" on a person in the People step.
+ * - Expanded bill: per-person totals + "شارك / خصّص الفاتورة" → Receipt Studio.
  * - One white card of bills: tinted receipt tile (mint / peach / blue / grey), shop name from the scan (or "فاتورة الساعة hh:mm"),
  *   "N أشخاص · N أصناف · النهارده/امبارح/date", total. Tap → per-person breakdown.
  * - Forest month card: "قسمت N فواتير الشهر ده بإجمالي X ج.م".
@@ -64,13 +65,14 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** "السجل" tab: bills finished with "تم", newest first, stored on this device only. */
 @Composable
-fun HistoryScreen(viewModel: HistoryViewModel = koinViewModel()) {
+fun HistoryScreen(onNavigateToReceiptStudio: () -> Unit, viewModel: HistoryViewModel = koinViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     CollectEffects(viewModel.effect) { effect ->
         when (effect) {
             is HistoryUiEffect.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
+            HistoryUiEffect.ToReceiptStudio -> onNavigateToReceiptStudio()
             is HistoryUiEffect.ShowUndo -> scope.launch {
                 snackbar.currentSnackbarData?.dismiss()
                 if (snackbar.showSnackbar(effect.message, actionLabel = effect.action, duration = androidx.compose.material3.SnackbarDuration.Short) == androidx.compose.material3.SnackbarResult.ActionPerformed) {
@@ -127,6 +129,8 @@ private fun HistoryContent(uiState: HistoryUiState, snackbar: SnackbarHostState,
                     if (uiState.expandedId == e.id) {
                         Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             e.people.forEach { p -> com.billsplitter.app.core.ui.BreakdownRow(p.name, "${p.total.format2()} ${currencyLabel(e.currency)}") }
+                            // Old bill → Receipt Studio (free: default theme; Pro: themes and styles).
+                            com.billsplitter.app.core.ui.TextLink(tr("شارك / خصّص الفاتورة", "Share / customize receipt"), { onIntent(HistoryIntent.ShareClicked(e.id)) })
                         }
                     }
                 }

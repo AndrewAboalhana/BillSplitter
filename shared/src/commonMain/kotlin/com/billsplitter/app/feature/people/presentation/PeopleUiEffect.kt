@@ -9,6 +9,7 @@ sealed interface PeopleUiEffect {
     sealed interface Navigation : PeopleUiEffect {
         data object NavigateBack : Navigation
         data object ToAssign : Navigation
+        data object ToPro : Navigation
     }
 
     sealed interface Ui : PeopleUiEffect {

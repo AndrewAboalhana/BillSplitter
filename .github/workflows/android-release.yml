@@ -27,9 +27,14 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
-        run: ./gradlew :androidApp:bundleRelease -PVERSION_CODE=${{ github.run_number }} -PVERSION_NAME=${GITHUB_REF_NAME#v}
-      - name: Upload to Play (internal)
-        env: { APP_ID: "${{ vars.APP_ID }}" }
-        run: bundle exec fastlane android internal
+        # versionCode must beat what Play already has (3): 100 + run number. Name = tag (v1.2.0 → 1.2.0) or gradle.properties.
+        run: |
+          NAME=$( [[ "$GITHUB_REF" == refs/tags/v* ]] && echo "${GITHUB_REF_NAME#v}" || grep '^VERSION_NAME=' gradle.properties | cut -d= -f2 )
+          ./gradlew :androidApp:bundleRelease -PVERSION_CODE=$((100 + ${{ github.run_number }})) -PVERSION_NAME="$NAME"
+      # The AAB artifact is uploaded first so it is there even if the Play upload can't run (no Play key yet).
       - uses: actions/upload-artifact@v4
         with: { name: aab, path: androidApp/build/outputs/bundle/release/*.aab }
+      - name: Upload to Play (internal)
+        continue-on-error: true
+        env: { APP_ID: "${{ vars.APP_ID }}" }
+        run: bundle exec fastlane android internal
