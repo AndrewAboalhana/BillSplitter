@@ -86,7 +86,7 @@ class GroupsRepositoryImpl(
         val nameByUser = balances.mapNotNull { b -> b.optStr("user_id")?.let { u -> u to b.str("display_name") } }.toMap()
         val memberIdByUser = balances.mapNotNull { b -> b.optStr("user_id")?.let { u -> u to b.str("member_id") } }.toMap()
         val expenses = client.get(
-            "expenses?select=id,title,amount_cents,paid_by,expense_date,created_by,expense_payers(member_id)&group_id=eq.$id&order=expense_date.desc,created_at.desc&limit=100",
+            "expenses?select=id,title,amount_cents,paid_by,expense_date,created_by,expense_payers(member_id,paid_cents),expense_splits(member_id,share_cents)&group_id=eq.$id&order=expense_date.desc,created_at.desc&limit=100",
         ).rows().map { e ->
             GroupExpense(
                 id = e.str("id"),
@@ -97,6 +97,10 @@ class GroupsRepositoryImpl(
                     .let { list -> if (list.size > 1) list.joinToString(" + ") else names[e.str("paid_by")] ?: "—" },
                 date = e.str("expense_date"),
                 canDelete = myMember.isOwner || e.str("created_by") == me,
+                payers = (e["expense_payers"] as? JsonArray).orEmpty().mapNotNull { x -> (x as? JsonObject)?.let { o -> (names[o.str("member_id")] ?: "—") to (o["paid_cents"]?.jsonPrimitive?.longOrNull ?: 0L) } }
+                    .ifEmpty { listOf((names[e.str("paid_by")] ?: "—") to (e["amount_cents"]?.jsonPrimitive?.longOrNull ?: 0L)) },
+                shares = (e["expense_splits"] as? JsonArray).orEmpty().mapNotNull { x -> (x as? JsonObject)?.let { o -> (names[o.str("member_id")] ?: "—") to (o["share_cents"]?.jsonPrimitive?.longOrNull ?: 0L) } }
+                    .sortedByDescending { it.second },
                 addedByName = e.optStr("created_by")?.takeIf { memberIdByUser[it] != e.str("paid_by") }?.let { nameByUser[it] },
             )
         }
