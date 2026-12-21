@@ -13,13 +13,24 @@ settings:
     CURRENT_PROJECT_VERSION: $(CURRENT_PROJECT_VERSION)
     SWIFT_VERSION: "5.0"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
+packages:
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    from: 8.0.0
 targets:
   iosApp:
     type: application
     platform: iOS
     sources:
       - path: iosApp
-        excludes: ["Info.plist"]
+        excludes: ["Info.plist", "iosApp.entitlements"]
+    dependencies:
+      - package: GoogleSignIn
+        product: GoogleSignIn
+    entitlements:
+      path: iosApp/iosApp.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
     info:
       path: iosApp/Info.plist
       properties:
@@ -30,9 +41,12 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         SupabaseHost: $(SUPABASE_HOST)
         SupabaseAnonKey: $(SUPABASE_ANON_KEY)
+        GIDClientID: $(GOOGLE_IOS_CLIENT_ID)
         CFBundleURLTypes:
           - CFBundleURLName: com.aa.split.invite
             CFBundleURLSchemes: [billsplitter]
+          - CFBundleURLName: com.aa.split.google
+            CFBundleURLSchemes: [$(GOOGLE_IOS_REVERSED_CLIENT_ID)]
         NSCameraUsageDescription: "نستخدم الكاميرا لتصوير الفاتورة واستخراج الأصناف."
         NSPhotoLibraryUsageDescription: "نستخدم الصور لاختيار صورة الفاتورة واستخراج الأصناف."
     settings:

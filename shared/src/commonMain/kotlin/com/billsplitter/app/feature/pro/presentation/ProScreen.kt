@@ -165,6 +165,7 @@ private fun PaywallContent(uiState: ProUiState, snackbar: SnackbarHostState, onI
                     )
                     if (p?.trialDays != null) Note(tr("بعد التجربة ${p.price} / ${p.plan.periodAr()}", "After the trial: ${p.price} / ${p.plan.periodEn()}"))
                     Note(tr("تقدر تلغي في أي وقت من المتجر.", "You can cancel anytime from the store."))
+                    LegalLinks()
                 }
             }
         }
@@ -267,6 +268,30 @@ private fun StatusContent(uiState: ProUiState, snackbar: SnackbarHostState, onIn
             tr("الإلغاء من المتجر. لو لغيت، Pro بيفضل شغال لحد آخر فترة دفعتها.", "Cancel from the store. If you cancel, Pro stays on until the end of the period you paid for."),
             textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 12.sp, lineHeight = 19.sp),
+        )
+    }
+}
+
+/**
+ * Subscription legal links (App Store 3.1.2 / Play subscriptions policy): terms of use + privacy policy.
+ * iOS uses Apple's standard EULA; Android uses Google Play's terms.
+ */
+@Composable
+private fun LegalLinks() {
+    val uri = LocalUriHandler.current
+    val platform = org.koin.compose.koinInject<com.billsplitter.app.core.app.AppInfo>().platform
+    val terms = if (platform == "ios") "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" else "https://play.google.com/about/play-terms/"
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+        Text(
+            tr("شروط الاستخدام", "Terms of use"),
+            style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.75f), textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
+            modifier = Modifier.clickable { runCatching { uri.openUri(terms) } }.padding(6.dp),
+        )
+        Text("·", style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.5f)), modifier = Modifier.padding(vertical = 6.dp))
+        Text(
+            tr("سياسة الخصوصية", "Privacy policy"),
+            style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.75f), textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline),
+            modifier = Modifier.clickable { runCatching { uri.openUri("https://andrewaboalhana.github.io/BillSplitter/privacy-policy.html") } }.padding(6.dp),
         )
     }
 }

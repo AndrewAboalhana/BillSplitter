@@ -1,7 +1,8 @@
-// Called by the app right after a Play purchase (and on "restore"). Body: { purchase_token }.
+// Called by the app right after a purchase (and on "restore"). Body: { purchase_token }.
+// Play: the Play purchase token. App Store: "apple:<transactionId>" (StoreKit 2).
 // Verifies the token with Google, binds it to the caller and writes the entitlement. The client never decides Pro.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { syncPurchase } from "../_shared/sync.ts";
+import { syncApplePurchase, syncPurchase } from "../_shared/sync.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, content-type, apikey" };
 const json = (status: number, body: unknown) =>
@@ -23,7 +24,9 @@ Deno.serve(async (req) => {
   if (!token || typeof token !== "string" || token.length > 2000) return json(400, { error: "bad_token" });
 
   try {
-    const r = await syncPurchase(token, u.user.id);
+    const r = token.startsWith("apple:")
+      ? (/^apple:\d{1,30}$/.test(token) ? await syncApplePurchase(token.slice(6), u.user.id) : { ok: false as const, error: "bad_token" })
+      : await syncPurchase(token, u.user.id);
     if (!r.ok) return json(r.error === "purchase_belongs_to_other_account" || r.error === "token_owned_by_other" ? 403 : 422, { error: r.error });
     return json(200, r);
   } catch (e) {

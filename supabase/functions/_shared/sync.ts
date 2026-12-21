@@ -2,6 +2,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { acknowledge, getSubscription } from "./google.ts";
 import { mapSubscription, sha256Hex } from "./play.ts";
+import { getSubscriptionStatuses, mapAppleStatus } from "./apple.ts";
 
 export const admin = () =>
   createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -30,6 +31,33 @@ export async function syncPurchase(purchaseToken: string, expectedUser: string |
   });
   if (error) return { ok: false, error: error.message.includes("token_owned_by_other") ? "token_owned_by_other" : "db_error" };
   if (m.needsAck) await acknowledge(m.productId, purchaseToken);
+  const pro = m.status === "active" || m.status === "grace" || m.status === "canceled";
+  return { ok: true, pro, pending: false, status: m.status, expiresAt: m.expiresAt };
+}
+
+/**
+ * App Store purchase: [transactionId] from StoreKit 2. Apple's answer decides everything; the purchase must carry
+ * appAccountToken = the caller's user id (set by the app at purchase time). The original transaction id is the
+ * stable key of the subscription (stored hashed, like Play tokens, prefixed so the two stores never collide).
+ */
+export async function syncApplePurchase(transactionId: string, expectedUser: string | null): Promise<SyncResult> {
+  const r = await getSubscriptionStatuses(transactionId);
+  if (!r) return { ok: false, error: "invalid_purchase" };
+  const m = mapAppleStatus(r, Deno.env.get("APPLE_BUNDLE_ID") ?? "");
+  if (!m || !m.originalTransactionId || !m.status || !m.expiresAt) return { ok: false, error: "invalid_purchase" };
+  const tokenHash = await sha256Hex("apple:" + m.originalTransactionId);
+  const db = admin();
+  let owner = m.userId;
+  if (!owner) {
+    const { data } = await db.rpc("purchase_owner", { p_token_hash: tokenHash });
+    owner = (data as string | null) ?? null;
+  }
+  if (!owner) return { ok: false, error: "no_account_id" };
+  if (expectedUser && owner !== expectedUser) return { ok: false, error: "purchase_belongs_to_other_account" };
+  const { error } = await db.rpc("apply_play_purchase", {
+    p_user: owner, p_token_hash: tokenHash, p_product: m.productId, p_status: m.status, p_expires: m.expiresAt,
+  });
+  if (error) return { ok: false, error: error.message.includes("token_owned_by_other") ? "token_owned_by_other" : "db_error" };
   const pro = m.status === "active" || m.status === "grace" || m.status === "canceled";
   return { ok: true, pro, pending: false, status: m.status, expiresAt: m.expiresAt };
 }

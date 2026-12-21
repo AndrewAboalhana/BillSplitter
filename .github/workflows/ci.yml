@@ -162,5 +162,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
         with: { deno-version: v2.x }
-      - run: deno check supabase/functions/verify-purchase/index.ts supabase/functions/play-rtdn/index.ts supabase/functions/scan-receipt/index.ts supabase/functions/send-push/index.ts
+      - run: deno check supabase/functions/verify-purchase/index.ts supabase/functions/apple-notifications/index.ts supabase/functions/play-rtdn/index.ts supabase/functions/scan-receipt/index.ts supabase/functions/send-push/index.ts
       - run: deno test supabase/functions/_shared/
