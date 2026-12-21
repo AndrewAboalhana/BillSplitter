@@ -109,7 +109,9 @@ export function Offers() {
           </div>
           <div style={{ display: "flex", gap: 10 }}>
             <Btn onClick={() => save()}>احفظ</Btn>
-            {f.id && <Btn kind="secondary" onClick={() => save({ active: false })}>أوقف العرض</Btn>}
+            {f.id && (list.data?.find((o) => o.id === f.id)?.active === false
+              ? <Btn kind="secondary" onClick={() => save({ active: true })}>شغّل العرض تاني</Btn>
+              : <Btn kind="secondary" onClick={() => save({ active: false })}>أوقف العرض</Btn>)}
           </div>
         </aside>
       </div>
