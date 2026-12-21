@@ -48,7 +48,9 @@ platform :ios do
     match(type: "appstore", readonly: true, api_key: key)
     # Build number = next after TestFlight's latest. Passed as a build setting (the XcodeGen project keeps
     # CURRENT_PROJECT_VERSION in Config.xcconfig, so agvtool/increment_build_number can't edit it).
-    build_number = (ENV["BUILD_NUMBER"] || (latest_testflight_build_number(api_key: key, initial_build_number: 0) + 1)).to_s
+    # Always above TestFlight's latest (the workflow run number alone can repeat or go backwards).
+    next_on_tf = latest_testflight_build_number(api_key: key, initial_build_number: 0) + 1
+    build_number = [ENV["BUILD_NUMBER"].to_i, next_on_tf].max.to_s
     UI.message("Build number: #{build_number}")
     app_id = ENV["APP_ID"] || "com.aa.split"
     profile = "match AppStore #{app_id}"
