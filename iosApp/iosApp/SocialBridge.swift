@@ -1,6 +1,6 @@
 // SocialBridge — Sign in with Apple + Google on iOS (Created by Andrew Abo Alhana — AA).
 // Kotlin hands a SHA-256 of a random nonce; we put it in the provider request and return the ID token, which
-// Kotlin exchanges at Supabase (grant_type=id_token) with the raw nonce. Google shows only when GIDClientID is set.
+// Kotlin exchanges at Supabase (grant_type=id_token) with the raw nonce (Apple only; Google 8 has no nonce). Google shows only when GIDClientID is set.
 import Foundation
 import UIKit
 import AuthenticationServices
@@ -67,7 +67,8 @@ final class SocialBridge: NSObject, IosSocialHandler, ASAuthorizationControllerD
     // MARK: Google
     private func google(_ hashedNonce: String, _ callback: IosSocialCallback) {
         guard let root = Self.topController() else { callback.onResult(idToken: nil, name: nil, error: "no_window"); return }
-        GIDSignIn.sharedInstance.signIn(withPresenting: root, hint: nil, additionalScopes: nil, nonce: hashedNonce) { result, error in
+        // GoogleSignIn 8 has no nonce parameter: the token carries none, and Kotlin sends no nonce to Supabase for Google.
+        GIDSignIn.sharedInstance.signIn(withPresenting: root, hint: nil, additionalScopes: nil) { result, error in
             if let error = error as NSError? {
                 let cancelled = error.domain == kGIDSignInErrorDomain && error.code == GIDSignInError.canceled.rawValue
                 callback.onResult(idToken: nil, name: nil, error: cancelled ? "cancelled" : "google_failed")

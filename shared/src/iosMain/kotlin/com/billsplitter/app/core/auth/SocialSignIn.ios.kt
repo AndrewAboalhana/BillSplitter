@@ -44,7 +44,8 @@ private class IosSocialSignIn : SocialSignIn {
                     if (!cont.isActive) return
                     cont.resume(
                         when {
-                            idToken != null -> Result.success(SocialToken(idToken, rawNonce, name))
+                            // GoogleSignIn iOS puts no nonce in its token, so none is sent to Supabase for Google.
+                            idToken != null -> Result.success(SocialToken(idToken, if (provider == SocialProvider.Google) null else rawNonce, name))
                             error == "cancelled" -> Result.failure(SocialCancelled())
                             else -> Result.failure(IllegalStateException(error ?: "failed"))
                         },
