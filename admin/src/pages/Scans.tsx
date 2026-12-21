@@ -15,9 +15,15 @@ type S = {
 };
 const ERR: Record<string, string> = { ai_failed: "الـ AI مقدرش يقرا الفاتورة" };
 const KIND: Record<string, string> = { account: "حساب", ip: "IP", device: "جهاز" };
+/** USD per 1M tokens [input, output incl. thinking] — Gemini API paid tier, checked 2026-12-21. Update when Google changes prices. */
+const PRICE: Record<string, [number, number]> = {
+  "gemini-3.5-flash": [1.5, 9], "gemini-3.1-flash-lite": [0.25, 1.5], "gemini-2.5-flash": [0.3, 2.5],
+};
+type Cost = { model: string; scans: number; input: number; output: number; avg_ms: number | null };
 
 export function Scans() {
   const s = useRpc<S>("admin_scan_stats", { p_days: 7 });
+  const cost = useRpc<Cost[]>("admin_scan_cost", { p_days: 30 });
   if (s.error) return <Page title="المسح والـ AI"><ErrorBox error={s.error} /></Page>;
   if (!s.data) return <Page title="المسح والـ AI"><Loading /></Page>;
   const d = { ...s.data, errors: s.data.errors ?? {}, limits_today: s.data.limits_today ?? {}, by_hour: s.data.by_hour ?? [], top_today: s.data.top_today ?? [], today: s.data.today ?? s.data.total ?? 0, ok_today: s.data.ok_today ?? 0 };
@@ -61,6 +67,24 @@ export function Scans() {
             {!d.top_today.length && <tr><td colSpan={5} style={{ ...td, color: C.text2 }}>مفيش مسح النهارده</td></tr>}
           </Table>
         </Card>
+        <Card title="التكلفة (آخر 30 يوم)">
+          {!cost.data?.length ? <span style={{ fontSize: 14, color: C.text2 }}>مفيش بيانات لسه — بتتسجل مع كل مسح بعد آخر تحديث للسيرفر</span> :
+            cost.data.map((c) => {
+              const p = PRICE[c.model];
+              const total = p ? (c.input * p[0] + c.output * p[1]) / 1e6 : null;
+              return (
+                <div key={c.model} style={{ display: "flex", flexDirection: "column", gap: 4, borderTop: `1px solid ${C.rowLine}`, paddingTop: 10 }}>
+                  <span style={{ fontSize: 13, color: C.text2, direction: "ltr", textAlign: "right" }}>{c.model}</span>
+                  <Line k="مسح" v={n(c.scans)} />
+                  <Line k="tokens لكل مسح" v={`${n(Math.round(c.input / c.scans))} + ${n(Math.round(c.output / c.scans))}`} />
+                  <Line k="تكلفة المسح" v={total == null ? "سعر مش معروف" : `$${(total / c.scans).toFixed(4)}`} />
+                  <Line k="الإجمالي" v={total == null ? "—" : `$${total.toFixed(2)}`} />
+                  {c.avg_ms != null && <Line k="متوسط الوقت" v={`${(c.avg_ms / 1000).toFixed(1)} ث`} />}
+                </div>);
+            })}
+        </Card>
+      </Grid>
+      <Grid cols={3}>
         <Card title="الحد اليومي">
           <Line k="مجاني" v="3 مسح" /><Line k="Pro" v="30 مسح" /><Line k="لكل IP" v="10 مسح" />
           <span style={{ fontSize: 12, color: C.text2 }}>بيتغير من مكان واحد: scan_daily_limit() في الداتابيز</span>

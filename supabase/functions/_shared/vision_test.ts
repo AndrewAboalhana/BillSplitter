@@ -48,7 +48,9 @@ Deno.test("extractReceiptJson tolerates fences/chatter and rejects truncated or 
 
 Deno.test("gemini asks for JSON and keeps (some) thinking for accuracy", () => {
   assert(geminiGenerationConfig("gemini-2.5-flash").thinkingConfig?.thinkingBudget === 1024, "2.5 budget");
-  assert(geminiGenerationConfig("gemini-3.5-flash").thinkingConfig === undefined, "3.x default thinking");
+  assert(geminiGenerationConfig("gemini-3.5-flash").thinkingConfig?.thinkingLevel === "low", "3.x low thinking by default");
+  assert(geminiGenerationConfig("gemini-3.5-flash", "high").thinkingConfig?.thinkingLevel === "high", "3.x thinking from secret");
+  assert(geminiGenerationConfig("gemini-3.5-flash", "default").thinkingConfig === undefined, "3.x model default");
   assert(geminiGenerationConfig("gemini-3.5-flash").responseMimeType === "application/json", "json");
   assert(geminiGenerationConfig("x").responseMimeType === "application/json", "json mode");
 });

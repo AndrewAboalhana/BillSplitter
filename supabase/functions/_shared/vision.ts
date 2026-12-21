@@ -34,17 +34,24 @@ export function looksLikeReceipt(text: string): boolean {
 }
 
 /**
- * JSON-only output. Thinking is NOT disabled any more: turning it off (0c3fc82) made reading worse — receipts that
- * used to pass failed and VAT/service were misread. 3.x keeps its default thinking; 2.5 gets a small budget.
+ * JSON-only output. Thinking is NOT disabled: turning it off (0c3fc82) made reading worse — receipts that used to
+ * pass failed and VAT/service were misread. 3.x default ("high") was slow (~40 s) and expensive (thinking is billed
+ * as output), so it runs at `thinkingLevel` = GEMINI_THINKING (default "low"; set the secret to "high" to go back
+ * without a redeploy). 2.5 gets a small budget.
  * maxOutputTokens is large because 2.5 counts thinking tokens against it (4096 truncated long receipts → invalid JSON).
  */
-export function geminiGenerationConfig(model: string): Record<string, unknown> & { thinkingConfig?: { thinkingLevel?: string; thinkingBudget?: number } } {
+export function geminiGenerationConfig(model: string, thinking = "low"): Record<string, unknown> & { thinkingConfig?: { thinkingLevel?: string; thinkingBudget?: number } } {
   const base: Record<string, unknown> = { responseMimeType: "application/json", temperature: 0, maxOutputTokens: 16384 };
   if (/gemini-2\.5-flash/.test(model)) return { ...base, thinkingConfig: { thinkingBudget: 1024 } };
+  if (/gemini-3/.test(model) && thinking !== "default") return { ...base, thinkingConfig: { thinkingLevel: thinking } };
   return base;
 }
 
-export function buildAttempts(env: (k: string) => string | undefined, prompt: string, image: string): Attempt[] {
+/** Token use of the attempt that answered, for cost stats (scan_events). Filled by Gemini attempts. */
+export interface Usage { model?: string; input?: number; output?: number }
+
+export function buildAttempts(env: (k: string) => string | undefined, prompt: string, image: string, usage: Usage = {}): Attempt[] {
+  const thinking = env("GEMINI_THINKING") ?? "low";
   const attempts: Attempt[] = [];
   const models = (env("GEMINI_MODELS") ?? env("GEMINI_MODEL") ?? "gemini-3.5-flash,gemini-2.5-flash")
     .split(",").map((m) => m.trim()).filter(Boolean);
@@ -59,11 +66,15 @@ export function buildAttempts(env: (k: string) => string | undefined, prompt: st
             headers: { "Content-Type": "application/json", "x-goog-api-key": gKey },
             body: JSON.stringify({
               contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: image } }] }],
-              generationConfig: geminiGenerationConfig(model),
+              generationConfig: geminiGenerationConfig(model, thinking),
             }),
           });
           if (!res.ok) throw new Error(`http_${res.status}`);
           const body = await res.json();
+          const u = body?.usageMetadata ?? {};
+          usage.model = model;
+          usage.input = u.promptTokenCount;
+          usage.output = (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0);
           // join every non-thought text part: the answer is not always parts[0]
           const parts: { text?: string; thought?: boolean }[] = body?.candidates?.[0]?.content?.parts ?? [];
           return parts.filter((p) => !p.thought).map((p) => p.text ?? "").join("");
