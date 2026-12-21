@@ -285,3 +285,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ (Pro) group_is_writable now follows the group OWNER's plan/cap (migration 20261221140000) so free members can write in every group they joined; add-expense bar needs writable.
 - ✅ Group expense rows expand on tap: who paid how much, each person's share, who added it. Not tried on a device. Figma frame pending (Figma limit).
 - ✅ Add-expense amount field sizes to its measured text (no inner horizontal scroll), shrinks for long amounts, LTR digits, max 12 chars. Not tried on a device.
+- ✅ Banned accounts can't write anything in groups (migration 20261221150000: triggers on groups/members/expenses/splits/payers/settlements/invites; leaving still allowed). App shows the existing 'account suspended' message. Needs `db push`.
