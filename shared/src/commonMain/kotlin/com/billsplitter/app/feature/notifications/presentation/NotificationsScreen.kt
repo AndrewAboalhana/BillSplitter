@@ -81,19 +81,20 @@ private fun NotificationsContent(uiState: NotificationsUiState, onIntent: (Notif
     val now = nowMs()
     val today = uiState.items.filter { dayLabel(it.createdAtMs, now) == tr("النهارده", "Today") }
     val earlier = uiState.items - today.toSet()
+    uiState.openOffer?.let { com.billsplitter.app.feature.offers.presentation.OfferDetailsSheet(it) { onIntent(NotificationsIntent.OfferDismissed) } }
     StepScaffold(snackbar = snackbar, title = tr("الإشعارات", "Notifications"), topBack = { onIntent(NotificationsIntent.BackClicked) }) {
         if (today.isNotEmpty()) Section(tr("النهارده", "Today"), today, now, onIntent)
         if (earlier.isNotEmpty()) Section(tr("قبل كده", "Earlier"), earlier, now, onIntent)
         if (uiState.offers.isNotEmpty()) {
-            SectionLabel(tr("قريباً مع Split", "Coming soon with Split"))
+            SectionLabel(tr("عروض Split", "Split deals"))
             SplitCard(gap = 0.dp, padding = 16.dp) {
                 uiState.offers.forEachIndexed { i, o ->
                     if (i > 0) RowDivider()
-                    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth().clickable { onIntent(NotificationsIntent.OfferClicked(o)) }.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         IconTile(AppIcon.Tag, AppColors.Action, AppColors.OnAction, size = 40.dp, iconSize = 20.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                             Text(tr("${o.title} في ${o.shopName}", "${o.title} at ${o.shopName}"), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold))
-                            Text(listOf(o.subtitle, tr("من ", "From ") + friendlyDate(o.startsAtMs)).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+                            Text(listOf(o.subtitle, (o.endsAtMs?.let { tr("لحد ", "Until ") + friendlyDate(it) } ?: "")).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
                         }
                     }
                 }

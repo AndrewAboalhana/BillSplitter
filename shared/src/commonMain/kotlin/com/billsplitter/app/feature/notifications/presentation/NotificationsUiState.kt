@@ -19,4 +19,6 @@ data class NotificationsUiState(
     override val errorMessage: String? = null,
     val items: List<AppNotification> = emptyList(),
     val offers: List<Offer> = emptyList(),
+    /** Offer whose details sheet is open (null = closed). */
+    val openOffer: Offer? = null,
 ) : BaseUiState

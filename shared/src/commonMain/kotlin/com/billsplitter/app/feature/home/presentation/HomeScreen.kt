@@ -114,6 +114,7 @@ fun HomeScreen(
 /** Stateless Home UI; see the file KDoc for the section order. */
 @Composable
 private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onIntent: (HomeIntent) -> Unit) {
+    uiState.openOffer?.let { com.billsplitter.app.feature.offers.presentation.OfferDetailsSheet(it) { onIntent(HomeIntent.OfferDismissed) } }
     val badge = LocalAccountBadge.current
     val openTab = LocalTabAction.current
     val now = nowMs()
@@ -151,11 +152,11 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
         // 4b. Upcoming offers
         if (uiState.offersEnabled && uiState.offers.isNotEmpty()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                Text(tr("قريباً مع Split", "Coming soon with Split"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(tr("عروض Split", "Split deals"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(tr("خصومات للي بيقسموا", "Deals for splitters"), style = MaterialTheme.typography.bodySmall)
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                uiState.offers.forEachIndexed { i, o -> OfferCard(o, i) }
+                uiState.offers.forEachIndexed { i, o -> OfferCard(o, i) { onIntent(HomeIntent.OfferClicked(o)) } }
             }
         }
 
@@ -239,17 +240,17 @@ private fun BellButton(hasDot: Boolean, onClick: () -> Unit) {
 
 /** One 230×118 offer card; colours cycle forest → lime → peach like the canvas. Decorative circle in the bottom corner. */
 @Composable
-private fun OfferCard(offer: Offer, index: Int) {
+private fun OfferCard(offer: Offer, index: Int, onClick: () -> Unit) {
     val (bg, fg) = when (index % 3) {
         0 -> AppColors.Hero to AppColors.Action
         1 -> AppColors.Action to AppColors.OnAction
         else -> AppColors.Peach to AppColors.OnPeach
     }
-    Box(Modifier.width(230.dp).height(118.dp).clip(RoundedCornerShape(22.dp)).background(bg)) {
+    Box(Modifier.width(230.dp).height(118.dp).clip(RoundedCornerShape(22.dp)).background(bg).clickable(onClick = onClick)) {
         Box(Modifier.align(Alignment.BottomStart).offset(x = (-24).dp, y = 24.dp).size(90.dp).clip(CircleShape).background(fg.copy(alpha = 0.12f)))
         Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Text(
-                tr("قريباً · مع split.", "Soon · with split."),
+                offer.badge.ifBlank { tr("مع split.", "with split.") } + if (offer.hasLocation) " · " + tr("على الخريطة", "on map") else "",
                 style = MaterialTheme.typography.labelSmall.copy(color = fg, fontWeight = FontWeight.SemiBold),
                 modifier = Modifier.border(1.5.dp, fg, RoundedCornerShape(999.dp)).padding(horizontal = 9.dp, vertical = 2.dp),
             )

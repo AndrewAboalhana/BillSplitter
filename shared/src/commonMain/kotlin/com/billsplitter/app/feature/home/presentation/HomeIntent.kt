@@ -20,5 +20,7 @@ sealed interface HomeIntent {
     data class GroupClicked(val id: String) : HomeIntent
     data object SettleUpClicked : HomeIntent
     data object Refresh : HomeIntent
+    data class OfferClicked(val offer: com.billsplitter.app.feature.offers.domain.model.Offer) : HomeIntent
+    data object OfferDismissed : HomeIntent
     data object NotificationsClicked : HomeIntent
 }

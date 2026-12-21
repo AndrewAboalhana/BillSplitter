@@ -33,6 +33,7 @@ class HomeViewModel(
     private val getOffers: GetUpcomingOffersUseCase,
     private val getNotifications: com.billsplitter.app.feature.notifications.domain.usecase.GetNotificationsUseCase,
     private val remoteConfig: com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase,
+    private val trackOfferClick: com.billsplitter.app.feature.offers.domain.usecase.TrackOfferClickUseCase,
 ) : BaseViewModel<HomeIntent, HomeUiState, HomeUiEffect>(HomeUiState()) {
 
     init {
@@ -57,6 +58,8 @@ class HomeViewModel(
                 val target = uiState.value.groups.firstOrNull { (it.myBalanceCents ?: 0L) != 0L } ?: uiState.value.groups.firstOrNull()
                 if (target != null) { openGroup(target.group.id); sendEffect(HomeUiEffect.Navigation.ToGroup) } else sendEffect(HomeUiEffect.Navigation.ToGroups)
             }
+            is HomeIntent.OfferClicked -> { setState { copy(openOffer = intent.offer) }; viewModelScope.launch { trackOfferClick(intent.offer.id) } }
+            HomeIntent.OfferDismissed -> setState { copy(openOffer = null) }
             HomeIntent.Refresh -> { if (uiState.value.userName != null) loadGroups(); loadOffers() }
             HomeIntent.NotificationsClicked -> sendEffect(HomeUiEffect.Navigation.ToNotifications)
         }
