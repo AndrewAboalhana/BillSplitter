@@ -8,13 +8,14 @@
     body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 20px; color: #0E1A14; line-height: 1.7; background: #F4F5F1; }
     h1 { font-size: 1.7em; color: #0F3D2E; } h2 { font-size: 1.1em; margin-top: 2em; color: #0F3D2E; }
     p, li { font-size: 0.97em; } ul { padding-inline-start: 1.4em; } a { color: #1F8A70; }
+    .btn { display: inline-block; background: #C6F24E; color: #0F3D2E; font-weight: 600; text-decoration: none; border-radius: 999px; padding: 12px 22px; margin: 8px 0; }
     .ar { direction: rtl; text-align: right; margin-top: 4em; border-top: 1px solid #DDE2D9; padding-top: 1em; }
   </style>
 </head>
 <body>
   <h1>Privacy Policy — Split</h1>
-  <p><em>Last updated: 2026-12-18. Contact: <a href="mailto:Kotlinaizer@gmail.com">Kotlinaizer@gmail.com</a> · <a href="#ar">العربية</a></em></p>
-  <p><strong>Summary: you can split a bill without an account. Receipt scanning sends the photo to an AI provider (Google Gemini; OpenAI or Anthropic only as a backup) and the photo is never stored. Accounts, groups and (when you are signed in) your saved bills are stored on Supabase. Push notifications use Firebase Cloud Messaging. Crash reports and basic usage statistics use Firebase Crashlytics and Analytics. No ads, no selling of data.</strong></p>
+  <p><em>Last updated: 2026-12-21. Contact: <a href="mailto:Kotlinaizer@gmail.com">Kotlinaizer@gmail.com</a> · <a href="#ar">العربية</a></em></p>
+    <p><strong>Summary: you can split a bill without an account. Receipt scanning sends the photo to an AI provider (Google Gemini; OpenAI or Anthropic only as a backup) and the photo is never stored. Accounts, groups and (when you are signed in) your saved bills are stored on Supabase. Push notifications use Firebase Cloud Messaging. Crash reports and basic usage statistics use Firebase Crashlytics and Analytics. No ads, no selling of data.</strong></p>
   <h2>Receipt scanning</h2>
   <ul>
     <li>Scanning is optional and starts only after you agree to the in-app consent screen.</li>
@@ -68,15 +69,25 @@
     <li>Data is stored by Supabase in their cloud. An encrypted copy of the database is made daily for disaster recovery and kept for 30 days in a private, access-controlled storage area (GitHub Actions); after that it is deleted automatically.</li>
     <li>We keep account data while your account exists. When you delete your account it is removed from the live database right away and disappears from backups within 30 days.</li>
   </ul>
+  <h2>Split Pro (subscription)</h2>
+  <ul>
+    <li>Pro is an optional monthly or yearly subscription (with a free trial) bought through Google Play (Apple App Store on iPhone, when available). We never see your card or payment details; the store handles payment.</li>
+    <li>To activate Pro, the app sends the store's purchase token to our server, which verifies it with Google and stores your Pro status (active, expiry, store order id) on your account. Google tells our server about renewals and cancellations.</li>
+    <li>Pro-only data saved on your account: saved friend names, custom receipt themes and saved receipts ("memories", up to 200, including a signature you draw, your InstaPay address if you add the QR, and stickers). They are deleted with your account; if Pro ends they are kept but hidden until you renew, and you can delete them anytime.</li>
+    <li>Receipt images you share, and any photo you pick as a receipt background, stay on your device and go only to the app you choose; we don't upload them.</li>
+    <li>Our team can also grant Pro to an account by hand (for example as a gift or for support); this is recorded on the account.</li>
+  </ul>
   <h2>Service providers</h2>
   <ul>
-    <li>Supabase (database, authentication, server functions), Google Gemini, OpenAI and Anthropic (receipt reading; the backups are used only if Gemini is unavailable), Google Firebase (Cloud Messaging, Crashlytics, Analytics), Google Sign-In (optional sign-in), GitHub (encrypted backups). Each processes data only to provide its service.</li>
+    <li>Supabase (database, authentication, server functions), Google Gemini, OpenAI and Anthropic (receipt reading; the backups are used only if Gemini is unavailable), Google Firebase (Cloud Messaging, Crashlytics, Analytics), Google Sign-In (optional sign-in), Google Play Billing (subscriptions), GitHub (encrypted backups). Each processes data only to provide its service.</li>
   </ul>
   <h2>Your choices</h2>
   <ul>
     <li>Delete your account in the app (Account → Delete account): your account, profile, saved bills and push tokens are deleted; group history stays as described above.</li>
     <li>Withdraw AI consent, change language/theme, or disable notifications at any time. Contact us for any question or request about your data, including a copy of it.</li>
   </ul>
+  <p id="delete-data">Can't open the app, or want us to do it? Send a deletion request and we'll delete your account and data within 30 days (send it from your account's email, or write that email in the message).</p>
+  <p><a class="btn" href="mailto:Kotlinaizer@gmail.com?subject=Split%20-%20Delete%20my%20data&body=Please%20delete%20my%20Split%20account%20and%20data.%0A%0AAccount%20email%3A%20%0AName%20in%20the%20app%3A%20%0A">Request data deletion</a></p>
   <h2>Children</h2>
   <ul>
     <li>The app is not directed to children under 13 and we do not knowingly collect their data.</li>
@@ -87,7 +98,7 @@
   </ul>
   <div class="ar" id="ar" lang="ar">
   <h1>سياسة الخصوصية — Split</h1>
-  <p><em>آخر تحديث: 2026-12-18. للتواصل: <a href="mailto:Kotlinaizer@gmail.com">Kotlinaizer@gmail.com</a></em></p>
+  <p><em>آخر تحديث: 2026-12-21. للتواصل: <a href="mailto:Kotlinaizer@gmail.com">Kotlinaizer@gmail.com</a></em></p>
   <h2>مسح الفاتورة</h2>
   <ul>
     <li>المسح اختياري، ومبيشتغلش غير بعد ما توافق على شاشة الموافقة جوه التطبيق.</li>
@@ -141,15 +152,25 @@
     <li>البيانات محفوظة عند Supabase. كل يوم بتتعمل نسخة احتياطية مشفّرة من قاعدة البيانات للطوارئ، وبتفضل ٣٠ يوم في مكان خاص (GitHub Actions) وبعدها بتتمسح لوحدها.</li>
     <li>بنحتفظ ببيانات الحساب طول ما الحساب موجود. لما تمسح حسابك بيتمسح فوراً من قاعدة البيانات، ويختفي من النسخ الاحتياطية خلال ٣٠ يوم.</li>
   </ul>
+  <h2>Split Pro (الاشتراك)</h2>
+  <ul>
+    <li>Pro اشتراك شهري أو سنوي اختياري (بفترة تجربة مجانية) بيتم من Google Play (ومن App Store على الآيفون لما يتوفر). إحنا مش بنشوف بيانات الكارت أو الدفع؛ المتجر هو اللي بيتعامل معاها.</li>
+    <li>علشان Pro يتفعّل، التطبيق بيبعت رمز الشراء للسيرفر بتاعنا، واللي بيتأكد منه مع Google ويحفظ حالة اشتراكك (شغال، تاريخ الانتهاء، رقم الطلب) على حسابك. Google بتبلّغ السيرفر بالتجديد والإلغاء.</li>
+    <li>بيانات Pro المحفوظة على حسابك: أسماء صحابك المحفوظة، ثيمات الفاتورة بتاعتك، والفواتير المحفوظة («ذكرياتي»، لحد 200، ومعاها توقيعك وعنوان إنستاباي لو حطّيت الـ QR والستيكرز). بتتمسح مع حسابك؛ ولو Pro خلص بتفضل محفوظة ومخفية لحد ما تجدد، وتقدر تمسحها في أي وقت.</li>
+    <li>صور الفواتير اللي بتشاركها، وأي صورة بتختارها خلفية للفاتورة، بتفضل على موبايلك وبتروح للتطبيق اللي تختاره؛ مش بنرفعها.</li>
+    <li>فريقنا ممكن كمان يدّي Pro لحساب بإيده (زي هدية أو للدعم)، وده بيتسجّل على الحساب.</li>
+  </ul>
   <h2>مقدّمو الخدمة</h2>
   <ul>
-    <li>Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini وOpenAI وAnthropic (قراءة الفواتير، والأخيرين بس لو Gemini مش متاح)، Google Firebase (الإشعارات وتقارير الأعطال والإحصائيات)، Google Sign-In (دخول اختياري)، GitHub (النسخ الاحتياطية المشفّرة).</li>
+    <li>Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini وOpenAI وAnthropic (قراءة الفواتير، والأخيرين بس لو Gemini مش متاح)، Google Firebase (الإشعارات وتقارير الأعطال والإحصائيات)، Google Sign-In (دخول اختياري)، Google Play Billing (الاشتراكات)، GitHub (النسخ الاحتياطية المشفّرة).</li>
   </ul>
   <h2>اختياراتك</h2>
   <ul>
     <li>امسح حسابك من التطبيق (حسابي ← امسح الحساب): الحساب والبروفايل والفواتير المحفوظة وتوكنات الإشعارات بيتمسحوا، وتاريخ الجروبات بيفضل زي ما اتشرح فوق.</li>
     <li>اسحب موافقة الـ AI، أو غيّر اللغة والمظهر، أو اقفل الإشعارات في أي وقت. ابعتلنا لأي سؤال أو طلب عن بياناتك، ومنها نسخة منها.</li>
   </ul>
+  <p id="delete-data-ar">مش قادر تفتح التطبيق، أو عايزنا نمسحها إحنا؟ ابعت طلب المسح وهنمسح حسابك وبياناتك خلال 30 يوم (ابعته من إيميل حسابك، أو اكتب الإيميل في الرسالة).</p>
+  <p><a class="btn" href="mailto:Kotlinaizer@gmail.com?subject=Split%20-%20%D8%B7%D9%84%D8%A8%20%D9%85%D8%B3%D8%AD%20%D8%A8%D9%8A%D8%A7%D9%86%D8%A7%D8%AA%D9%8A&body=%D9%85%D9%86%20%D9%81%D8%B6%D9%84%D9%83%D9%85%20%D8%A7%D9%85%D8%B3%D8%AD%D9%88%D8%A7%20%D8%AD%D8%B3%D8%A7%D8%A8%D9%8A%20%D9%88%D8%A8%D9%8A%D8%A7%D9%86%D8%A7%D8%AA%D9%8A%20%D8%B9%D9%84%D9%89%20Split.%0A%0A%D8%A5%D9%8A%D9%85%D9%8A%D9%84%20%D8%A7%D9%84%D8%AD%D8%B3%D8%A7%D8%A8%3A%20%0A%D8%A7%D8%B3%D9%85%D9%8A%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%3A%20%0A">اطلب مسح بياناتك</a></p>
   <h2>الأطفال</h2>
   <ul>
     <li>التطبيق مش موجّه للأطفال أقل من ١٣ سنة.</li>
