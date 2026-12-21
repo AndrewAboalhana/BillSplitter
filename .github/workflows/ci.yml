@@ -130,32 +130,6 @@ jobs:
       - run: npm ci
       - run: npm run build
         env: { VITE_SUPABASE_URL: "https://example.supabase.co", VITE_SUPABASE_ANON_KEY: "build-check" }
-  ios-unsigned-ipa:
-    # Unsigned .ipa on every PR/push: download the artifact and sign/sideload it (AltStore, Sideloadly) or inspect it.
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-      - run: brew install xcodegen && cd iosApp && xcodegen generate
-      - name: Supabase config (public URL host + anon key only)
-        env:
-          SUPABASE_HOST: ${{ secrets.SUPABASE_HOST }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: printf 'SUPABASE_HOST=%s\nSUPABASE_ANON_KEY=%s\n' "$SUPABASE_HOST" "$SUPABASE_ANON_KEY" > iosApp/Secrets.xcconfig
-      - name: Build (no signing)
-        run: |
-          cd iosApp
-          xcodebuild -project iosApp.xcodeproj -scheme iosApp -configuration Release -sdk iphoneos \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
-          mkdir -p Payload && cp -R build/Build/Products/Release-iphoneos/iosApp.app Payload/
-          zip -qr BillSplitter-unsigned.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: BillSplitter-unsigned-ipa
-          path: iosApp/BillSplitter-unsigned.ipa
-          if-no-files-found: error
   edge-functions:
     runs-on: ubuntu-latest
     steps:
