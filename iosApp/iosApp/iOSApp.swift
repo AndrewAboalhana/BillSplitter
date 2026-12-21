@@ -4,6 +4,8 @@ import Shared
 
 @main
 struct iOSApp: App {
+    // APNs callbacks + Firebase start (PushBridge.swift).
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     // Kept alive for the whole app: StoreKit listens for transaction updates, Apple sign-in needs a delegate.
     private let billing = StoreKitBridge()
     private let social = SocialBridge()
@@ -11,6 +13,7 @@ struct iOSApp: App {
     init() {
         IosBillingBridge.shared.handler = billing
         IosSocialBridge.shared.handler = social
+        IosPushBridge.shared.handler = PushBridge.shared
         // Public Supabase values injected through Config.xcconfig / Secrets.xcconfig -> Info.plist.
         let host = Bundle.main.object(forInfoDictionaryKey: "SupabaseHost") as? String ?? ""
         let anonKey = Bundle.main.object(forInfoDictionaryKey: "SupabaseAnonKey") as? String ?? ""

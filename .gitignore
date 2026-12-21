@@ -18,3 +18,4 @@ iosApp/Payload/
 .kotlin/
 fastlane/report.xml
 iosApp/Secrets.xcconfig
+iosApp/iosApp/GoogleService-Info.plist

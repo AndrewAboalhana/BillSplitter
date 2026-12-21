@@ -19,7 +19,23 @@ fun startKoinForIos(supabaseUrl: String, supabaseAnonKey: String) {
     val bundle = platform.Foundation.NSBundle.mainBundle
     val code = (bundle.objectForInfoDictionaryKey("CFBundleVersion") as? String)?.toIntOrNull() ?: Int.MAX_VALUE
     val name = (bundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String).orEmpty()
-    startKoin { installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey), com.billsplitter.app.core.app.AppInfo("ios", code, name)) }
+    startKoin {
+        installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey), com.billsplitter.app.core.app.AppInfo("ios", code, name))
+        // iOS push: FCM token from the Swift shell (PushBridge.swift) instead of NoPushTokenSource.
+        modules(org.koin.dsl.module { single<com.billsplitter.app.core.push.PushTokenSource> { com.billsplitter.app.core.push.IosPushTokenSource } })
+    }
+}
+
+/** Swift (MessagingDelegate): FCM rotated the token. */
+fun onIosPushToken(token: String) {
+    runCatching { KoinPlatform.getKoin().get<com.billsplitter.app.core.push.PushRegistrar>().onNewToken(token) }
+}
+
+/** Swift (notification tap): open the group, or a screen for announcements (same data keys as Android). */
+fun handlePushTap(groupId: String?, route: String?) {
+    val pending = KoinPlatform.getKoin().get<com.billsplitter.app.core.deeplink.PendingGroupOpen>()
+    pending.offerRoute(route)
+    pending.offer(groupId)
 }
 
 fun MainViewController(): UIViewController = ComposeUIViewController { AppRoot() }

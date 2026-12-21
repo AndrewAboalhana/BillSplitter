@@ -29,3 +29,11 @@ Nothing here is code. Do it once; then every TestFlight build has Pro and both s
 ## 5. Test (TestFlight = sandbox)
 - Buy with your Apple ID → Pro unlocks; Settings → Apple ID → Subscriptions shows Split Pro.
 - Restore on a second device; cancel → Pro until the end; both sign-in buttons work.
+
+## 6. Push notifications (Firebase Cloud Messaging → APNs)
+- developer.apple.com → Keys → **+** → enable **Apple Push Notifications service (APNs)** → download the `.p8` once; note Key ID.
+- Firebase console (same project as Android) → Project settings → **Add app → iOS**, bundle id `com.aa.split` → download `GoogleService-Info.plist`.
+- Firebase → Project settings → **Cloud Messaging** → Apple app configuration → **APNs Authentication Key**: upload the `.p8`, Key ID, Team ID `L364DML9WR`.
+- GitHub secret **`GOOGLE_SERVICE_INFO_PLIST_B64`** = base64 of the plist
+  (PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("GoogleService-Info.plist"))`).
+- Redeploy `send-push` (adds the iOS sound). Then run the TestFlight workflow; the app asks for permission after sign-in.

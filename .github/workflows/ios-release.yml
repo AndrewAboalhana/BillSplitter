@@ -15,6 +15,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: ruby/setup-ruby@v1
         with: { ruby-version: "3.3", bundler-cache: true }
+      - name: Firebase config (iOS push)
+        env:
+          PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        # Must exist before xcodegen so the file is added to the app bundle. Missing secret = build without push.
+        run: if [ -n "$PLIST_B64" ]; then echo "$PLIST_B64" | base64 --decode > iosApp/iosApp/GoogleService-Info.plist; fi
       - name: Generate Xcode project
         run: brew install xcodegen && cd iosApp && xcodegen generate
       - name: Sync identity into xcconfig
