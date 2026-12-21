@@ -89,6 +89,15 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHostState, onIntent: (AddExpenseIntent) -> Unit) {
+    uiState.duplicateOf?.let { title ->
+        com.billsplitter.app.core.ui.ConfirmDialog(
+            title = tr("اتضاف قبل كده؟", "Already added?"),
+            message = tr("فيه مصروف بنفس المبلغ اتضاف في آخر 24 ساعة («$title»). تضيفه برضه؟", "An expense with the same amount was added in the last 24 hours (“$title”). Add it anyway?"),
+            confirmLabel = tr("أيوه، ضيفه", "Yes, add it"),
+            onConfirm = { onIntent(AddExpenseIntent.DuplicateConfirmed) },
+            onDismiss = { onIntent(AddExpenseIntent.DuplicateDismissed) },
+        )
+    }
     StepScaffold(
         snackbar = snackbar,
         title = tr("مصروف جديد", "New expense"),

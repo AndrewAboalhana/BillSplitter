@@ -20,5 +20,7 @@ sealed interface AddExpenseIntent {
     /** Scan (or type) the items and give each item to specific members. */
     data object ItemSplitClicked : AddExpenseIntent
     data object SaveClicked : AddExpenseIntent
+    data object DuplicateConfirmed : AddExpenseIntent
+    data object DuplicateDismissed : AddExpenseIntent
     data object BackClicked : AddExpenseIntent
 }

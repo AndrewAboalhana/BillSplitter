@@ -411,8 +411,8 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     contentAlignment = androidx.compose.ui.Alignment.Center,
                 ) { com.billsplitter.app.core.ui.AppIconView(AppIcon.Users, size = 20.dp) }
             }) else null,
-            bottomBar = if (d?.iAmOwner == true) ({
-    // Pinned bottom actions (owner only — only the owner can add expenses): lime "صوّر فاتورة" + forest "مصروف".
+            bottomBar = if (d != null) ({
+    // Pinned bottom actions (any member can add expenses): lime "صوّر فاتورة" + forest "مصروف".
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 com.billsplitter.app.core.ui.PillButton(tr("صوّر فاتورة", "Scan receipt"), { onIntent(GroupDetailIntent.ScanClicked) }, Modifier.weight(1f), icon = AppIcon.Camera)
                 Row(
@@ -490,8 +490,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     Text(tr("آخر المصروفات", "Recent expenses"), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp))
                     if (d.expenses.isEmpty()) {
                         com.billsplitter.app.core.ui.InfoStrip(
-                            if (d.iAmOwner) tr("لسه مفيش مصروفات. دوس «مصروف» أو «صوّر فاتورة» تحت.", "No expenses yet. Tap «Expense» or «Scan receipt» below.")
-                            else tr("لسه مفيش مصروفات. صاحب الجروب بس هو اللي بيضيف المصروفات.", "No expenses yet. Only the group owner adds expenses."),
+                            tr("لسه مفيش مصروفات. دوس «مصروف» أو «صوّر فاتورة» تحت.", "No expenses yet. Tap «Expense» or «Scan receipt» below."),
                             com.billsplitter.app.core.ui.StripKind.Info,
                         )
                     } else {
@@ -499,7 +498,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                             d.expenses.forEachIndexed { i, e ->
                                 if (i > 0) com.billsplitter.app.core.ui.RowDivider()
                                 com.billsplitter.app.core.ui.ListRow(
-                                    title = e.title, caption = tr("دفع ${e.paidByName}", "Paid by ${e.paidByName}") + if (e.date.isNotBlank()) " · " + e.date.take(10) else "",
+                                    title = e.title, caption = tr("دفع ${e.paidByName}", "Paid by ${e.paidByName}") + (e.addedByName?.let { tr(" · ضافه $it", " · added by $it") } ?: "") + if (e.date.isNotBlank()) " · " + e.date.take(10) else "",
                                     leading = { com.billsplitter.app.core.ui.IconTile(AppIcon.Receipt, AppColors.Bg3, AppColors.Text2, size = 42.dp, iconSize = 20.dp) },
                                     trailing = e.amountCents.formatCents(),
                                     trailingContent = if (e.canDelete) ({ DelButton { onIntent(GroupDetailIntent.DeleteExpenseClicked(e.id)) } }) else null,

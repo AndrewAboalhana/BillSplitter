@@ -10,6 +10,8 @@ data class GroupSummary(
     val id: String, val name: String, val currency: String, val memberCount: Int, val icon: String = "sparkle",
     /** Expenses in the group (null = backend didn't return it). */
     val expenseCount: Int? = null,
+    /** The signed-in user owns this group (the free cap counts owned groups only). */
+    val iOwn: Boolean = false,
 )
 
 data class Member(
@@ -33,6 +35,8 @@ data class GroupExpense(
     val paidByName: String,
     val date: String,
     val canDelete: Boolean,
+    /** Who added it, when that's not the payer (any member can add expenses). */
+    val addedByName: String? = null,
 )
 
 data class GroupSettlement(val id: String, val fromName: String, val toName: String, val amountCents: Long, val date: String)

@@ -35,4 +35,7 @@ interface GroupsRepository {
     suspend fun setInstapayAddress(address: String): Result<Unit>
     suspend fun getMyInstapayAddress(): Result<String>
     suspend fun recordSettlement(groupId: String, fromId: String, toId: String, amountCents: Long): Result<Unit>
+
+    /** Title of an expense with the same amount added to [groupId] in the last 24 h, or null (duplicate warning). */
+    suspend fun findRecentSameAmount(groupId: String, amountCents: Long): Result<String?> = Result.success(null)
 }
