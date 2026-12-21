@@ -23,6 +23,9 @@ jobs:
       - name: Supabase config (public values)
         run: |
           printf 'SUPABASE_HOST=%s\nSUPABASE_ANON_KEY=%s\n' "${{ secrets.SUPABASE_HOST }}" "${{ secrets.SUPABASE_ANON_KEY }}" > iosApp/Secrets.xcconfig
+          # Google iOS client id (public): "<n>-<x>.apps.googleusercontent.com"; the URL scheme is its reverse.
+          GID="${{ secrets.GOOGLE_IOS_CLIENT_ID }}"
+          if [ -n "$GID" ]; then printf 'GOOGLE_IOS_CLIENT_ID=%s\nGOOGLE_IOS_REVERSED_CLIENT_ID=com.googleusercontent.apps.%s\n' "$GID" "${GID%.apps.googleusercontent.com}" >> iosApp/Secrets.xcconfig; fi
       - name: Build + upload
         run: bundle exec fastlane ios beta
         env:

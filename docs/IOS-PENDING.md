@@ -19,7 +19,12 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
       (`PushTokenSource` with platform = "ios"; today iOS uses `NoPushTokenSource`, so nothing is registered).
 - [ ] Tap on a push → open the group (data key `group_id`), same as Android.
 
-## Pro subscription (StoreKit)
+## Done in code (2026-12-21) — owner setup still needed
+- StoreKit 2 (`StoreKitBridge.swift` + `PlatformBilling.ios.kt`), server check through the App Store Server API (`_shared/apple.ts`, `verify-purchase` with `apple:<transactionId>`), App Store Server Notifications v2 (`apple-notifications`).
+- Sign in with Apple + Google (`SocialBridge.swift`, GoogleSignIn SPM, `iosApp.entitlements`). Google shows only when the `GOOGLE_IOS_CLIENT_ID` secret is set.
+- Not verified on a device yet (blind-written Swift; first TestFlight build must test buy / restore / both sign-ins).
+
+## Pro subscription (StoreKit) — original notes
 - [ ] App Store Connect: auto-renewable subscription group "Split Pro" + product (monthly + yearly, mirroring Play `split_pro`), 7-day free trial intro offer.
 - [ ] `PlatformBilling.ios.kt`: implement StoreKit 2 via a Swift bridge (load product, purchase, restore, manage URL). Today it returns "no product", so the paywall shows "not available on your device".
 - [ ] Server: App Store receipt / StoreKit 2 JWS verification in `verify-purchase` + App Store Server Notifications v2 endpoint (Android uses `play-rtdn`).

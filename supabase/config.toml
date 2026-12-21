@@ -23,3 +23,7 @@ verify_jwt = true
 # Pub/Sub cannot send a Supabase JWT: protected by the RTDN_SECRET query parameter instead.
 [functions.play-rtdn]
 verify_jwt = false
+
+# App Store Server Notifications cannot send a Supabase JWT: protected by APPLE_NOTIFY_SECRET in the query string.
+[functions.apple-notifications]
+verify_jwt = false

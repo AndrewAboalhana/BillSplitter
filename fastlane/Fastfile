@@ -46,12 +46,28 @@ platform :ios do
     key = asc_key
     setup_ci if ENV["CI"]
     match(type: "appstore", readonly: true, api_key: key)
-    increment_build_number(xcodebuild_formatter: "", build_number: ENV["BUILD_NUMBER"] || latest_testflight_build_number(api_key: key) + 1, xcodeproj: "iosApp/iosApp.xcodeproj")
+    # Build number = next after TestFlight's latest. Passed as a build setting (the XcodeGen project keeps
+    # CURRENT_PROJECT_VERSION in Config.xcconfig, so agvtool/increment_build_number can't edit it).
+    build_number = (ENV["BUILD_NUMBER"] || (latest_testflight_build_number(api_key: key, initial_build_number: 0) + 1)).to_s
+    UI.message("Build number: #{build_number}")
+    app_id = ENV["APP_ID"] || "com.aa.split"
+    profile = "match AppStore #{app_id}"
+    # CI has no Apple account in Xcode, so automatic signing can't work: sign the app target manually with
+    # the match distribution cert + App Store profile (package targets are left alone).
+    update_code_signing_settings(
+      path: "iosApp/iosApp.xcodeproj",
+      targets: ["iosApp"],
+      use_automatic_signing: false,
+      team_id: ENV["APPLE_TEAM_ID"],
+      code_sign_identity: "Apple Distribution",
+      profile_name: profile,
+    )
     build_app(
       project: "iosApp/iosApp.xcodeproj",
       scheme: "iosApp",
       export_method: "app-store",
-      xcargs: "-allowProvisioningUpdates",
+      export_options: { provisioningProfiles: { app_id => profile } },
+      xcargs: "CURRENT_PROJECT_VERSION=#{build_number}",
     )
     upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
   end

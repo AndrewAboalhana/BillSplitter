@@ -8,4 +8,7 @@ CURRENT_PROJECT_VERSION=1
 // Real values go in Secrets.xcconfig (gitignored; CI writes it from secrets) - see supabase/README.md.
 SUPABASE_HOST=
 SUPABASE_ANON_KEY=
+// Google Sign-In iOS OAuth client (public). Empty = Google button hidden. CI writes them into Secrets.xcconfig.
+GOOGLE_IOS_CLIENT_ID=
+GOOGLE_IOS_REVERSED_CLIENT_ID=com.googleusercontent.apps.unset
 #include? "Secrets.xcconfig"
