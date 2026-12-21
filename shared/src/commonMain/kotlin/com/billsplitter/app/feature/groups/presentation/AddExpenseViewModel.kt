@@ -58,6 +58,8 @@ class AddExpenseViewModel(
             }
             AddExpenseIntent.SelectAllClicked -> setState { copy(participantIds = members.map { it.id }.toSet(), itemSplits = null, formError = null) }
             AddExpenseIntent.SaveClicked -> save()
+            AddExpenseIntent.DuplicateConfirmed -> { setState { copy(duplicateOf = null) }; save(allowDuplicate = true) }
+            AddExpenseIntent.DuplicateDismissed -> setState { copy(duplicateOf = null) }
             AddExpenseIntent.BackClicked -> sendEffect(AddExpenseUiEffect.Navigation.NavigateBack)
         }
     }
@@ -104,19 +106,23 @@ class AddExpenseViewModel(
         }
     }
 
-    private fun save() {
+    private fun save(allowDuplicate: Boolean = false) {
         val s = uiState.value
         val id = observeActiveGroup().value ?: return
         if (s.isSaving) return
         viewModelScope.launch {
             setState { copy(isSaving = true, formError = null) }
             val payers = if (s.multiPayer) s.payerAmounts.mapValues { it.value.toCentsOrZero() }.filterValues { it > 0 } else null
-            addExpense(id, s.title, s.amountText, s.paidById, s.members.map { it.id }.filter { it in s.participantIds }, s.itemSplits, payers)
+            addExpense(id, s.title, s.amountText, s.paidById, s.members.map { it.id }.filter { it in s.participantIds }, s.itemSplits, payers, allowDuplicate)
                 .onSuccess {
                     setState { copy(isSaving = false) }
                     sendEffect(AddExpenseUiEffect.Navigation.NavigateBack)
                 }
-                .onFailure { e -> setState { copy(isSaving = false, formError = e.toUserMessage()) } }
+                .onFailure { e ->
+                    val dup = (e as? com.billsplitter.app.core.backend.BackendException)?.takeIf { it.code == "possible_duplicate" }
+                    if (dup != null) setState { copy(isSaving = false, duplicateOf = (dup.body?.get("title") as? kotlinx.serialization.json.JsonPrimitive)?.content.orEmpty()) }
+                    else setState { copy(isSaving = false, formError = e.toUserMessage()) }
+                }
         }
     }
 }

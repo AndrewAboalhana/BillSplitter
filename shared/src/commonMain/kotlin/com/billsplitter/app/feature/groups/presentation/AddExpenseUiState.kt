@@ -24,4 +24,6 @@ data class AddExpenseUiState(
     val itemSplits: Map<String, Long>? = null,
     val isSaving: Boolean = false,
     val formError: String? = null,
+    /** Title of a same-amount expense added in the last 24 h; non-null shows the "already added?" dialog. */
+    val duplicateOf: String? = null,
 ) : BaseUiState
