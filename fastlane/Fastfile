@@ -52,6 +52,10 @@ platform :ios do
     next_on_tf = latest_testflight_build_number(api_key: key, initial_build_number: 0) + 1
     build_number = [ENV["BUILD_NUMBER"].to_i, next_on_tf].max.to_s
     UI.message("Build number: #{build_number}")
+    # Write it where the project reads it (Config.xcconfig → Info.plist CFBundleVersion); the xcargs override alone
+    # did not reach the archived Info.plist.
+    cfg = File.expand_path("../iosApp/Config.xcconfig", __dir__)
+    File.write(cfg, File.read(cfg).sub(/^CURRENT_PROJECT_VERSION=.*$/, "CURRENT_PROJECT_VERSION=#{build_number}"))
     app_id = ENV["APP_ID"] || "com.aa.split"
     profile = "match AppStore #{app_id}"
     # CI has no Apple account in Xcode, so automatic signing can't work: sign the app target manually with
@@ -68,7 +72,8 @@ platform :ios do
       project: "iosApp/iosApp.xcodeproj",
       scheme: "iosApp",
       export_method: "app-store",
-      export_options: { provisioningProfiles: { app_id => profile } },
+      # manageAppVersionAndBuildNumber off: keep our build number instead of Xcode rewriting it at export.
+      export_options: { provisioningProfiles: { app_id => profile }, manageAppVersionAndBuildNumber: false },
       xcargs: "CURRENT_PROJECT_VERSION=#{build_number}",
     )
     upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)
