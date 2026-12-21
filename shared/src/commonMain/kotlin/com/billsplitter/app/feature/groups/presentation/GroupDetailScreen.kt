@@ -417,7 +417,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     contentAlignment = androidx.compose.ui.Alignment.Center,
                 ) { com.billsplitter.app.core.ui.AppIconView(AppIcon.Users, size = 20.dp) }
             }) else null,
-            bottomBar = if (d != null) ({
+            bottomBar = if (d?.writable == true) ({
     // Pinned bottom actions (any member can add expenses): lime "صوّر فاتورة" + forest "مصروف".
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 com.billsplitter.app.core.ui.PillButton(tr("صوّر فاتورة", "Scan receipt"), { onIntent(GroupDetailIntent.ScanClicked) }, Modifier.weight(1f), icon = AppIcon.Camera)
