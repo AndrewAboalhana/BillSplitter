@@ -45,6 +45,10 @@ class GroupsRepositoryImpl(
     override fun openGroup(id: String) { _active.value = id }
 
     override suspend fun listGroups(): Result<List<GroupSummary>> = call {
+        val me = sessions.session.value?.userId
+        val owned = if (me == null) emptySet() else runCatching {
+            client.get("group_members?select=group_id&user_id=eq.$me&role=eq.owner").rows().map { it.str("group_id") }.toSet()
+        }.getOrDefault(emptySet())
         (runCatching { client.get("groups?select=id,name,currency,icon,group_members(count),expenses(count)&order=created_at.desc") }
             // Backend without the icon column yet (migration not applied) → load without it instead of failing.
             .getOrElse { client.get("groups?select=id,name,currency,group_members(count)&order=created_at.desc") }).rows().map { g ->
@@ -55,6 +59,7 @@ class GroupsRepositoryImpl(
                 memberCount = g["group_members"]?.jsonArray?.firstOrNull()?.jsonObject?.get("count")?.jsonPrimitive?.intOrNull ?: 0,
                 icon = g.str("icon").ifBlank { "sparkle" },
                 expenseCount = g["expenses"]?.jsonArray?.firstOrNull()?.jsonObject?.get("count")?.jsonPrimitive?.intOrNull,
+                iOwn = g.str("id") in owned,
             )
         }
     }
@@ -78,6 +83,8 @@ class GroupsRepositoryImpl(
         }
         val myMember = members.firstOrNull { it.isMe } ?: throw BackendException("forbidden")
         val names = members.associate { it.id to it.name }
+        val nameByUser = balances.mapNotNull { b -> b.optStr("user_id")?.let { u -> u to b.str("display_name") } }.toMap()
+        val memberIdByUser = balances.mapNotNull { b -> b.optStr("user_id")?.let { u -> u to b.str("member_id") } }.toMap()
         val expenses = client.get(
             "expenses?select=id,title,amount_cents,paid_by,expense_date,created_by,expense_payers(member_id)&group_id=eq.$id&order=expense_date.desc,created_at.desc&limit=100",
         ).rows().map { e ->
@@ -90,6 +97,7 @@ class GroupsRepositoryImpl(
                     .let { list -> if (list.size > 1) list.joinToString(" + ") else names[e.str("paid_by")] ?: "—" },
                 date = e.str("expense_date"),
                 canDelete = myMember.isOwner || e.str("created_by") == me,
+                addedByName = e.optStr("created_by")?.takeIf { memberIdByUser[it] != e.str("paid_by") }?.let { nameByUser[it] },
             )
         }
         val settlements = client.get(
@@ -163,6 +171,13 @@ class GroupsRepositoryImpl(
         // Older backend returned void (null) → treat as deleted; new one returns 'deleted' / 'kept_as_name'.
         val r = client.rpc("remove_member", buildJsonObject { put("p_group", groupId); put("p_member", memberId) })
         (r as? JsonPrimitive)?.contentOrNull != "kept_as_name"
+    }
+
+    @OptIn(kotlin.time.ExperimentalTime::class)
+    override suspend fun findRecentSameAmount(groupId: String, amountCents: Long): Result<String?> = call {
+        val since = kotlin.time.Instant.fromEpochMilliseconds(kotlin.time.Clock.System.now().toEpochMilliseconds() - 86_400_000L).toString()
+        client.get("expenses?select=title&group_id=eq.$groupId&amount_cents=eq.$amountCents&created_at=gte.$since&order=created_at.desc&limit=1")
+            .rows().firstOrNull()?.str("title")
     }
 
     override suspend fun createExpense(

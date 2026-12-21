@@ -112,6 +112,8 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_admin_reset_device.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261221120000_scan_cost.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_scan_cost.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261221130000_group_collab.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_group_collab.sql
   admin-dashboard:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: admin } }

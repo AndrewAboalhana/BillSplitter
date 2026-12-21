@@ -24,6 +24,8 @@ class AddExpenseUseCase(
         customSplits: Map<String, Long>? = null,
         /** Several payers: cents per member, must add up to the amount. Null = [paidById] paid everything. */
         payers: Map<String, Long>? = null,
+        /** false = refuse with "possible_duplicate" (body.title) if the same amount was added in the last 24 h. */
+        allowDuplicate: Boolean = false,
     ): Result<Unit> {
         val cents = amountText.toCentsOrZero()
         if (title.trim().length !in 1..80) return Result.failure(BackendException("invalid_title"))
@@ -32,6 +34,11 @@ class AddExpenseUseCase(
         val paid = payers?.filterValues { it > 0 } ?: if (paidById.isBlank()) emptyMap() else mapOf(paidById to cents)
         if (paid.isEmpty()) return Result.failure(BackendException("invalid_payer"))
         if (paid.values.sum() != cents) return Result.failure(BackendException("payers_mismatch"))
+        if (!allowDuplicate) {
+            repository.findRecentSameAmount(groupId, cents).getOrNull()?.let { title ->
+                return Result.failure(BackendException("possible_duplicate", body = kotlinx.serialization.json.buildJsonObject { put("title", kotlinx.serialization.json.JsonPrimitive(title)) }))
+            }
+        }
         if (customSplits != null) {
             if (customSplits.isEmpty() || customSplits.values.sum() != cents || customSplits.values.any { it <= 0 }) return Result.failure(BackendException("splits_mismatch"))
             return repository.createExpense(groupId, title.trim(), cents, paid, customSplits)
