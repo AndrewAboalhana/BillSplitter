@@ -77,7 +77,7 @@ fun ProfileEditScreen(
         when (effect) {
             ProfileUiEffect.Navigation.NavigateBack -> onNavigateBack()
             ProfileUiEffect.Navigation.ToPro -> onNavigateToPro()
-            ProfileUiEffect.Navigation.ToEdit -> Unit
+            ProfileUiEffect.Navigation.ToEdit, is ProfileUiEffect.Navigation.ToPublicProfile -> Unit
             ProfileUiEffect.Ui.PickPhoto -> picker.launch()
             is ProfileUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is ProfileUiEffect.Ui.ShareText, is ProfileUiEffect.Ui.ShareCardImage -> Unit

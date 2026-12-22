@@ -299,5 +299,5 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ Dashboard: «البلاغات» page (reset name/title/photo or dismiss; audited).
 - ✅ Privacy policy: "Your profile" section (2026-12-22). 👤 Play Data safety: add "Photos" (optional, profile photo) + "Name / User IDs" already declared; App Privacy (Apple): "Photos or Videos — linked to user, App functionality".
 - ⚠️ Compiled only in CI; not tried on a device (photo picker, share card PNG, deep link `billsplitter://u/`).
-- 🔲 Figma frames for the 5 profile screens (Figma MCP limit hit earlier) — node ids pending.
-- 🔲 Later: open a member's profile from the group screen (members need usernames in `get_group`), search by @username.
+- ✅ Figma page with the 5 profile frames (AR): Free `114:2`, Pro `114:161`, Public `114:356`, Edit `114:492`, Share card `114:577`. 🔲 rename frames/page + EN mirror + the new @username search field (Figma MCP Starter limit hit).
+- ✅ Tap a group member (with a @username) → their profile (`group_member_usernames`); exact @username search on the profile screen; profile lookups capped at 30/min (`20261222160000_profile_lookup.sql`, 👤 `supabase db push`).
