@@ -304,8 +304,8 @@ internal fun CircleAction(icon: AppIcon, label: String, fill: Color, tint: Color
         Modifier.size(size).clip(CircleShape).background(fill).clickable(onClick = onClick).semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-        AppIconView(icon, Modifier.scale(if (mirror && rtl) -1f else 1f, 1f), size = 20.dp, tint = tint)
+        // AppIconView already turns ChevronLeft into "forward" per language; a back button flips it (as StepScaffold does).
+        AppIconView(icon, Modifier.scale(if (mirror) -1f else 1f, 1f), size = 20.dp, tint = tint)
     }
 }
 

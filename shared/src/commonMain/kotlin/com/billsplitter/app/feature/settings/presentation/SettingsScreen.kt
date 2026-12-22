@@ -222,9 +222,8 @@ private fun SignedInHeader(user: AuthUser, quota: ScanQuota?, onProfile: () -> U
             Text(user.email, style = MaterialTheme.typography.bodySmall)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(tr("بروفايلك", "Your profile"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Gold, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
-                // Forward chevron: points left in RTL, right in LTR.
-                val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-                com.billsplitter.app.core.ui.AppIconView(com.billsplitter.app.core.ui.AppIcon.ChevronLeft, Modifier.graphicsLayer(scaleX = if (rtl) 1f else -1f), size = 14.dp, tint = AppColors.Gold)
+                // Forward chevron (AppIconView points it left in Arabic, right in English).
+                com.billsplitter.app.core.ui.AppIconView(com.billsplitter.app.core.ui.AppIcon.ChevronLeft, size = 14.dp, tint = AppColors.Gold)
             }
         }
     }
