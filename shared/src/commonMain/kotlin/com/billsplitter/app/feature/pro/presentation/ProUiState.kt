@@ -21,6 +21,8 @@ data class ProUiState(
     val productLoaded: Boolean = false,
     val purchasing: Boolean = false,
     val pending: Boolean = false,
+    /** Paywall subtitle from the dashboard (app_config values pro_subtitle_ar / _en); null = built-in copy. */
+    val subtitle: String? = null,
 ) : BaseUiState {
     val product: BillingProduct? get() = products.firstOrNull { it.plan == selectedPlan } ?: products.firstOrNull()
     fun plan(p: com.billsplitter.app.core.platform.ProPlan): BillingProduct? = products.firstOrNull { it.plan == p }

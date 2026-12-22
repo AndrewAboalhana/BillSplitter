@@ -9,4 +9,5 @@ sealed interface UpdateIntent {
     data object Check : UpdateIntent
     data object UpdateClicked : UpdateIntent
     data object LaterClicked : UpdateIntent
+    data object Resumed : UpdateIntent
 }

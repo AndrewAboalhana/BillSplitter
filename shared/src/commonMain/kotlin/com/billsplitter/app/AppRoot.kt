@@ -84,7 +84,29 @@ fun AppRoot() {
         com.billsplitter.app.core.base.CollectEffects(updateVm.effect) { e ->
             when (e) { is com.billsplitter.app.feature.update.presentation.UpdateUiEffect.Ui.OpenUrl -> runCatching { uri.openUri(e.url) } }
         }
+        // Features switched off from the dashboard: entry points show a short toast instead of opening.
+        val remote = koinInject<com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase>()
+        var featureOffToast by remember { mutableStateOf(false) }
+        val guard: (String, () -> Unit) -> Unit = { flag, open -> if (remote.isOn(flag)) open() else featureOffToast = true }
+        if (featureOffToast) {
+            LaunchedEffect(Unit) { delay(2_500); featureOffToast = false }
+            androidx.compose.ui.window.Popup(alignment = androidx.compose.ui.Alignment.BottomCenter, offset = androidx.compose.ui.unit.IntOffset(0, -220)) {
+                com.billsplitter.app.core.ui.ToastPill(com.billsplitter.app.core.i18n.tr("الميزة دي متوقفة مؤقتاً", "This feature is paused for now"))
+            }
+        }
+
+        // Back from the background → re-read the remote config (throttled in the VM).
+        androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+            updateVm.onIntent(com.billsplitter.app.feature.update.presentation.UpdateIntent.Resumed)
+            onPauseOrDispose { }
+        }
         when (val r = update.requirement) {
+            is com.billsplitter.app.feature.update.domain.model.UpdateRequirement.Maintenance -> {
+                com.billsplitter.app.feature.update.presentation.MaintenanceScreen(r.message) {
+                    updateVm.onIntent(com.billsplitter.app.feature.update.presentation.UpdateIntent.Check)
+                }
+                return@AppTheme
+            }
             is com.billsplitter.app.feature.update.domain.model.UpdateRequirement.Required -> {
                 com.billsplitter.app.feature.update.presentation.ForceUpdateScreen(r.message, koinInject<com.billsplitter.app.core.app.AppInfo>().versionName) {
                     updateVm.onIntent(com.billsplitter.app.feature.update.presentation.UpdateIntent.UpdateClicked)
@@ -147,7 +169,9 @@ fun AppRoot() {
         // Profile link / QR (billsplitter://u/name) → that person's profile.
         val pendingProfile by pendingInvite.profile.collectAsStateWithLifecycle()
         LaunchedEffect(pendingProfile) {
-            if (pendingProfile != null && navigator.current != Route.PublicProfile && navigator.current != Route.Auth) navigator.navigate(Route.PublicProfile)
+            if (pendingProfile != null && navigator.current != Route.PublicProfile && navigator.current != Route.Auth) {
+                if (remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.PROFILES)) navigator.navigate(Route.PublicProfile) else { pendingInvite.consumeProfile(); featureOffToast = true }
+            }
         }
 
         val openSettings = { navigator.openTab(Route.Settings) }
@@ -179,7 +203,7 @@ fun AppRoot() {
                     onStart = { navigator.resetTo(Route.Home) },
                     onSignIn = { navigator.resetTo(Route.Home); navigator.navigate(Route.Auth) },
                 )
-                Route.History -> HistoryScreen(onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) })
+                Route.History -> HistoryScreen(onNavigateToReceiptStudio = { guard(com.billsplitter.app.feature.update.domain.model.Flags.RECEIPT_STUDIO) { navigator.navigate(Route.ReceiptStudio) } })
                 Route.Home -> HomeScreen(
                     onNavigateToScan = { navigator.navigate(Route.Scan) },
                     onNavigateToSettings = { navigator.openTab(Route.Settings) },
@@ -224,14 +248,14 @@ fun AppRoot() {
                 Route.Summary -> SummaryScreen(
                     onNavigateBack = navigator::back,
                     onNewBill = { navigator.resetTo(Route.Home) },
-                    onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
+                    onNavigateToReceiptStudio = { guard(com.billsplitter.app.feature.update.domain.model.Flags.RECEIPT_STUDIO) { navigator.navigate(Route.ReceiptStudio) } },
                 )
                 Route.Settings -> SettingsScreen(
-                    onNavigateToProfile = { navigator.navigate(Route.Profile) },
+                    onNavigateToProfile = { guard(com.billsplitter.app.feature.update.domain.model.Flags.PROFILES) { navigator.navigate(Route.Profile) } },
                     onNavigateBack = navigator::back,
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
-                    onNavigateToMemories = { navigator.navigate(Route.Memories) },
+                    onNavigateToMemories = { guard(com.billsplitter.app.feature.update.domain.model.Flags.MEMORIES) { navigator.navigate(Route.Memories) } },
                 )
                 Route.Auth -> AuthScreen(onDone = navigator::back, onNavigateBack = navigator::back)
                 Route.Groups -> GroupsScreen(
@@ -245,8 +269,8 @@ fun AppRoot() {
                     onNavigateBack = navigator::back,
                     onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
-                    onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
-                    onNavigateToProfile = { pendingInvite.openProfile(it) },
+                    onNavigateToReceiptStudio = { guard(com.billsplitter.app.feature.update.domain.model.Flags.RECEIPT_STUDIO) { navigator.navigate(Route.ReceiptStudio) } },
+                    onNavigateToProfile = { u -> guard(com.billsplitter.app.feature.update.domain.model.Flags.PROFILES) { pendingInvite.openProfile(u) } },
                 )
                 Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) })
                 Route.JoinGroup -> JoinGroupScreen(
@@ -263,12 +287,12 @@ fun AppRoot() {
                 Route.ReceiptStudio -> com.billsplitter.app.feature.receipt.presentation.ReceiptStudioScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
-                    onNavigateToMemories = { navigator.navigate(Route.Memories) },
+                    onNavigateToMemories = { guard(com.billsplitter.app.feature.update.domain.model.Flags.MEMORIES) { navigator.navigate(Route.Memories) } },
                 )
                 Route.Profile -> com.billsplitter.app.feature.profile.presentation.ProfileScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToEdit = { navigator.navigate(Route.ProfileEdit) },
-                    onNavigateToPublicProfile = { pendingInvite.openProfile(it) },
+                    onNavigateToPublicProfile = { u -> guard(com.billsplitter.app.feature.update.domain.model.Flags.PROFILES) { pendingInvite.openProfile(u) } },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.ProfileEdit -> com.billsplitter.app.feature.profile.presentation.ProfileEditScreen(

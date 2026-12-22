@@ -30,12 +30,15 @@ class ProfileViewModel(
     private val setAvatar: SetAvatarUseCase,
     private val setInstapay: SetInstapayUseCase,
     private val pro: ProRepository,
+    private val remote: com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase,
 ) : BaseViewModel<ProfileIntent, ProfileUiState, ProfileUiEffect>(ProfileUiState()) {
 
     private var usernameJob: Job? = null
 
     init {
         viewModelScope.launch { pro.state.collect { s -> setState { copy(isPro = s.isPro || profile?.isPro == true) } } }
+        // Dashboard switches for the profile extras (search, story card).
+        viewModelScope.launch { remote().collect { setState { copy(searchEnabled = remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.PROFILE_SEARCH), shareCardEnabled = remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.SHARE_CARD)) } } }
     }
 
     override fun onIntent(intent: ProfileIntent) {
@@ -44,13 +47,13 @@ class ProfileViewModel(
             ProfileIntent.BackClicked -> sendEffect(ProfileUiEffect.Navigation.NavigateBack)
             ProfileIntent.EditClicked -> { fillEditor(); sendEffect(ProfileUiEffect.Navigation.ToEdit) }
             ProfileIntent.UpsellClicked -> sendEffect(ProfileUiEffect.Navigation.ToPro)
-            ProfileIntent.ShareCardClicked -> withUsername { setState { copy(showShareCard = true) } }
+            ProfileIntent.ShareCardClicked -> if (uiState.value.shareCardEnabled) withUsername { setState { copy(showShareCard = true) } }
             ProfileIntent.QrClicked -> setState { copy(showQr = true) }
             ProfileIntent.ShareLinkClicked -> withUsername { sendEffect(ProfileUiEffect.Ui.ShareText(shareText(it))) }
             ProfileIntent.SheetDismissed -> setState { copy(showShareCard = false, showQr = false) }
             ProfileIntent.PayLinkClicked -> payLink()
             is ProfileIntent.SearchChanged -> setState { copy(search = intent.value.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it == '_' || it == '@' }.take(21)) }
-            ProfileIntent.SearchSubmitted -> {
+            ProfileIntent.SearchSubmitted -> if (uiState.value.searchEnabled) {
                 val u = uiState.value.search.removePrefix("@")
                 when {
                     !ProfileLinks.isValidUsername(u) -> sendEffect(ProfileUiEffect.Ui.ShowMessage(tr("اكتب الـ @username كامل بالظبط", "Type the exact @username")))

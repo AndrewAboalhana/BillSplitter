@@ -9,13 +9,20 @@ import { useRpc } from "../useRpc";
 import { Btn, C, ErrorBox, Grid, Loading, Page, Pills, Toggle, card, h2, input, label } from "../ui";
 import { n } from "../format";
 
-type Cfg = { platform: string; flags: Record<string, boolean>; banner_ar: string; banner_en: string; banner_kind: "info" | "warning"; banner_until: string | null; min_version: number; latest_version: number; store_url: string; support_email: string };
+type Rollout = { pct?: number; users?: string[]; min_version?: number };
+type Cfg = { platform: string; flags: Record<string, boolean>; maintenance: boolean; maintenance_ar: string; maintenance_en: string; rollouts: Record<string, Rollout>; config_values: Record<string, string>; banner_ar: string; banner_en: string; banner_kind: "info" | "warning"; banner_until: string | null; min_version: number; latest_version: number; store_url: string; support_email: string };
 const FLAGS: [string, string, string][] = [
   ["scan", "المسح بالكاميرا", "لو اتقفل، زرار المسح يقول «متوقف مؤقتاً»"],
   ["groups", "إنشاء جروبات جديدة", "الجروبات الموجودة بتفضل شغالة"],
   ["offers", "العروض في الرئيسية", "بيخفي كل العروض"],
   ["pro", "اشتراكات Pro الجديدة", "اللي مشترك بيفضل Pro (نسخة الـ Pro بس)"],
+  ["profiles", "البروفايل العام", "لينكات البروفايل، فتح بروفايل حد، الـ QR"],
+  ["profile_search", "البحث بالـ @username", "خانة «دوّر على صاحبك»"],
+  ["share_card", "كارت الستوري", "لو اتقفل، «شارك كارتك» بيشارك اللينك بس"],
+  ["receipt_studio", "استوديو الفاتورة", "الثيمات والأنيميشن عند مشاركة الفاتورة"],
+  ["memories", "ذكرياتي", "صفحة الذكريات وملخّص السنة"],
 ];
+const VALUE_KEYS: [string, string][] = [["pro_subtitle_ar", "جملة صفحة Pro (عربي)"], ["pro_subtitle_en", "جملة صفحة Pro (English)"]];
 const UNTIL: [string, string][] = [["2h", "ساعتين"], ["tonight", "لحد 12 بالليل"], ["1d", "يوم"], ["none", "لحد ما أشيله"]];
 
 export function Control() {
@@ -24,11 +31,16 @@ export function Control() {
   const a = cfg.data?.find((c) => c.platform === "android") ?? cfg.data?.[0];
   const [msg, setMsg] = useState<string | null>(null);
   const [banner, setBanner] = useState({ ar: "", en: "", kind: "warning" as "info" | "warning", until: "tonight" });
+  const [maint, setMaint] = useState({ ar: "", en: "" });
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [roll, setRoll] = useState<{ key: string; pct: string; min: string; users: string } | null>(null);
   const [ver, setVer] = useState({ min: "", latest: "" });
   const [sup, setSup] = useState({ email: "", store: "" });
   useEffect(() => {
     if (!a) return;
     setBanner((b) => ({ ...b, ar: a.banner_ar, en: a.banner_en, kind: a.banner_kind }));
+    setMaint({ ar: a.maintenance_ar ?? "", en: a.maintenance_en ?? "" });
+    setVals(a.config_values ?? {});
     setVer({ min: String(a.min_version), latest: String(a.latest_version) });
     setSup({ email: a.support_email, store: a.store_url });
   }, [a?.platform, cfg.data]);
@@ -55,10 +67,49 @@ export function Control() {
         <section style={{ ...card, gap: 6 }}>
           <h2 style={{ ...h2, margin: "0 0 8px" }}>الميزات</h2>
           {FLAGS.map(([k, t, hint]) => (
-            <div key={k} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "12px 0", borderTop: `1px solid ${C.rowLine}` }}>
+            <div key={k} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, padding: "12px 0", borderTop: `1px solid ${C.rowLine}` }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 3 }}><span style={{ fontSize: 15, fontWeight: 600 }}>{t}</span><span style={{ fontSize: 12, color: C.text2 }}>{hint}</span></div>
-              <Toggle label={t} on={flagOn(k)} onChange={(v) => { if (v || confirm(`متأكد إنك عايز توقف «${t}» لكل المستخدمين؟`)) patch({ flags: { [k]: v } }, null, v ? `«${t}» اشتغل` : `«${t}» اتقفل`); }} />
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <button type="button" onClick={() => setRoll(roll?.key === k ? null : { key: k, ...rolloutForm(a.rollouts?.[k]) })} style={{ background: "none", border: 0, color: a.rollouts?.[k] ? C.lime : C.text2, font: "inherit", fontSize: 12, cursor: "pointer", minHeight: 44 }}>
+                  {a.rollouts?.[k] ? rolloutLabel(a.rollouts[k]) : "للكل"}
+                </button>
+                <Toggle label={t} on={flagOn(k)} onChange={(v) => { if (v || confirm(`متأكد إنك عايز توقف «${t}» لكل المستخدمين؟`)) patch({ flags: { [k]: v } }, null, v ? `«${t}» اشتغل` : `«${t}» اتقفل`); }} />
+              </div>
+              {roll?.key === k && (
+                <div style={{ flexBasis: "100%", display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, background: C.inner, borderRadius: 16, padding: 12 }}>
+                  <label style={label}>نسبة المستخدمين ٪<input inputMode="numeric" value={roll.pct} onChange={(e) => setRoll({ ...roll, pct: e.target.value.replace(/\D/g, "").slice(0, 3) })} style={input} /></label>
+                  <label style={label}>من نسخة كام<input inputMode="numeric" value={roll.min} placeholder="أي نسخة" onChange={(e) => setRoll({ ...roll, min: e.target.value.replace(/\D/g, "") })} style={input} /></label>
+                  <label style={{ ...label, gridColumn: "1 / -1" }}>مستخدمين يشوفوها دايماً (IDs من صفحة المستخدمين، كل واحد في سطر)
+                    <textarea dir="ltr" rows={3} value={roll.users} onChange={(e) => setRoll({ ...roll, users: e.target.value })} style={{ ...input, minHeight: 80, fontFamily: "monospace", fontSize: 12 }} /></label>
+                  <div style={{ display: "flex", gap: 8, gridColumn: "1 / -1" }}>
+                    <Btn onClick={() => {
+                      const users = roll.users.split(/[\s,]+/).map((x) => x.trim()).filter((x) => /^[0-9a-f-]{36}$/i.test(x));
+                      const r: Rollout = { pct: Math.min(100, Number(roll.pct || 100)), ...(users.length ? { users } : {}), ...(Number(roll.min) ? { min_version: Number(roll.min) } : {}) };
+                      patch({ rollouts: { [k]: r } }, null, `«${t}»: ${rolloutLabel(r)}`); setRoll(null);
+                    }}>احفظ</Btn>
+                    <Btn kind="ghost" onClick={() => { patch({ rollouts: { [k]: null } }, null, `«${t}» للكل`); setRoll(null); }}>للكل</Btn>
+                  </div>
+                </div>)}
             </div>))}
+          <span style={{ fontSize: 12, color: C.text2 }}>الـ flag بيتطبّق في التطبيق والسيرفر الاتنين (المسح، الجروبات، البروفايل). النسبة بتختار نفس الناس كل مرة.</span>
+        </section>
+
+        <section style={{ ...card, gap: 14, ...(a.maintenance ? { outline: `2px solid ${C.redText}` } : {}) }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+            <h2 style={h2}>وضع الصيانة</h2>
+            <Toggle label="وضع الصيانة" on={!!a.maintenance} onChange={(v) => { if (!v || confirm("التطبيق هيتقفل لكل المستخدمين لحد ما تقفل الصيانة. متأكد؟")) patch({ maintenance: v, maintenance_ar: maint.ar, maintenance_en: maint.en || maint.ar }, null, v ? "الصيانة اشتغلت" : "الصيانة اتقفلت"); }} />
+          </div>
+          <label style={label}>الرسالة بالعربي<input value={maint.ar} placeholder="بنعمل صيانة سريعة. ارجع كمان شوية 🙏" onChange={(e) => setMaint({ ...maint, ar: e.target.value })} style={input} /></label>
+          <label style={label}>English<input dir="ltr" value={maint.en} placeholder="We're doing quick maintenance. Please check back soon 🙏" onChange={(e) => setMaint({ ...maint, en: e.target.value })} style={input} /></label>
+          <span style={{ fontSize: 12, color: C.text2 }}>بيقفل التطبيق بشاشة فيها الرسالة وزرار «جرّب تاني»، والسيرفر كمان بيوقف المسح والكتابة في الجروبات. الأبلكيشن بيشوف التغيير أول ما يرجع من الخلفية.</span>
+          <div><Btn kind="secondary" onClick={() => patch({ maintenance_ar: maint.ar, maintenance_en: maint.en || maint.ar }, null, "الرسالة اتحفظت")}>احفظ الرسالة</Btn></div>
+        </section>
+
+        <section style={{ ...card, gap: 14 }}>
+          <h2 style={h2}>قيم بتتغيّر من هنا</h2>
+          {VALUE_KEYS.map(([k, t]) => (
+            <label key={k} style={label}>{t}<input dir={k.endsWith("_en") ? "ltr" : "rtl"} value={vals[k] ?? ""} placeholder="فاضي = النص الأصلي" onChange={(e) => setVals({ ...vals, [k]: e.target.value })} style={input} /></label>))}
+          <div><Btn kind="secondary" onClick={() => patch({ config_values: Object.fromEntries(Object.entries(vals).filter(([, v]) => v.trim())) }, null, "القيم اتحفظت")}>احفظ القيم</Btn></div>
         </section>
 
         <section style={{ ...card, gap: 14 }}>
@@ -104,6 +155,17 @@ export function Control() {
       </Grid>
     </Page>
   );
+}
+
+function rolloutForm(r?: Rollout) {
+  return { pct: String(r?.pct ?? 100), min: r?.min_version ? String(r.min_version) : "", users: (r?.users ?? []).join("\n") };
+}
+
+function rolloutLabel(r: Rollout): string {
+  const parts = [`${r.pct ?? 100}٪`];
+  if (r.users?.length) parts.push(`+${r.users.length} مستخدم`);
+  if (r.min_version) parts.push(`من ${r.min_version}`);
+  return parts.join(" · ");
 }
 
 function untilIso(k: string): string | null {

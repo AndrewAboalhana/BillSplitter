@@ -33,6 +33,10 @@ class ProViewModel(
 ) : BaseViewModel<ProIntent, ProUiState, ProUiEffect>(ProUiState()) {
 
     init {
+        // Paywall copy can be tuned from the dashboard (values pro_subtitle_ar / pro_subtitle_en).
+        viewModelScope.launch {
+            remoteConfig().collect { setState { copy(subtitle = com.billsplitter.app.core.i18n.tr(remoteConfig.value("pro_subtitle_ar") ?: "", remoteConfig.value("pro_subtitle_en") ?: "").ifBlank { null }) } }
+        }
         viewModelScope.launch {
             combine(observeUser(), observePro()) { u, p -> (u != null) to p }.collect { (signedIn, pro) ->
                 setState { copy(signedIn = signedIn, pro = pro, pending = if (pro.isPro) false else pending) }

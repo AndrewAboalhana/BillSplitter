@@ -104,6 +104,10 @@ Deno.serve(async (req) => {
   const env = (k: string) => (k === "INTEGRITY_MODE" && settings.integrity_mode) ? settings.integrity_mode
     : (k === "GEMINI_MODEL" && settings.gemini_model) ? settings.gemini_model : Deno.env.get(k);
 
+  // Remote config: the "scan" flag (and maintenance / rollout) is enforced here too, not just in the app.
+  const { data: scanOn } = await admin.rpc("feature_on", { p_flag: "scan", p_uid: user.id });
+  if (scanOn === false) return json(503, { error: "feature_off" });
+
   // Devices blocked from the dashboard.
   const { data: blockedDevice } = await admin.rpc("is_device_blocked", { p_device: deviceId });
   if (blockedDevice === true) return await logEvent(admin, user.id, false, "device_blocked", null, null, deviceId, null), json(403, { error: "device_blocked" });

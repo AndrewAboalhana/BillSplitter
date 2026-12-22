@@ -13,6 +13,8 @@ sealed interface UpdateRequirement {
     data object None : UpdateRequirement
     data class Optional(val storeUrl: String, val message: String) : UpdateRequirement
     data class Required(val storeUrl: String, val message: String) : UpdateRequirement
+    /** Server maintenance: the app shows a blocking screen with [message] and a retry. */
+    data class Maintenance(val message: String) : UpdateRequirement
 }
 
 /**
@@ -24,9 +26,27 @@ data class AppConfig(
     val flags: Map<String, Boolean> = emptyMap(),
     val bannerAr: String = "", val bannerEn: String = "", val bannerWarning: Boolean = false, val bannerUntilMs: Long = 0,
     val supportEmail: String = "",
+    val maintenance: Boolean = false, val maintenanceAr: String = "", val maintenanceEn: String = "",
+    /** Per-flag rollout: percent of users, allow-listed user ids, minimum app version. */
+    val rollouts: Map<String, FlagRollout> = emptyMap(),
+    /** Free-form values from the dashboard (strings / numbers as text). */
+    val values: Map<String, String> = emptyMap(),
 ) {
+    /** Global switch only (no user context). */
     fun isOn(flag: String): Boolean = flags[flag] ?: true
+
+    /** Same rules as the server's feature_on(): switch → maintenance → allow-list → min version → percent. */
+    fun isOn(flag: String, userId: String?, versionCode: Int): Boolean {
+        if (maintenance || flags[flag] == false) return false
+        val r = rollouts[flag] ?: return true
+        if (userId != null && userId in r.users) return true
+        if (versionCode < r.minVersion) return false
+        if (r.percent >= 100) return true
+        return userId != null && com.billsplitter.app.core.config.Rollout.bucket(flag, userId) < r.percent
+    }
 }
+
+data class FlagRollout(val percent: Int = 100, val users: Set<String> = emptySet(), val minVersion: Int = 0)
 
 /** Known flag keys (columns of app_config.flags). */
 object Flags {
@@ -34,4 +54,9 @@ object Flags {
     const val GROUPS = "groups"
     const val OFFERS = "offers"
     const val PRO = "pro"
+    const val PROFILES = "profiles"
+    const val PROFILE_SEARCH = "profile_search"
+    const val SHARE_CARD = "share_card"
+    const val RECEIPT_STUDIO = "receipt_studio"
+    const val MEMORIES = "memories"
 }

@@ -20,7 +20,7 @@ class UpdateRepositoryImpl(private val client: SupabaseClient) : UpdateRepositor
     override val current: kotlinx.coroutines.flow.StateFlow<AppConfig?> = _current
 
     override suspend fun config(platform: String): Result<AppConfig?> = runCatching {
-        val rows = client.publicGet("app_config?platform=eq.$platform&select=min_version,latest_version,store_url,message_ar,message_en,flags,banner_ar,banner_en,banner_kind,banner_until,support_email") as? JsonArray
+        val rows = client.publicGet("app_config?platform=eq.$platform&select=min_version,latest_version,store_url,message_ar,message_en,flags,banner_ar,banner_en,banner_kind,banner_until,support_email,maintenance,maintenance_ar,maintenance_en,rollouts,config_values") as? JsonArray
         val o = rows?.firstOrNull() as? JsonObject ?: return@runCatching null
         fun s(k: String) = o[k]?.jsonPrimitive?.contentOrNull.orEmpty()
         fun i(k: String) = o[k]?.jsonPrimitive?.intOrNull ?: 1
@@ -30,6 +30,17 @@ class UpdateRepositoryImpl(private val client: SupabaseClient) : UpdateRepositor
             flags = flags, bannerAr = s("banner_ar"), bannerEn = s("banner_en"), bannerWarning = s("banner_kind") == "warning",
             supportEmail = s("support_email"),
             bannerUntilMs = s("banner_until").takeIf { it.length >= 16 }?.let { isoToMs(it) } ?: 0L,
+            maintenance = o["maintenance"]?.jsonPrimitive?.booleanOrNull == true,
+            maintenanceAr = s("maintenance_ar"), maintenanceEn = s("maintenance_en"),
+            rollouts = (o["rollouts"] as? JsonObject)?.mapNotNull { (k, v) ->
+                val r = v as? JsonObject ?: return@mapNotNull null
+                k to com.billsplitter.app.feature.update.domain.model.FlagRollout(
+                    percent = r["pct"]?.jsonPrimitive?.intOrNull?.coerceIn(0, 100) ?: 100,
+                    users = (r["users"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }?.toSet().orEmpty(),
+                    minVersion = r["min_version"]?.jsonPrimitive?.intOrNull ?: 0,
+                )
+            }?.toMap().orEmpty(),
+            values = (o["config_values"] as? JsonObject)?.mapNotNull { (k, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.let { k to it } }?.toMap().orEmpty(),
         )
     }.onSuccess { _current.value = it }
 
