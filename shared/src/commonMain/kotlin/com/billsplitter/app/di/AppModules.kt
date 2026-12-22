@@ -109,7 +109,7 @@ expect val platformModule: Module
 val coreModule = module {
     single { AppNavigator() }
     single { createHttpClient() }
-    single { SessionStore(get()) }
+    single { SessionStore(get(), get()) }
     single { SupabaseClient(get(), get(), get()) }
     single { com.billsplitter.app.core.deeplink.PendingGroupOpen() }
     // Push: Android overrides PushTokenSource with FCM at startup; iOS keeps NoPushTokenSource for now.
@@ -206,7 +206,7 @@ val settingsModule = module {
 val scanModule = module {
     single { com.billsplitter.app.core.platform.DeviceId(get(), get()) }
     single<ScanQuotaRepository> { ScanQuotaRepositoryImpl(get(), get()) }
-    single<ReceiptScanRepository> { ReceiptScanRepositoryImpl(client = get(), quotaRepository = get(), deviceId = get()) }
+    single<ReceiptScanRepository> { ReceiptScanRepositoryImpl(client = get(), quotaRepository = get(), deviceId = get(), integrity = get()) }
     factory { ObserveScanQuotaUseCase(get()) }
     factory { RefreshScanQuotaUseCase(get()) }
     factory { ScanReceiptUseCase(get()) }

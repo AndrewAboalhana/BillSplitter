@@ -9,11 +9,16 @@ struct iOSApp: App {
     // Kept alive for the whole app: StoreKit listens for transaction updates, Apple sign-in needs a delegate.
     private let billing = StoreKitBridge()
     private let social = SocialBridge()
+    private let keychain = KeychainBridge()
+    private let deviceCheck = DeviceCheckBridge()
 
     init() {
         IosBillingBridge.shared.handler = billing
         IosSocialBridge.shared.handler = social
         IosPushBridge.shared.handler = PushBridge.shared
+        // Must be set before Koin starts: SessionStore reads the Keychain on creation.
+        IosSecurityBridge.shared.keychain = keychain
+        IosSecurityBridge.shared.deviceCheck = deviceCheck
         // Public Supabase values injected through Config.xcconfig / Secrets.xcconfig -> Info.plist.
         let host = Bundle.main.object(forInfoDictionaryKey: "SupabaseHost") as? String ?? ""
         let anonKey = Bundle.main.object(forInfoDictionaryKey: "SupabaseAnonKey") as? String ?? ""

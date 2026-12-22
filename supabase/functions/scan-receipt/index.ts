@@ -3,6 +3,7 @@
 // to Gemini and returns the raw model text. The image is never stored or logged.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { buildAttempts, runVision, type Usage } from "../_shared/vision.ts";
+import { integrityMode, verifyIntegrity } from "../_shared/integrity.ts";
 
 // Identical to shared/.../ReceiptPrompt.kt (EXTRACT_PROMPT). Keep in sync.
 const EXTRACT_PROMPT = `You are a receipt OCR assistant. Extract all items from this receipt image.
@@ -69,6 +70,7 @@ function countItems(text: string): number | null {
   } catch (_) { return null; }
 }
 
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
@@ -81,8 +83,9 @@ Deno.serve(async (req) => {
 
   let image: string;
   let deviceId: string;
+  let integrityPlatform: unknown, integrityToken: unknown;
   try {
-    ({ image_base64: image, device_id: deviceId } = await req.json());
+    ({ image_base64: image, device_id: deviceId, integrity_platform: integrityPlatform, integrity_token: integrityToken } = await req.json());
   } catch {
     return json(400, { error: "bad_request" });
   }
@@ -94,6 +97,16 @@ Deno.serve(async (req) => {
   // Banned accounts (profiles.banned, set from the dashboard) can't scan.
   const { data: banned } = await admin.rpc("is_banned", { p_user: user.id });
   if (banned === true) return json(403, { error: "banned" });
+
+  // App integrity (Play Integrity / DeviceCheck) before any AI spend. INTEGRITY_MODE: off | log (default) | enforce.
+  const mode = integrityMode((k) => Deno.env.get(k));
+  if (mode !== "off") {
+    const verdict = await verifyIntegrity(integrityPlatform, integrityToken, deviceId, (k) => Deno.env.get(k));
+    if (!verdict.ok) {
+      console.log(`scan-receipt integrity ${mode}: ${verdict.reason} user=${user.id.slice(0, 8)}`);
+      if (mode === "enforce") return await logEvent(admin, user.id, false, "integrity_" + verdict.reason, null, null, deviceId, null), json(403, { error: "integrity_failed" });
+    }
+  }
 
   const { data: quota, error: quotaError } = await admin.rpc("consume_scan_quota", { p_user: user.id });
   if (quotaError || !quota?.[0]) return json(500, { error: "quota_unavailable" });

@@ -27,23 +27,30 @@ data class AuthSession(
  * Holds the signed-in session in memory and persists it.
  * NOTE: stored in plain SharedPreferences/NSUserDefaults in this release; Keystore/Keychain is in docs/BACKLOG.md.
  */
-class SessionStore(private val store: KeyValueStore) {
+/** Session tokens live in [secure] (Keystore / Keychain); an older plain copy in [legacy] is moved over once. */
+class SessionStore(private val secure: com.billsplitter.app.core.security.SecureStore, private val legacy: KeyValueStore) {
     private val json = Json { ignoreUnknownKeys = true }
     private val _session = MutableStateFlow(load())
     val session: StateFlow<AuthSession?> = _session.asStateFlow()
 
     fun save(session: AuthSession) {
-        store.putString(KEY, json.encodeToString(AuthSession.serializer(), session))
+        secure.put(KEY, json.encodeToString(AuthSession.serializer(), session))
         _session.value = session
     }
 
     fun clear() {
-        store.remove(KEY)
+        secure.remove(KEY)
+        legacy.remove(KEY)
         _session.value = null
     }
 
-    private fun load(): AuthSession? =
-        store.getString(KEY)?.let { runCatching { json.decodeFromString(AuthSession.serializer(), it) }.getOrNull() }
+    private fun load(): AuthSession? {
+        val raw = secure.get(KEY) ?: legacy.getString(KEY)?.also { old ->
+            // One-time migration from the plain store.
+            runCatching { secure.put(KEY, old); legacy.remove(KEY) }
+        }
+        return raw?.let { runCatching { json.decodeFromString(AuthSession.serializer(), it) }.getOrNull() }
+    }
 
     private companion object { const val KEY = "auth_session" }
 }

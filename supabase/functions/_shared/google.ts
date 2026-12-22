@@ -7,9 +7,11 @@ const b64url = (data: ArrayBuffer | string) => {
   return btoa(s).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 };
 
-let cached: { token: string; exp: number } | null = null;
+const cache = new Map<string, { token: string; exp: number }>();
 
-async function accessToken(): Promise<string> {
+/** OAuth token for the service account ([scope] defaults to the Play Developer API). */
+export async function accessToken(scope = "https://www.googleapis.com/auth/androidpublisher"): Promise<string> {
+  const cached = cache.get(scope);
   if (cached && cached.exp > Date.now() + 60_000) return cached.token;
   // GOOGLE_SERVICE_ACCOUNT_B64 (base64 of the JSON key, easy to set from PowerShell) or the raw JSON.
   const b64 = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_B64");
@@ -19,7 +21,7 @@ async function accessToken(): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
   const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claim = b64url(JSON.stringify({
-    iss: sa.client_email, scope: "https://www.googleapis.com/auth/androidpublisher",
+    iss: sa.client_email, scope,
     aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600,
   }));
   const pem = sa.private_key.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "");
@@ -35,8 +37,8 @@ async function accessToken(): Promise<string> {
   });
   if (!res.ok) throw new Error(`google_token_${res.status}`);
   const j = await res.json();
-  cached = { token: j.access_token, exp: Date.now() + (j.expires_in ?? 3600) * 1000 };
-  return cached.token;
+  cache.set(scope, { token: j.access_token, exp: Date.now() + (j.expires_in ?? 3600) * 1000 });
+  return j.access_token;
 }
 
 const pkg = () => Deno.env.get("PLAY_PACKAGE_NAME") ?? "";
