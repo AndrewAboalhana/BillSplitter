@@ -44,14 +44,19 @@ const HOSTS = ["https://api.storekit.itunes.apple.com", "https://api.storekit-sa
 /** GET /inApps/v1/subscriptions/{transactionId}: production first, then sandbox (TestFlight / review). */
 export async function getSubscriptionStatuses(transactionId: string): Promise<AppleStatusResponse | null> {
   const token = await apiToken();
+  const errors: string[] = [];
   for (const host of HOSTS) {
+    const env = host.includes("sandbox") ? "sandbox" : "prod";
     const res = await fetch(`${host}/inApps/v1/subscriptions/${encodeURIComponent(transactionId)}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (res.ok) return await res.json();
-    if (res.status === 404 || res.status === 400) continue; // not in this environment
-    throw new Error(`apple_${res.status}_${host.includes("sandbox") ? "sandbox" : "prod"}: ${(await res.text()).slice(0, 120)}`);
+    // Not in this environment (404/400), or production says 401 because the app isn't live on the App Store yet:
+    // try the next environment (sandbox = TestFlight / App Review).
+    errors.push(`apple_${res.status}_${env}: ${(await res.text()).slice(0, 80)}`);
   }
+  // Neither environment knows it: a real auth problem shows as 401 in both.
+  if (errors.some((e) => e.startsWith("apple_401_sandbox") || e.startsWith("apple_403"))) throw new Error(errors.join(" | "));
   return null;
 }
 
