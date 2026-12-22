@@ -102,6 +102,11 @@ fun AppRoot() {
         }
 
         val navigator = koinInject<AppNavigator>()
+        // One image loader for profile photos, on the app's Ktor client (Darwin on iOS, OkHttp on Android).
+        val imageHttp = koinInject<io.ktor.client.HttpClient>()
+        coil3.compose.setSingletonImageLoaderFactory { ctx ->
+            coil3.ImageLoader.Builder(ctx).components { add(coil3.network.ktor3.KtorNetworkFetcherFactory(httpClient = { imageHttp })) }.build()
+        }
         val stack by navigator.stack.collectAsStateWithLifecycle()
         PlatformBackHandler(enabled = stack.size > 1) { navigator.back() }
 

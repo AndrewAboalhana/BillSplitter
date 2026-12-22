@@ -13,7 +13,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -34,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,7 +40,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -56,29 +53,13 @@ import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.core.ui.AppColors
 import com.billsplitter.app.feature.profile.domain.model.Badge
 import com.billsplitter.app.feature.profile.domain.model.ProfileAccent
-import io.ktor.client.HttpClient
-import io.ktor.client.request.get
-import io.ktor.client.statement.bodyAsBytes
-import kotlinx.coroutines.CancellationException
-import org.jetbrains.compose.resources.decodeToImageBitmap
-import org.koin.compose.koinInject
 
-/** Decoded avatars by URL (the URL carries the version, so a new upload is a new key). */
-private val avatarCache = mutableMapOf<String, ImageBitmap>()
-
+/** Profile photo (Coil: cached, Android + iOS); the initial shows underneath while loading or when there's no photo. */
 @Composable
 fun AvatarImage(url: String?, name: String, size: Dp, fill: Color = AppColors.Action, ink: Color = AppColors.OnAction, modifier: Modifier = Modifier) {
-    val http = koinInject<HttpClient>()
-    val bitmap by produceState(url?.let { avatarCache[it] }, url) {
-        if (url == null || value != null) return@produceState
-        value = try {
-            http.get(url).bodyAsBytes().decodeToImageBitmap().also { avatarCache[url] = it }
-        } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
-    }
     Box(modifier.size(size).clip(CircleShape).background(fill), contentAlignment = Alignment.Center) {
-        val b = bitmap
-        if (b != null) Image(b, contentDescription = name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        else Text(name.trim().take(1).ifEmpty { "؟" }, color = ink, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.36f).sp)
+        Text(name.trim().take(1).ifEmpty { "؟" }, color = ink, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.36f).sp)
+        if (url != null) coil3.compose.AsyncImage(model = url, contentDescription = name, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
 }
 
