@@ -47,7 +47,12 @@ class PurchaseProUseCase(
             )
             PurchaseOutcome.Pending -> PurchaseResult.Pending
             PurchaseOutcome.Cancelled -> PurchaseResult.Cancelled
-            is PurchaseOutcome.Error -> PurchaseResult.Failed(out.code)
+            // The store may report an error even though the subscription went through (e.g. "already subscribed").
+            // Before telling the user it failed, check what the store account owns and let the server verify it.
+            is PurchaseOutcome.Error -> {
+                val owned = runCatching { billing.ownedTokens() }.getOrDefault(emptyList())
+                if (owned.any { t -> repo.verify(t).getOrDefault(false) }) PurchaseResult.Success else PurchaseResult.Failed(out.code)
+            }
         }
     }
 }

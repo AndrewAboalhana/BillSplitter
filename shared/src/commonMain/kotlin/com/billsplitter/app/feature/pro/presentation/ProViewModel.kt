@@ -93,6 +93,7 @@ class ProViewModel(
         "product_unavailable" -> tr("الاشتراك مش متاح دلوقتي، جرّب بعد شوية", "Subscriptions aren't available right now, try again in a bit")
         "unsupported" -> tr("الشراء على iPhone لسه مش متاح", "Purchasing on iPhone isn't available yet")
         "verify_failed" -> tr("الدفع تم لكن لسه مأكدناش — جرّب «اتأكد من الدفع»", "Payment went through but we haven't confirmed it yet — try «Check payment»")
-        else -> tr("الدفع مانجحش، مفيش فلوس اتخصمت. جرّب تاني", "Payment failed, no money was charged. Try again")
+        // Code shown small at the end so a screenshot tells us what went wrong.
+        else -> tr("الدفع مانجحش. لو اتخصم منك، دوس «استرجع المشتريات».", "Payment didn't go through. If you were charged, tap «Restore purchases».") + " ($code)"
     }
 }

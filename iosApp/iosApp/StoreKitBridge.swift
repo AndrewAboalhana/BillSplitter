@@ -70,7 +70,9 @@ final class StoreKitBridge: NSObject, IosBillingHandler {
                     callback.onResult(status: "error", value: "unknown")
                 }
             } catch {
-                callback.onResult(status: "error", value: "purchase_failed")
+                // Short, safe reason for the UI/support (e.g. StoreKitError / SKError code), no personal data.
+                let ns = error as NSError
+                callback.onResult(status: "error", value: "purchase_failed_\(ns.domain.split(separator: ".").last ?? "x")_\(ns.code)")
             }
         }
     }
