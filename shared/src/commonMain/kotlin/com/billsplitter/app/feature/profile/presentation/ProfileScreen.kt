@@ -183,6 +183,11 @@ private fun FreeProfileContent(uiState: ProfileUiState, snackbar: SnackbarHostSt
 
 @Composable
 private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onIntent: (ProfileIntent) -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalProAccent provides p.accent) { ProProfileBody(p, snackbar, onIntent) }
+}
+
+@Composable
+private fun ProProfileBody(p: MyProfile, snackbar: SnackbarHostState, onIntent: (ProfileIntent) -> Unit) {
     Box(Modifier.fillMaxSize().background(accentGround(p.accent))) {
         Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(accentGlow(p.accent)))
         Column(
@@ -191,9 +196,9 @@ private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onInten
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CircleAction(AppIcon.ChevronLeft, tr("رجوع", "Back"), AppColors.ProSurface, AppColors.ProInk, mirror = true) { onIntent(ProfileIntent.BackClicked) }
+                CircleAction(AppIcon.ChevronLeft, tr("رجوع", "Back"), proSurface(), AppColors.ProInk, mirror = true) { onIntent(ProfileIntent.BackClicked) }
                 Text(tr("حسابي", "My profile"), Modifier.weight(1f), color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                CircleAction(AppIcon.Sliders, tr("تعديل", "Edit"), AppColors.ProSurface, AppColors.ProInk) { onIntent(ProfileIntent.EditClicked) }
+                CircleAction(AppIcon.Sliders, tr("تعديل", "Edit"), proSurface(), AppColors.ProInk) { onIntent(ProfileIntent.EditClicked) }
             }
             ProMemberCard(p.accent) {
                 ProCardHeader()
@@ -202,7 +207,7 @@ private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onInten
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(p.name, color = AppColors.CardInk, fontWeight = FontWeight.Bold, fontSize = if (p.name.length > 12) 19.sp else 24.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         p.title?.let { Text(it.label, color = AppColors.Action, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
-                        Text(listOfNotNull(p.username?.let { "@$it" }, "since ${p.since}").joinToString(" · "), color = AppColors.CardInk2, fontSize = 12.sp)
+                        Text(handleLine(p.username, p.since), color = AppColors.CardInk2, fontSize = 12.sp)
                     }
                 }
                 StatRow(
@@ -243,7 +248,7 @@ private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onInten
 @Composable
 private fun MonthCard(p: MyProfile) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(AppColors.ProSurface).border(1.dp, AppColors.ProLine, RoundedCornerShape(24.dp)).padding(16.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(proSurface()).border(1.dp, proLine(), RoundedCornerShape(24.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -258,7 +263,7 @@ private fun MonthCard(p: MyProfile) {
         )
         p.topPartner?.let { partner ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AppColors.ProSurface).padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(proSurface()).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 AppIconView(AppIcon.Users, size = 18.dp, tint = AppColors.Gold)
@@ -312,7 +317,7 @@ internal fun CircleAction(icon: AppIcon, label: String, fill: Color, tint: Color
 @Composable
 private fun LabeledAction(glyph: String, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
-        modifier.height(48.dp).clip(CircleShape).background(AppColors.ProSurface).border(1.dp, AppColors.ProLine, CircleShape).clickable(onClick = onClick),
+        modifier.height(48.dp).clip(CircleShape).background(proSurface()).border(1.dp, proLine(), CircleShape).clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(glyph, color = AppColors.Gold, fontSize = 16.sp)

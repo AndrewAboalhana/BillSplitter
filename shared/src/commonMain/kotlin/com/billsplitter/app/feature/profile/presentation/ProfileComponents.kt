@@ -197,3 +197,20 @@ fun accentGround(accent: ProfileAccent): Color =
 /** Glow blob behind the header, same hue as the card. */
 @Composable
 fun accentGlow(accent: ProfileAccent): Color = Color(accent.glow).copy(alpha = if (AppColors.isDark) 0.45f else 0.22f)
+
+/** The Pro card color in effect for this screen (null = plain theme). */
+val LocalProAccent = androidx.compose.runtime.staticCompositionLocalOf<ProfileAccent?> { null }
+
+/** Buttons and cards on a Pro screen: tinted by the card color, white-ish in light, deep in dark. */
+@Composable
+fun proSurface(): Color = LocalProAccent.current?.let { a ->
+    if (AppColors.isDark) androidx.compose.ui.graphics.lerp(Color(a.card), Color.Black, 0.15f)
+    else androidx.compose.ui.graphics.lerp(Color(a.glow), Color.White, 0.93f)
+} ?: AppColors.ProSurface
+
+@Composable
+fun proLine(): Color = LocalProAccent.current?.let { Color(it.glow).copy(alpha = if (AppColors.isDark) 0.35f else 0.25f) } ?: AppColors.ProLine
+
+/** "@user · since 2026" kept left-to-right inside Arabic text. */
+fun handleLine(username: String?, since: Int): String =
+    listOfNotNull(username?.let { "\u2066@$it\u2069" }, "\u2066since $since\u2069").joinToString(" · ")

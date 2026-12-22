@@ -97,6 +97,7 @@ fun PublicProfileScreen(
 
     val p = uiState.profile
     val onIntent = viewModel::onIntent
+    androidx.compose.runtime.CompositionLocalProvider(LocalProAccent provides p?.takeIf { it.isPro }?.accent) {
     if (p != null && p.isPro) {
         Box(Modifier.fillMaxSize().background(accentGround(p.accent))) {
             Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(accentGlow(p.accent)))
@@ -112,7 +113,7 @@ fun PublicProfileScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(p.name, color = AppColors.CardInk, fontWeight = FontWeight.Bold, fontSize = if (p.name.length > 12) 19.sp else 24.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             p.title?.let { Text(it.label, color = AppColors.Action, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
-                            Text("@${p.username} · since ${p.since}", color = AppColors.CardInk2, fontSize = 12.sp)
+                            Text(handleLine(p.username, p.since), color = AppColors.CardInk2, fontSize = 12.sp)
                         }
                     }
                     StatRow(publicStats(p))
@@ -146,6 +147,7 @@ fun PublicProfileScreen(
             }
         }
     }
+    }
     Dialogs(uiState, onIntent)
 }
 
@@ -157,7 +159,7 @@ private fun publicStats(p: PublicProfile) = listOf(
 
 @Composable
 private fun TopRow(dark: Boolean, onIntent: (PublicProfileIntent) -> Unit) {
-    val fill = if (dark) AppColors.ProSurface else AppColors.Bg3
+    val fill = if (dark) proSurface() else AppColors.Bg3
     val ink = if (dark) AppColors.ProInk else AppColors.Text
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         CircleAction(AppIcon.ChevronLeft, tr("رجوع", "Back"), fill, ink, mirror = true) { onIntent(PublicProfileIntent.BackClicked) }
@@ -177,8 +179,8 @@ private fun ColumnScope.Body(p: PublicProfile, dark: Boolean, onIntent: (PublicP
     if (p.sharedGroups.isNotEmpty()) {
         val shape = RoundedCornerShape(24.dp)
         Column(
-            Modifier.fillMaxWidth().clip(shape).background(if (dark) AppColors.ProSurface else AppColors.Card)
-                .border(1.dp, if (dark) AppColors.ProLine else AppColors.CardBorder, shape).padding(16.dp),
+            Modifier.fillMaxWidth().clip(shape).background(if (dark) proSurface() else AppColors.Card)
+                .border(1.dp, if (dark) proLine() else AppColors.CardBorder, shape).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(tr("جروبات مع بعض", "Groups together"), color = ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
