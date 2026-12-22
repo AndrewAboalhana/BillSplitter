@@ -19,6 +19,8 @@ data class SettingsUiState(
     override val isLoading: Boolean = false,
     override val errorMessage: String? = null,
     val user: AuthUser? = null,
+    /** Profile photo (null = initial). */
+    val avatarUrl: String? = null,
     val quota: ScanQuota? = null,
     val aiConsentGiven: Boolean = false,
     val isPro: Boolean = false,

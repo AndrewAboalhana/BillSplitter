@@ -93,6 +93,7 @@ fun SettingsScreen(
         }
     }
 
+    androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.onIntent(SettingsIntent.Shown) }
     SettingsContent(uiState, snackbar, viewModel::onIntent)
 }
 
@@ -154,7 +155,7 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
                 detail = tr("سجّل دخول عشان تمسح الفواتير بالـ AI وتعمل جروبات وتدعو أصحابك.", "Sign in to scan receipts with AI, create groups and invite your friends."),
                 action = tr("سجّل دخول / اعمل حساب", "Sign in / create account") to { onIntent(SettingsIntent.SignInClicked) },
             )
-            else -> SignedInHeader(uiState.user, uiState.quota) { onIntent(SettingsIntent.ProfileClicked) }
+            else -> SignedInHeader(uiState.user, uiState.avatarUrl, uiState.quota) { onIntent(SettingsIntent.ProfileClicked) }
         }
         if (uiState.user != null && !uiState.isLoading && (uiState.isPro || uiState.proEnabled)) ProCard(uiState.isPro, onIntent)
         LanguageCard(uiState, onIntent)
@@ -208,15 +209,13 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
 }
 
 @Composable
-private fun SignedInHeader(user: AuthUser, quota: ScanQuota?, onProfile: () -> Unit) {
+private fun SignedInHeader(user: AuthUser, avatarUrl: String?, quota: ScanQuota?, onProfile: () -> Unit) {
     // Tapping the header opens "حسابي" (profile).
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = onProfile).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(58.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AppColors.Action), contentAlignment = Alignment.Center) {
-            Text(user.displayName.trim().take(1).ifBlank { "؟" }, style = MaterialTheme.typography.titleLarge.copy(color = AppColors.OnAction, fontSize = 23.sp))
-        }
+        com.billsplitter.app.feature.profile.presentation.AvatarImage(avatarUrl, user.displayName, 58.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(user.displayName, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
             Text(user.email, style = MaterialTheme.typography.bodySmall)

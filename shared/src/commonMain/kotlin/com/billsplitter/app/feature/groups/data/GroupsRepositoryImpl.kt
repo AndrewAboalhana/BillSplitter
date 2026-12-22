@@ -70,8 +70,12 @@ class GroupsRepositoryImpl(
         val roles = client.get("group_members?select=id,user_id,role&group_id=eq.$id").rows()
         val owners = roles.filter { it.str("role") == "owner" }.map { it.str("id") }.toSet()
         val balances = client.rpc("get_group_balances", buildJsonObject { put("p_group", id) }).rows()
-        val usernames = runCatching { client.rpc("group_member_usernames", buildJsonObject { put("p_group", id) }).rows() }
-            .getOrDefault(emptyList()).associate { it.str("user_id") to it.optStr("username") }
+        val profileRows = runCatching { client.rpc("group_member_usernames", buildJsonObject { put("p_group", id) }).rows() }.getOrDefault(emptyList())
+        val usernames = profileRows.associate { it.str("user_id") to it.optStr("username") }
+        val avatars = profileRows.mapNotNull { r ->
+            val v = r["avatar_ver"]?.jsonPrimitive?.intOrNull ?: 0
+            if (v > 0) r.str("user_id") to client.publicObjectUrl("avatars", "${r.str("user_id")}/avatar.jpg", v) else null
+        }.toMap()
         val members = balances.map { b ->
             Member(
                 id = b.str("member_id"),
@@ -82,6 +86,7 @@ class GroupsRepositoryImpl(
                 balanceCents = b["balance_cents"]?.jsonPrimitive?.longOrNull ?: 0L,
                 instapayAddress = b.optStr("instapay_address"),
                 username = b.optStr("user_id")?.let { usernames[it] },
+                avatarUrl = b.optStr("user_id")?.let { avatars[it] },
             )
         }
         val myMember = members.firstOrNull { it.isMe } ?: throw BackendException("forbidden")

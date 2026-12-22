@@ -185,13 +185,14 @@ private fun TintAvatar(name: String, bg: androidx.compose.ui.graphics.Color, fg:
 
 /** Initial avatar with the canvas tint cycle (mint, peach, blue, grey, lime). */
 @Composable
-private fun InitialAvatar(name: String, index: Int, size: androidx.compose.ui.unit.Dp) {
+private fun InitialAvatar(name: String, index: Int, size: androidx.compose.ui.unit.Dp, photoUrl: String? = null) {
     val tints = listOf(
         AppColors.Mint to AppColors.OnMint, AppColors.Peach to AppColors.OnPeach,
         androidx.compose.ui.graphics.Color(0xFFE6ECF7) to androidx.compose.ui.graphics.Color(0xFF2B4C7E),
         AppColors.Bg3 to AppColors.Text2, AppColors.Action to AppColors.OnAction,
     )
     val (bg, fg) = tints[index % tints.size]
+    if (photoUrl != null) { com.billsplitter.app.feature.profile.presentation.AvatarImage(photoUrl, name, size, bg, fg); return }
     Box(Modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(bg), contentAlignment = androidx.compose.ui.Alignment.Center) {
         Text(name.trim().take(1).ifBlank { "؟" }, style = MaterialTheme.typography.titleMedium.copy(color = fg, fontSize = (size.value * 0.4f).sp))
     }
@@ -372,7 +373,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         Modifier.fillMaxWidth().then(if (profileTap != null) Modifier.clickable { onIntent(GroupDetailIntent.MemberProfileClicked(profileTap)) } else Modifier).padding(vertical = 9.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                     ) {
-                        InitialAvatar(m.name, i, 38.dp)
+                        InitialAvatar(m.name, i, 38.dp, m.avatarUrl)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(m.name + if (m.isMe) tr(" (انت)", " (you)") else "", style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
                             Text(listOfNotNull(m.username?.let { "\u2066@$it\u2069" }, caption).joinToString(" · "), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
