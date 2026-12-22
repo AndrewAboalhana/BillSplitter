@@ -53,11 +53,18 @@ export async function syncApplePurchase(transactionId: string, expectedUser: str
     owner = (data as string | null) ?? null;
   }
   if (!owner) return { ok: false, error: "no_account_id" };
-  if (expectedUser && owner !== expectedUser) return { ok: false, error: "purchase_belongs_to_other_account" };
+  if (expectedUser && owner !== expectedUser) {
+    // Short id prefixes only: enough to compare in the logs, not enough to identify anyone.
+    console.warn(`apple owner mismatch: token=${(m.userId ?? "none").slice(0, 8)} stored=${owner.slice(0, 8)} caller=${expectedUser.slice(0, 8)}`);
+    return { ok: false, error: "purchase_belongs_to_other_account" };
+  }
   const { error } = await db.rpc("apply_play_purchase", {
     p_user: owner, p_token_hash: tokenHash, p_product: m.productId, p_status: m.status, p_expires: m.expiresAt,
   });
-  if (error) return { ok: false, error: error.message.includes("token_owned_by_other") ? "token_owned_by_other" : "db_error" };
+  if (error) {
+    console.warn("apple apply_play_purchase:", error.message.slice(0, 120));
+    return { ok: false, error: error.message.includes("token_owned_by_other") ? "token_owned_by_other" : "db_error" };
+  }
   const pro = m.status === "active" || m.status === "grace" || m.status === "canceled";
   return { ok: true, pro, pending: false, status: m.status, expiresAt: m.expiresAt };
 }
