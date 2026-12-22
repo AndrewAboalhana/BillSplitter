@@ -187,3 +187,13 @@ fun BadgesRow(badges: List<Badge>, onDark: Boolean) {
 /** Western digits → Arabic-Indic in Arabic UI. */
 fun localDigits(n: Any): String = tr(n.toString().map { if (it in '0'..'9') '٠' + (it - '0') else it }.joinToString(""), n.toString())
 
+
+/** Screen ground tinted by the chosen card color: deep shade in dark mode, soft wash in light mode. */
+@Composable
+fun accentGround(accent: ProfileAccent): Color =
+    if (AppColors.isDark) androidx.compose.ui.graphics.lerp(Color(accent.card), Color.Black, 0.45f)
+    else androidx.compose.ui.graphics.lerp(Color(accent.glow), Color.White, 0.88f)
+
+/** Glow blob behind the header, same hue as the card. */
+@Composable
+fun accentGlow(accent: ProfileAccent): Color = Color(accent.glow).copy(alpha = if (AppColors.isDark) 0.45f else 0.22f)

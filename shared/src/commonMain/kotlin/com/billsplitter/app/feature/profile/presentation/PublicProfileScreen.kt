@@ -98,8 +98,8 @@ fun PublicProfileScreen(
     val p = uiState.profile
     val onIntent = viewModel::onIntent
     if (p != null && p.isPro) {
-        Box(Modifier.fillMaxSize().background(AppColors.ProGround)) {
-            Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(AppColors.ProGlow))
+        Box(Modifier.fillMaxSize().background(accentGround(p.accent))) {
+            Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(accentGlow(p.accent)))
             Column(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),

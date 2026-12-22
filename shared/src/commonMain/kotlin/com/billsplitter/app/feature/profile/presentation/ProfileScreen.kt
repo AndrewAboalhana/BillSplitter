@@ -183,8 +183,8 @@ private fun FreeProfileContent(uiState: ProfileUiState, snackbar: SnackbarHostSt
 
 @Composable
 private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onIntent: (ProfileIntent) -> Unit) {
-    Box(Modifier.fillMaxSize().background(AppColors.ProGround)) {
-        Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(AppColors.ProGlow))
+    Box(Modifier.fillMaxSize().background(accentGround(p.accent))) {
+        Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(accentGlow(p.accent)))
         Column(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
