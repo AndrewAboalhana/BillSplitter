@@ -125,6 +125,8 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261222160000_profile_lookup.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261222170000_member_avatars.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_profiles.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261222190000_admin_controls.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_admin_controls.sql
   admin-dashboard:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: admin } }

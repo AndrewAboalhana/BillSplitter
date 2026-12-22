@@ -307,3 +307,10 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ App integrity on `scan-receipt`: Play Integrity (nonce = device + 10-min window, PLAY_RECOGNIZED, device integrity) / DeviceCheck. `INTEGRITY_MODE` off | log (default) | enforce. Tests `_shared/integrity_test.ts`.
 - 👤 Setup: `PLAY_CLOUD_PROJECT` GitHub secret + Play Integrity API linked/enabled; Apple DeviceCheck key → `APPLE_DC_KEY_ID`, `APPLE_DC_KEY_P8`, `APPLE_TEAM_ID`; deploy `scan-receipt`; after a few clean days set `INTEGRITY_MODE=enforce`.
 - ⚠️ Not verified on a device (Keystore migration, Play Integrity token, Keychain/DeviceCheck — iOS Swift compiles only in the TestFlight workflow).
+
+## Admin controls v2 (branch `feat/admin-controls`)
+- ✅ Migration `20261222190000_admin_controls.sql` + test: `admin_settings` (scan limits free/Pro, AI daily budget + token prices, Gemini model, integrity mode), `runtime_settings()` for scan-receipt, `integrity_events`, `device_blocks`, `admin_revoke_pro`, `admin_adjust_scans`, `admin_force_logout`, `admin_group`, group locks (`group_locks` → `group_is_writable`).
+- ✅ scan-receipt: dashboard settings override env (INTEGRITY_MODE, GEMINI_MODEL), blocked devices → 403 `device_blocked`, budget reached → 503 `ai_paused`, integrity failures logged.
+- ✅ Dashboard: new «الأمان والتكلفة» page; user panel (Pro grant/revoke, extra scans, profile reset, force logout); group detail + lock.
+- 👤 `supabase db push` + `supabase functions deploy scan-receipt` + rebuild/upload the dashboard. Set the real Gemini token prices on the page.
+- 🔲 Canvas artboards for the new dashboard page/panels.

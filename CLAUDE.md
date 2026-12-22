@@ -37,7 +37,7 @@ No Mac? iOS builds run in GitHub Actions (`docs/RELEASE-IOS.md`).
 - Keep the AI-consent dialog before the first scan (Apple 5.1.2(i)). Never log or persist receipt images. Never put a service-role key or AI key in the app, repo or CI logs (only the public Supabase URL + anon key ship in the client).
 - Common code must be KMP-pure (no `java.*`/`android.*`/`String.format`).
 - Release 2 (branch `feat/rebrand-groups-supabase`) = v1 flow + accounts + groups + backend scan. Money in groups is integer cents (never Double). All group writes go through the SQL RPCs; reads rely on RLS. Recurring/scheduled group orders are still → `docs/BACKLOG.md`.
-- The daily scan limit lives in ONE place: `scan_daily_limit()` in the migration.
+- The daily scan limits live in ONE place each: `scan_daily_limit()` / `scan_pro_daily_limit()`, which read `admin_settings` (dashboard «الأمان والتكلفة»; defaults 3 / 30).
 - New dependency → `gradle/libs.versions.toml` first. Never bump all versions at once (`/bump-versions`).
 - Secrets: never commit `.jks`, `.p8`, `play*.json`. CI secrets are listed in `docs/RELEASE-*.md`.
 - **iOS gaps go to `docs/IOS-PENDING.md`** in the same task (Android ships first; the Apple account comes later). Code stays shared and must still compile for iOS.
