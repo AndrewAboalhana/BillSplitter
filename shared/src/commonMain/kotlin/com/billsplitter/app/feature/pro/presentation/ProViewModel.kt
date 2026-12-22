@@ -82,12 +82,23 @@ class ProViewModel(
             val r = restore()
             setState { copy(purchasing = false) }
             sendEffect(
-                ProUiEffect.Ui.ShowMessage(if (r == PurchaseResult.Success) tr("تمام، Pro شغّال ✅", "Done, Pro is active ✅") else tr("ملقيناش اشتراك على حسابك في المتجر", "We couldn't find a subscription on your store account")),
+                ProUiEffect.Ui.ShowMessage(
+                    when (r) {
+                        PurchaseResult.Success -> tr("تمام، Pro شغّال ✅", "Done, Pro is active ✅")
+                        is PurchaseResult.Failed -> message(r.code)
+                        else -> tr("ملقيناش اشتراك على حسابك في المتجر", "We couldn't find a subscription on your store account")
+                    },
+                ),
             )
         }
     }
 
-    private fun message(code: String) = when (code) {
+    private fun message(code: String) = when {
+        code.startsWith("verify_failed:") -> tr("لقينا اشتراكك بس السيرفر لسه مأكدهوش. جرّب كمان شوية.", "We found your subscription but the server hasn't confirmed it yet. Try again shortly.") + " (${code.removePrefix("verify_failed:").take(60)})"
+        else -> messageFor(code)
+    }
+
+    private fun messageFor(code: String) = when (code) {
         "sign_in_required" -> tr("سجّل دخول بحساب الأول", "Sign in with an account first")
         "already_owned" -> tr("عندك اشتراك بالفعل — جرّب «استعادة المشتريات»", "You already have a subscription — try «Restore purchases»")
         "product_unavailable" -> tr("الاشتراك مش متاح دلوقتي، جرّب بعد شوية", "Subscriptions aren't available right now, try again in a bit")
