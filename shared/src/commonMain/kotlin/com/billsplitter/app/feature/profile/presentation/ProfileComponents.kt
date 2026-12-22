@@ -98,7 +98,7 @@ fun LevelAvatar(url: String?, name: String, level: Int, progress: Float, size: D
         }
         Text(
             "Lv $level",
-            Modifier.align(Alignment.BottomCenter).clip(CircleShape).background(AppColors.ProGround)
+            Modifier.align(Alignment.BottomCenter).clip(CircleShape).background(AppColors.CardDeep)
                 .border(1.5.dp, AppColors.Action, CircleShape).padding(horizontal = 8.dp, vertical = 1.dp),
             color = AppColors.Action, fontSize = 10.sp, fontWeight = FontWeight.Bold,
         )
@@ -138,7 +138,7 @@ fun ProMemberCard(accent: ProfileAccent, modifier: Modifier = Modifier, shine: B
 fun ProCardHeader() {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f)) {
-            Text("split", color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text("split", color = AppColors.CardInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text(".", color = AppColors.Action, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         }
         ProPill()
@@ -147,7 +147,7 @@ fun ProCardHeader() {
 
 /** Three equal stat cells with hairline dividers, e.g. فاتورة / جروبات / صاحب. */
 @Composable
-fun StatRow(cells: List<Pair<String, String>>, ink: Color = AppColors.ProInk, ink2: Color = AppColors.ProInk2, line: Color = AppColors.ProLine, big: Boolean = false) {
+fun StatRow(cells: List<Pair<String, String>>, ink: Color = AppColors.CardInk, ink2: Color = AppColors.CardInk2, line: Color = AppColors.CardLine, big: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         cells.forEachIndexed { i, (value, label) ->
             if (i > 0) Box(Modifier.width(1.dp).height(36.dp).background(line))
@@ -161,8 +161,8 @@ fun StatRow(cells: List<Pair<String, String>>, ink: Color = AppColors.ProInk, in
 
 @Composable
 fun RowScope.BadgeTile(badge: Badge, onDark: Boolean) {
-    val ink = if (onDark) AppColors.ProInk else AppColors.Text
-    val ink2 = if (onDark) AppColors.ProInk2 else AppColors.Text2
+    val ink = AppColors.Text
+    val ink2 = AppColors.Text2
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val shape = RoundedCornerShape(20.dp)
         Box(

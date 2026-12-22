@@ -184,7 +184,7 @@ private fun FreeProfileContent(uiState: ProfileUiState, snackbar: SnackbarHostSt
 @Composable
 private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onIntent: (ProfileIntent) -> Unit) {
     Box(Modifier.fillMaxSize().background(AppColors.ProGround)) {
-        Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(AppColors.ProGlow.copy(alpha = 0.45f)))
+        Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(AppColors.ProGlow))
         Column(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 16.dp),
@@ -200,9 +200,9 @@ private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onInten
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     LevelAvatar(p.avatarUrl, p.name, p.stats.level, p.stats.levelProgress)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(p.name, color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = if (p.name.length > 12) 19.sp else 24.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        Text(p.name, color = AppColors.CardInk, fontWeight = FontWeight.Bold, fontSize = if (p.name.length > 12) 19.sp else 24.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         p.title?.let { Text(it.label, color = AppColors.Action, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
-                        Text(listOfNotNull(p.username?.let { "@$it" }, "since ${p.since}").joinToString(" · "), color = AppColors.ProInk2, fontSize = 12.sp)
+                        Text(listOfNotNull(p.username?.let { "@$it" }, "since ${p.since}").joinToString(" · "), color = AppColors.CardInk2, fontSize = 12.sp)
                     }
                 }
                 StatRow(
@@ -231,7 +231,7 @@ private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onInten
             StreakCard(p.stats.streak)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("شاراتك", "Your badges"), Modifier.weight(1f), color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(tr("${localDigits(p.stats.badgesGot)} من ${localDigits(p.stats.badges.size)}", "${p.stats.badgesGot} of ${p.stats.badges.size}"), color = AppColors.Action, fontSize = 12.sp)
+                Text(tr("${localDigits(p.stats.badgesGot)} من ${localDigits(p.stats.badges.size)}", "${p.stats.badgesGot} of ${p.stats.badges.size}"), color = AppColors.Gold, fontSize = 12.sp)
             }
             BadgesRow(p.stats.badges, onDark = true)
             Spacer(Modifier.height(8.dp))
@@ -250,7 +250,7 @@ private fun MonthCard(p: MyProfile) {
             Text(tr("الشهر ده بتاعك", "Your month"), Modifier.weight(1f), color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text("🔒 " + tr("ليك إنت بس", "Only you"), color = AppColors.ProInk2, fontSize = 11.sp)
         }
-        Text(localDigits(p.monthCents / 100), color = AppColors.Action, fontWeight = FontWeight.Bold, fontSize = 30.sp)
+        Text(localDigits(p.monthCents / 100), color = AppColors.Gold, fontWeight = FontWeight.Bold, fontSize = 30.sp)
         val diff = monthDiffPercent(p.monthCents, p.prevMonthCents)
         Text(
             tr("ج.م نصيبك", "EGP your share") + (diff?.let { tr(" · ${if (it <= 0) "↓" else "↑"} ${localDigits(kotlin.math.abs(it))}٪ عن الشهر اللي فات", " · ${if (it <= 0) "↓" else "↑"} ${kotlin.math.abs(it)}% vs last month") } ?: ""),
@@ -261,7 +261,7 @@ private fun MonthCard(p: MyProfile) {
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(AppColors.ProSurface).padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                AppIconView(AppIcon.Users, size = 18.dp, tint = AppColors.Action)
+                AppIconView(AppIcon.Users, size = 18.dp, tint = AppColors.Gold)
                 Column {
                     Text(partner, color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(tr("شريكك في القسمة", "Your split partner"), color = AppColors.ProInk2, fontSize = 11.sp)
@@ -315,7 +315,7 @@ private fun LabeledAction(glyph: String, label: String, modifier: Modifier = Mod
         modifier.height(48.dp).clip(CircleShape).background(AppColors.ProSurface).border(1.dp, AppColors.ProLine, CircleShape).clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(glyph, color = AppColors.Action, fontSize = 16.sp)
+        Text(glyph, color = AppColors.Gold, fontSize = 16.sp)
         Spacer(Modifier.size(8.dp))
         Text(label, color = AppColors.ProInk, fontWeight = FontWeight.Medium, fontSize = 13.sp)
     }

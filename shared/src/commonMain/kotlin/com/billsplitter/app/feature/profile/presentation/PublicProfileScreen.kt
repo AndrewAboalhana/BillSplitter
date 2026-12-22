@@ -99,7 +99,7 @@ fun PublicProfileScreen(
     val onIntent = viewModel::onIntent
     if (p != null && p.isPro) {
         Box(Modifier.fillMaxSize().background(AppColors.ProGround)) {
-            Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(AppColors.ProGlow.copy(alpha = 0.45f)))
+            Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(AppColors.ProGlow))
             Column(
                 Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -110,9 +110,9 @@ fun PublicProfileScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         LevelAvatar(p.avatarUrl, p.name, p.stats.level, p.stats.levelProgress)
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(p.name, color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = if (p.name.length > 12) 19.sp else 24.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            Text(p.name, color = AppColors.CardInk, fontWeight = FontWeight.Bold, fontSize = if (p.name.length > 12) 19.sp else 24.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             p.title?.let { Text(it.label, color = AppColors.Action, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
-                            Text("@${p.username} · since ${p.since}", color = AppColors.ProInk2, fontSize = 12.sp)
+                            Text("@${p.username} · since ${p.since}", color = AppColors.CardInk2, fontSize = 12.sp)
                         }
                     }
                     StatRow(publicStats(p))
@@ -172,7 +172,7 @@ private fun ColumnScope.Body(p: PublicProfile, dark: Boolean, onIntent: (PublicP
     val ink2 = if (dark) AppColors.ProInk2 else AppColors.Text2
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         PillButton(tr("ضيفه لجروب", "Add to a group"), { onIntent(PublicProfileIntent.AddToGroupClicked) }, Modifier.weight(1f), icon = AppIcon.Users)
-        if (p.instapay != null) PillButton(tr("لينك الدفع", "Payment link"), { onIntent(PublicProfileIntent.PayLinkClicked) }, Modifier.weight(1f), style = if (dark) PillStyle.Forest else PillStyle.Ghost, icon = AppIcon.Calc)
+        if (p.instapay != null) PillButton(tr("لينك الدفع", "Payment link"), { onIntent(PublicProfileIntent.PayLinkClicked) }, Modifier.weight(1f), style = PillStyle.Ghost, icon = AppIcon.Calc)
     }
     if (p.sharedGroups.isNotEmpty()) {
         val shape = RoundedCornerShape(24.dp)

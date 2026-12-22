@@ -97,13 +97,13 @@ fun ShareCardDialog(profile: MyProfile, layer: GraphicsLayer, onShare: () -> Uni
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
                 Modifier.drawWithContent { layer.record { this@drawWithContent.drawContent() }; drawLayer(layer) }
-                    .clip(RoundedCornerShape(32.dp)).background(AppColors.ProGround).padding(20.dp),
+                    .clip(RoundedCornerShape(32.dp)).background(AppColors.CardDeep).padding(20.dp),
             ) {
                 ProMemberCard(profile.accent, shine = false) {
                     ProCardHeader()
                     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         LevelAvatar(profile.avatarUrl, profile.name, profile.stats.level, profile.stats.levelProgress, 104.dp)
-                        Text(profile.name, color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+                        Text(profile.name, color = AppColors.CardInk, fontWeight = FontWeight.Bold, fontSize = 26.sp)
                         profile.title?.let { Text(it.label, color = AppColors.Action, fontSize = 15.sp, fontWeight = FontWeight.Medium) }
                     }
                     StatRow(

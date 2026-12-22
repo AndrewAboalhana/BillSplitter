@@ -20,6 +20,7 @@ import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -219,7 +220,12 @@ private fun SignedInHeader(user: AuthUser, quota: ScanQuota?, onProfile: () -> U
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(user.displayName, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
             Text(user.email, style = MaterialTheme.typography.bodySmall)
-            Text(tr("بروفايلك ‹", "Your profile ›"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Gold, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("بروفايلك", "Your profile"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Gold, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                // Forward chevron: points left in RTL, right in LTR.
+                val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+                com.billsplitter.app.core.ui.AppIconView(com.billsplitter.app.core.ui.AppIcon.ChevronLeft, Modifier.graphicsLayer(scaleX = if (rtl) 1f else -1f), size = 14.dp, tint = AppColors.Gold)
+            }
         }
     }
     // Canvas: forest strip with today's scan count.
