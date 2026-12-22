@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>بروفايل على Split</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#0A2A1F; color:#F1F3EE;
+         font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  main { width:min(92vw,420px); background:#0F3D2E; border:1.5px solid rgba(198,242,78,.55); border-radius:28px; padding:28px 22px; text-align:center; }
+  h1 { font-size:22px; margin:0 0 6px; }
+  p { color:rgba(241,243,238,.7); line-height:1.8; margin:6px 0; font-size:14px; }
+  .u { font-size:20px; font-weight:700; color:#C6F24E; direction:ltr; margin:12px 0; }
+  a.btn { display:block; box-sizing:border-box; margin-top:10px; padding:14px; border-radius:999px; font-size:15px; font-weight:700; text-decoration:none; }
+  .primary { background:#C6F24E; color:#0F3D2E; }
+  .ghost { background:rgba(255,255,255,.08); color:#F1F3EE; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>👋 حد عايز يقسم معاك الحساب</h1>
+  <div id="ok" class="hide">
+    <div class="u" id="u"></div>
+    <p>افتح البروفايل في التطبيق، ولو مش عندك نزّله الأول.</p>
+    <a class="btn primary" id="open" href="#">افتح في Split</a>
+    <a class="btn ghost" href="https://play.google.com/store/apps/details?id=com.aa.split">نزّل التطبيق (أندرويد)</a>
+  </div>
+  <div id="bad" class="hide"><p>اللينك ده مش صحيح.</p></div>
+</main>
+<script>
+(function () {
+  var u = (new URLSearchParams(location.search).get("u") || "").toLowerCase();
+  if (!/^[a-z0-9_]{3,20}$/.test(u)) { document.getElementById("bad").className = ""; return; }
+  document.getElementById("ok").className = "";
+  document.getElementById("u").textContent = "@" + u;
+  document.getElementById("open").href = "billsplitter://u/" + u;
+})();
+</script>
+</body>
+</html>

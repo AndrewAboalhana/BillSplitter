@@ -250,6 +250,18 @@ val proModule = module {
     factory { com.billsplitter.app.feature.pro.domain.usecase.SaveSavedPersonUseCase(get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.DeleteSavedPersonUseCase(get()) }
     viewModelOf(::ProViewModel)
+    // Profile
+    single<com.billsplitter.app.feature.profile.domain.repository.ProfileRepository> { com.billsplitter.app.feature.profile.data.ProfileRepositoryImpl(get(), get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.GetMyProfileUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.GetPublicProfileUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.CheckUsernameUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.UpdateProfileUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.SetAvatarUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.SetInstapayUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.ReportProfileUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.BlockProfileUseCase(get()) }
+    viewModelOf(::com.billsplitter.app.feature.profile.presentation.ProfileViewModel)
+    viewModelOf(::com.billsplitter.app.feature.profile.presentation.PublicProfileViewModel)
 }
 
 /** Receipt Studio + Memories (themed share images; Pro styles). */

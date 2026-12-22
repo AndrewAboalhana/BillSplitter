@@ -120,6 +120,8 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261221160000_offers_place.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_offers_place.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_group_writable_owner.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261222140000_profiles_public.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_profiles.sql
   admin-dashboard:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: admin } }

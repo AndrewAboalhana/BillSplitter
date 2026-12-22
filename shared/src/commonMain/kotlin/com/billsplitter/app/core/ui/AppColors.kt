@@ -74,6 +74,14 @@ object AppColors {
     val GoldGradient: Brush get() = SolidColor(Action)
     val LogoInk get() = Color(0xFF0F3D2E)
 
+    /** Pro profile identity (same in both themes; canvas "Profile — Pro"). */
+    val ProGround get() = Color(0xFF0A2A1F)
+    val ProGlow get() = Color(0xFF1F8A70)
+    val ProInk get() = Color(0xFFF1F3EE)
+    val ProInk2 get() = Color(0xA6F1F3EE)
+    val ProSurface get() = Color(0x0DFFFFFF)
+    val ProLine get() = Color(0x1FFFFFFF)
+
     val Avatar = listOf(Color(0xFFC6F24E), Color(0xFF8FE0C2), Color(0xFFFFB59F), Color(0xFF8FB8E0), Color(0xFFDDE2D9))
     fun avatarFill(i: Int): Color = when (i % 5) { 0 -> Mint; 1 -> Peach; 2 -> Sky; 3 -> Lilac; else -> Bg3 }
     fun avatarInk(i: Int): Color = when (i % 5) { 0 -> OnMint; 1 -> OnPeach; 2 -> Blue; else -> Text }

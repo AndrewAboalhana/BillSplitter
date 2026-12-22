@@ -17,7 +17,14 @@ class PendingInvite {
     private val _code = MutableStateFlow<String?>(null)
     val code: StateFlow<String?> = _code.asStateFlow()
 
+    /** A profile link (billsplitter://u/name) opened the app: the @username to show. */
+    private val _profile = MutableStateFlow<String?>(null)
+    val profile: StateFlow<String?> = _profile.asStateFlow()
+    fun openProfile(username: String) { _profile.value = username.lowercase() }
+    fun consumeProfile() { _profile.value = null }
+
     fun handleLink(url: String): Boolean {
+        ProfileLinks.parse(url)?.let { _profile.value = it; return true }
         val parsed = InviteLinks.parse(url) ?: return false
         _code.value = parsed
         return true

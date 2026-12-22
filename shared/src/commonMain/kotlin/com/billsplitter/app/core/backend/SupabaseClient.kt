@@ -109,6 +109,46 @@ class SupabaseClient(
     suspend fun callFunction(name: String, body: JsonObject): JsonObject =
         parseObject(authed(HttpMethod.Post, "${base()}/functions/v1/$name", body))
 
+    // ───────── Storage ─────────
+
+    /** Signed-in user id, or null. */
+    val currentUserId: String? get() = sessions.session.value?.userId
+
+    /** Public-read object URL (bucket must be public). [version] busts caches after a re-upload. */
+    fun publicObjectUrl(bucket: String, path: String, version: Int): String =
+        "${config.url.trimEnd('/')}/storage/v1/object/public/$bucket/$path?v=$version"
+
+    /** Uploads (upsert) raw bytes to Storage under the caller's RLS. */
+    suspend fun uploadObject(bucket: String, path: String, bytes: ByteArray, mime: String) {
+        storageCall(HttpMethod.Post, "${base()}/storage/v1/object/$bucket/$path") {
+            header("x-upsert", "true")
+            contentType(ContentType.parse(mime))
+            setBody(bytes)
+        }
+    }
+
+    suspend fun deleteObject(bucket: String, path: String) {
+        storageCall(HttpMethod.Delete, "${base()}/storage/v1/object/$bucket/$path") { }
+    }
+
+    private suspend fun storageCall(method: HttpMethod, url: String, block: io.ktor.client.request.HttpRequestBuilder.() -> Unit) {
+        suspend fun once(token: String): Pair<Int, String> = try {
+            val r = http.request(url) {
+                this.method = method
+                header("apikey", config.anonKey)
+                header("Authorization", "Bearer $token")
+                block()
+            }
+            r.status.value to r.bodyAsText()
+        } catch (e: CancellationException) { throw e } catch (e: Exception) { throw BackendException("network") }
+        val first = sessions.session.value ?: throw BackendException("unauthorized", 401)
+        var (status, text) = once(first.accessToken)
+        if (status == 401 || status == 403 && text.contains("jwt", ignoreCase = true)) {
+            val retry = once(refresh(first.accessToken)); status = retry.first; text = retry.second
+        }
+        if (status !in 200..299 && !(method == HttpMethod.Delete && status == 404)) throw errorFrom(status, text)
+    }
+
     // ───────── Internals ─────────
 
     private fun base(): String {

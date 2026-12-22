@@ -291,3 +291,13 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ iOS: StoreKit 2 Pro (split_pro_monthly/yearly, server-checked via App Store Server API, notifications v2 endpoint), Sign in with Apple + Google (GoogleSignIn SPM), paywall terms/privacy links, iPhone-only, CI manual signing. Owner setup: docs/IOS-STORE-SETUP.md. Swift blind-written — verify on TestFlight.
 - ✅ iOS push: FirebaseMessaging (SPM), PushBridge.swift (permission, APNs → FCM token, foreground banner, tap → group/route), IosPushTokenSource, aps-environment + background mode, send-push apns sound. Owner setup: docs/IOS-STORE-SETUP.md §6. Not tried on a device.
 - ✅ Push: pg_net timeout 5 s → 30 s (migration 20261222120000, apply with db push) + send-push sends to devices in parallel.
+
+## Profile v2 (branch `feat/profile`) — canvas page "Profile"
+- ✅ Migration `20261222140000_profiles_public.sql`: @username (unique, `^[a-z0-9_]{3,20}$`), Pro-only preset title + card accent, avatar version, private flag, reports + blocks, `get_my_profile` / `get_public_profile` (no money, places, friends or email) / `update_profile` / `username_available` / `set_avatar` / `report_profile` / `block_profile`, admin `admin_profile_reports` + `admin_resolve_profile`. Level, streak and badges derived from existing rows. Test `rpc_test_profiles.sql` in CI.
+- 👤 `20261222140100_avatars_bucket.sql` (Storage bucket `avatars`, public-read, own-folder writes, 512 KB cap) — Supabase only, not in CI: `supabase db push`.
+- ✅ App: `feature/profile` (MVI): own profile Free/Pro, edit (photo → 512px JPEG, live @username check, Pro titles/colors, private switch, InstaPay), share card (PNG, no amounts), personal QR, public profile (invite to a group via share sheet, InstaPay copy for group mates, shared groups, badges, report/block). Entry: tap the header in Settings. Links `billsplitter://u/<name>` + `u.html?u=<name>`.
+- ✅ Dashboard: «البلاغات» page (reset name/title/photo or dismiss; audited).
+- ✅ Privacy policy: "Your profile" section (2026-12-22). 👤 Play Data safety: add "Photos" (optional, profile photo) + "Name / User IDs" already declared; App Privacy (Apple): "Photos or Videos — linked to user, App functionality".
+- ⚠️ Compiled only in CI; not tried on a device (photo picker, share card PNG, deep link `billsplitter://u/`).
+- 🔲 Figma frames for the 5 profile screens (Figma MCP limit hit earlier) — node ids pending.
+- 🔲 Later: open a member's profile from the group screen (members need usernames in `get_group`), search by @username.
