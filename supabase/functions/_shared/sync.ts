@@ -19,8 +19,12 @@ export async function syncPurchase(purchaseToken: string, expectedUser: string |
   const sub = await getSubscription(purchaseToken);
   if (!sub) return { ok: false, error: "invalid_purchase" };
   const m = mapSubscription(sub);
-  const owner = m.userId;
+  let owner = m.userId;
   if (!owner) return { ok: false, error: "no_account_id" };
+  if (owner !== expectedUser && await ownerIsGone(admin(), owner)) {
+    if (!expectedUser) return { ok: false, error: "owner_deleted" }; // RTDN for a deleted account: nothing to update
+    owner = expectedUser;
+  }
   if (expectedUser && owner !== expectedUser) return { ok: false, error: "purchase_belongs_to_other_account" };
   if (m.pending || !m.status || !m.expiresAt) return { ok: true, pro: false, pending: m.pending, status: null, expiresAt: null };
 
@@ -40,6 +44,17 @@ export async function syncPurchase(purchaseToken: string, expectedUser: string |
  * appAccountToken = the caller's user id (set by the app at purchase time). The original transaction id is the
  * stable key of the subscription (stored hashed, like Play tokens, prefixed so the two stores never collide).
  */
+/**
+ * The account a store purchase was made from no longer exists (the user deleted it and signed in again, which
+ * creates a new account). Then the subscription — still paid for on the same store account — moves to the caller.
+ * A purchase whose original account still exists is never moved.
+ */
+async function ownerIsGone(db: ReturnType<typeof admin>, userId: string): Promise<boolean> {
+  const { data, error } = await db.auth.admin.getUserById(userId);
+  if (error) return /not.?found/i.test(error.message) || (error as { status?: number }).status === 404;
+  return !data?.user;
+}
+
 export async function syncApplePurchase(transactionId: string, expectedUser: string | null): Promise<SyncResult> {
   const r = await getSubscriptionStatuses(transactionId);
   if (!r) return { ok: false, error: "invalid_purchase" };
@@ -53,6 +68,10 @@ export async function syncApplePurchase(transactionId: string, expectedUser: str
     owner = (data as string | null) ?? null;
   }
   if (!owner) return { ok: false, error: "no_account_id" };
+  if (owner !== expectedUser && await ownerIsGone(db, owner)) {
+    if (!expectedUser) return { ok: false, error: "owner_deleted" }; // notification for a deleted account
+    owner = expectedUser;
+  }
   if (expectedUser && owner !== expectedUser) {
     // Short id prefixes only: enough to compare in the logs, not enough to identify anyone.
     console.warn(`apple owner mismatch: token=${(m.userId ?? "none").slice(0, 8)} stored=${owner.slice(0, 8)} caller=${expectedUser.slice(0, 8)}`);
