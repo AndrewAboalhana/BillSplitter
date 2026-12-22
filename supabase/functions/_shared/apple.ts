@@ -28,7 +28,12 @@ async function apiToken(): Promise<string> {
   const head = b64url(JSON.stringify({ alg: "ES256", kid: keyId, typ: "JWT" }));
   const claim = b64url(JSON.stringify({ iss: issuer, iat: now, exp: now + 1200, aud: "appstoreconnect-v1", bid }));
   const der = Uint8Array.from(atob(p8.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  let key: CryptoKey;
+  try {
+    key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  } catch {
+    throw new Error("apple_bad_p8"); // APPLE_IAP_KEY_P8 isn't the full text of the In-App Purchase .p8 file
+  }
   // WebCrypto ECDSA returns r||s (IEEE P1363), which is exactly the JWS ES256 format.
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`${head}.${claim}`));
   return `${head}.${claim}.${b64url(sig)}`;
@@ -45,7 +50,7 @@ export async function getSubscriptionStatuses(transactionId: string): Promise<Ap
     });
     if (res.ok) return await res.json();
     if (res.status === 404 || res.status === 400) continue; // not in this environment
-    throw new Error(`apple_${res.status}`);
+    throw new Error(`apple_${res.status}_${host.includes("sandbox") ? "sandbox" : "prod"}: ${(await res.text()).slice(0, 120)}`);
   }
   return null;
 }

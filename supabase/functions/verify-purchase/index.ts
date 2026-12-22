@@ -30,6 +30,8 @@ Deno.serve(async (req) => {
     if (!r.ok) return json(r.error === "purchase_belongs_to_other_account" || r.error === "token_owned_by_other" ? 403 : 422, { error: r.error });
     return json(200, r);
   } catch (e) {
+    // Visible in Supabase → Edge Functions → verify-purchase → Logs (no tokens or personal data in it).
+    console.error("verify-purchase upstream_error:", String((e as Error).message ?? e).slice(0, 200));
     return json(502, { error: "upstream_error", detail: String((e as Error).message ?? e).slice(0, 80) });
   }
 });
