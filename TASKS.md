@@ -314,3 +314,11 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ Dashboard: new «الأمان والتكلفة» page; user panel (Pro grant/revoke, extra scans, profile reset, force logout); group detail + lock.
 - 👤 `supabase db push` + `supabase functions deploy scan-receipt` + rebuild/upload the dashboard. Set the real Gemini token prices on the page.
 - 🔲 Canvas artboards for the new dashboard page/panels.
+
+## Remote config v2 (branch `feat/remote-config`)
+- ✅ Migration `20261222200000_remote_config.sql` + test: maintenance (+AR/EN message), per-flag rollout (percent / allow-list / min app version), free-form `config_values`, `feature_on()` (same FNV-1a bucket as the app), server enforcement: scan (scan-receipt → 503 `feature_off`), groups + maintenance (`group_is_writable`), profiles (`get_public_profile`).
+- ✅ App: `MaintenanceScreen`, config re-read on resume (30 s throttle), `AppConfig.isOn(flag, user, version)` (`core/config/Rollout.kt`, `RolloutTest`), new flags profiles / profile_search / share_card / receipt_studio / memories (entry points show "paused" toast), Pro paywall perk «بروفايل Pro» + subtitle from `pro_subtitle_ar/en`.
+- ✅ Dashboard «التحكم في التطبيق»: new flags, rollout editor per flag, maintenance switch, values.
+- 👤 `supabase db push` + `supabase functions deploy scan-receipt` + rebuild/upload dashboard. The new flags only work from this build on (older builds ignore them).
+- ⚠️ Not verified on a device (maintenance screen, resume refresh).
+- 🔲 iOS min/latest version editor on the Control page (Android only today); canvas artboards for the new Control sections.

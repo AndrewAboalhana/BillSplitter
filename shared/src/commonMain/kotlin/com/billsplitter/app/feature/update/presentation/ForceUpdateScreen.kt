@@ -79,3 +79,27 @@ fun UpdateAvailableDialog(message: String, onUpdate: () -> Unit, onLater: () -> 
         onDismiss = onLater,
     )
 }
+
+/** Maintenance (app_config.maintenance): blocks the app with the dashboard message; retry re-reads the config. */
+@Composable
+fun MaintenanceScreen(message: String, onRetry: () -> Unit) {
+    PlatformBackHandler(enabled = true) {}
+    Box(Modifier.fillMaxSize().background(AppColors.Hero)) {
+        Box(Modifier.align(Alignment.TopEnd).offset(x = 60.dp, y = 40.dp).size(220.dp).clip(CircleShape).background(AppColors.Accent.copy(alpha = 0.55f)))
+        Box(Modifier.align(Alignment.TopStart).offset(x = 70.dp, y = 10.dp).size(36.dp, 170.dp).rotate(18f).clip(RoundedCornerShape(18.dp)).background(AppColors.Action))
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Spacer(Modifier.weight(1f))
+            Box(Modifier.size(84.dp).clip(CircleShape).background(AppColors.Action), contentAlignment = Alignment.Center) {
+                Text("🛠", style = MaterialTheme.typography.headlineLarge.copy(fontSize = 38.sp))
+            }
+            Text(tr("بنظبط حاجة بسرعة", "Quick maintenance"), style = MaterialTheme.typography.headlineMedium.copy(color = AppColors.OnHero, fontSize = 30.sp, fontWeight = FontWeight.Bold))
+            Text(message, style = MaterialTheme.typography.bodyLarge.copy(color = AppColors.OnHero.copy(alpha = 0.82f), fontSize = 15.sp, lineHeight = 24.sp))
+            Text(tr("كل بياناتك وجروباتك محفوظة.", "All your data and groups are safe."), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.6f), fontSize = 13.sp))
+            Spacer(Modifier.weight(1f))
+            PillButton(tr("جرّب تاني", "Try again"), onRetry, Modifier.fillMaxWidth().height(54.dp))
+        }
+    }
+}

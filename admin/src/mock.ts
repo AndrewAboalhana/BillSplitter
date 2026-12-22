@@ -18,7 +18,7 @@ const users = [
   ["ليلى مجدي", "laila.m@example.com", 10500, "ios", 1, 0, false, 12],
   ["أحمد رامي", "ahmed.r@example.com", 120, "android", 5, 1, false, 106],
 ] as const;
-const cfg = { flags: { offers: false }, banner_ar: "فيه صيانة النهارده من 11 لـ 12 بالليل", banner_en: "Maintenance tonight 11 PM – 12 AM", banner_kind: "warning", banner_until: new Date(now + 3 * 3600e3).toISOString(), min_version: 104, latest_version: 107, store_url: "https://play.google.com/store/apps/details?id=com.aa.split", support_email: "" };
+const cfg = {maintenance: false, maintenance_ar: "", maintenance_en: "", rollouts: { profiles: { pct: 20, users: ["00000000-0000-0000-0000-000000000001"] } }, config_values: {},  flags: { offers: false }, banner_ar: "فيه صيانة النهارده من 11 لـ 12 بالليل", banner_en: "Maintenance tonight 11 PM – 12 AM", banner_kind: "warning", banner_until: new Date(now + 3 * 3600e3).toISOString(), min_version: 104, latest_version: 107, store_url: "https://play.google.com/store/apps/details?id=com.aa.split", support_email: "" };
 const log = [
   { id: 4, at: iso(12), admin: "Andrew", action: "save_campaign", target: "c1", payload: { title_ar: "عرض الويك إند" } },
   { id: 3, at: iso(60), admin: "Andrew", action: "ban", target: "u4", payload: { reason: "مسح متكرر من نفس الـ IP" } },

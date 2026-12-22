@@ -131,12 +131,13 @@ private fun PaywallContent(uiState: ProUiState, snackbar: SnackbarHostState, onI
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Split Pro", style = MaterialTheme.typography.headlineMedium.copy(color = AppColors.OnHero, fontSize = 30.sp, fontWeight = FontWeight.Bold))
                 Text(
-                    tr("كل اللي محتاجه علشان تقسم مع كل الناس، طول السنة.", "Everything you need to split with everyone, all year."),
+                    uiState.subtitle ?: tr("كل اللي محتاجه علشان تقسم مع كل الناس، طول السنة.", "Everything you need to split with everyone, all year."),
                     style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.OnHero.copy(alpha = 0.8f), fontSize = 15.sp, lineHeight = 24.sp),
                 )
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Perk(AppIcon.Users, tr("جروبات بلا حدود", "Unlimited groups"))
+                Perk(AppIcon.Sparkle, tr("بروفايل Pro روش: كارت عضوية، لقب، مستوى وشارات", "A Pro profile: member card, title, level and badges"))
                 Perk(AppIcon.Check, tr("أسماء صحابك محفوظة", "Your friends' names saved"))
                 Perk(AppIcon.Receipt, tr("فواتير بثيمات وأنيميشن", "Receipts with themes and animation"))
                 Perk(AppIcon.Image, tr("ذكريات وملخّص السنة", "Memories and year recap"))
@@ -246,7 +247,7 @@ private fun StatusContent(uiState: ProUiState, snackbar: SnackbarHostState, onIn
                             style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f), fontSize = 13.sp),
                         )
                     }
-                    Text(tr("جروبات بلا حدود · أسماء محفوظة · فواتير مميزة", "Unlimited groups · Saved names · Special receipts"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero, fontSize = 13.sp))
+                    Text(tr("جروبات بلا حدود · بروفايل Pro · أسماء محفوظة · فواتير مميزة", "Unlimited groups · Pro profile · Saved names · Special receipts"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero, fontSize = 13.sp))
                 }
             }
         }

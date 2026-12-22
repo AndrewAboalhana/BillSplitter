@@ -27,6 +27,9 @@ data class ProfileUiState(
     val editInstapay: String = "",
     val isSaving: Boolean = false,
     val isUploadingAvatar: Boolean = false,
+    // remote config
+    val searchEnabled: Boolean = true,
+    val shareCardEnabled: Boolean = true,
     // find a friend by @username
     val search: String = "",
     // sheets

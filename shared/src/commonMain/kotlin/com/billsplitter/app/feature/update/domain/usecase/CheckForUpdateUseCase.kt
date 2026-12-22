@@ -19,6 +19,7 @@ class CheckForUpdateUseCase(private val repo: UpdateRepository, private val app:
         val c = repo.config(app.platform).getOrNull() ?: return UpdateRequirement.None
         val msg = tr(c.messageAr, c.messageEn)
         return when {
+            c.maintenance -> UpdateRequirement.Maintenance(tr(c.maintenanceAr.ifBlank { "بنعمل صيانة سريعة. ارجع كمان شوية 🙏" }, c.maintenanceEn.ifBlank { "We're doing quick maintenance. Please check back soon 🙏" }))
             app.versionCode < c.minVersion -> UpdateRequirement.Required(c.storeUrl, msg)
             app.versionCode < c.latestVersion -> UpdateRequirement.Optional(c.storeUrl, msg)
             else -> UpdateRequirement.None
@@ -27,7 +28,14 @@ class CheckForUpdateUseCase(private val repo: UpdateRepository, private val app:
 }
 
 /** Server feature flags + banner (last fetched config). Null config = everything on, no banner. */
-class ObserveRemoteConfigUseCase(private val repo: UpdateRepository) {
+class ObserveRemoteConfigUseCase(
+    private val repo: UpdateRepository,
+    private val app: AppInfo,
+    private val userId: () -> String? = { null },
+) {
     operator fun invoke(): kotlinx.coroutines.flow.StateFlow<com.billsplitter.app.feature.update.domain.model.AppConfig?> = repo.current
-    fun isOn(flag: String): Boolean = repo.current.value?.isOn(flag) ?: true
+    /** Flag for this user + build (rollout percent / allow-list / min version). Null config = on. */
+    fun isOn(flag: String): Boolean = repo.current.value?.isOn(flag, userId(), app.versionCode) ?: true
+    /** Dashboard value for [key], or null. */
+    fun value(key: String): String? = repo.current.value?.values?.get(key)?.takeIf { it.isNotBlank() }
 }
