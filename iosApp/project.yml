@@ -41,6 +41,10 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: split
+        # XcodeGen's default Info.plist hard-codes "1.0" / "1": point both at the build settings so fastlane's
+        # build number (and MARKETING_VERSION) actually reach the uploaded app.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         CADisableMinimumFrameDurationOnPhone: true
