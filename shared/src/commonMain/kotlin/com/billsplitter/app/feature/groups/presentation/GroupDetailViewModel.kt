@@ -58,6 +58,7 @@ class GroupDetailViewModel(
 
     override fun onIntent(intent: GroupDetailIntent) {
         when (intent) {
+            is GroupDetailIntent.MemberProfileClicked -> sendEffect(GroupDetailUiEffect.Navigation.ToProfile(intent.username))
             GroupDetailIntent.Refresh -> viewModelScope.launch { load(silent = uiState.value.detail != null) }
             GroupDetailIntent.RetryClicked -> viewModelScope.launch { load() }
             GroupDetailIntent.AddExpenseClicked -> if (!blockedReadOnly()) sendEffect(GroupDetailUiEffect.Navigation.ToAddExpense)

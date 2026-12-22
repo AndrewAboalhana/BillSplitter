@@ -25,6 +25,8 @@ data class Member(
     val balanceCents: Long,
     /** InstaPay address the member chose to share with the group (null for name-only members). */
     val instapayAddress: String? = null,
+    /** Public @username when the member has an account and picked one (tap opens their profile). */
+    val username: String? = null,
 )
 
 data class GroupExpense(

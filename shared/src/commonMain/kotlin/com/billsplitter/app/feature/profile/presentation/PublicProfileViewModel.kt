@@ -59,7 +59,10 @@ class PublicProfileViewModel(
                     if (p?.isMe == true) { sendEffect(PublicProfileUiEffect.Navigation.ToMyProfile); return@onSuccess }
                     setState { copy(isLoading = false, profile = p, notFound = p == null) }
                 }
-                .onFailure { setState { copy(isLoading = false, errorMessage = tr("مفيش نت أو حصلت مشكلة، جرّب تاني", "No connection or something went wrong, try again")) } }
+                .onFailure { e ->
+                    val rate = (e as? com.billsplitter.app.core.backend.BackendException)?.code == "rate_limited"
+                    setState { copy(isLoading = false, errorMessage = if (rate) tr("دوّرت كتير، استنى دقيقة وجرّب تاني", "Too many lookups, wait a minute and try again") else tr("مفيش نت أو حصلت مشكلة، جرّب تاني", "No connection or something went wrong, try again")) }
+                }
         }
     }
 

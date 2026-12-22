@@ -246,6 +246,7 @@ fun AppRoot() {
                     onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                     onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
+                    onNavigateToProfile = { pendingInvite.openProfile(it) },
                 )
                 Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) })
                 Route.JoinGroup -> JoinGroupScreen(
@@ -267,6 +268,7 @@ fun AppRoot() {
                 Route.Profile -> com.billsplitter.app.feature.profile.presentation.ProfileScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToEdit = { navigator.navigate(Route.ProfileEdit) },
+                    onNavigateToPublicProfile = { pendingInvite.openProfile(it) },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.ProfileEdit -> com.billsplitter.app.feature.profile.presentation.ProfileEditScreen(

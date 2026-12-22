@@ -81,6 +81,7 @@ fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onNavigateToEdit: () -> Unit,
     onNavigateToPro: () -> Unit,
+    onNavigateToPublicProfile: (String) -> Unit,
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -95,6 +96,7 @@ fun ProfileScreen(
             ProfileUiEffect.Navigation.NavigateBack -> onNavigateBack()
             ProfileUiEffect.Navigation.ToEdit -> onNavigateToEdit()
             ProfileUiEffect.Navigation.ToPro -> onNavigateToPro()
+            is ProfileUiEffect.Navigation.ToPublicProfile -> onNavigateToPublicProfile(effect.username)
             is ProfileUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is ProfileUiEffect.Ui.ShareText -> share.shareText(effect.text)
             is ProfileUiEffect.Ui.ShareCardImage -> scope.launch {
@@ -107,7 +109,7 @@ fun ProfileScreen(
 
     val profile = uiState.profile
     when {
-        profile != null && uiState.isPro -> ProProfileContent(profile, snackbar, viewModel::onIntent)
+        profile != null && uiState.isPro -> ProProfileContent(profile, uiState.search, snackbar, viewModel::onIntent)
         else -> FreeProfileContent(uiState, snackbar, viewModel::onIntent)
     }
     if (profile != null && uiState.showQr) {
@@ -163,6 +165,7 @@ private fun FreeProfileContent(uiState: ProfileUiState, snackbar: SnackbarHostSt
                     RowDivider()
                     SettingsRow(AppIcon.Tag, tr("كود QR بتاعك", "Your QR code"), tr("صاحبك يصوّره ويضيفك", "A friend scans it to add you")) { onIntent(ProfileIntent.QrClicked) }
                 }
+                FindFriendField(uiState.search, onIntent)
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(AppColors.Hero).clickable { onIntent(ProfileIntent.UpsellClicked) }.padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -182,12 +185,12 @@ private fun FreeProfileContent(uiState: ProfileUiState, snackbar: SnackbarHostSt
 // ───────────────────────── Pro ─────────────────────────
 
 @Composable
-private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onIntent: (ProfileIntent) -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalProAccent provides p.accent) { ProProfileBody(p, snackbar, onIntent) }
+private fun ProProfileContent(p: MyProfile, search: String, snackbar: SnackbarHostState, onIntent: (ProfileIntent) -> Unit) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalProAccent provides p.accent) { ProProfileBody(p, search, snackbar, onIntent) }
 }
 
 @Composable
-private fun ProProfileBody(p: MyProfile, snackbar: SnackbarHostState, onIntent: (ProfileIntent) -> Unit) {
+private fun ProProfileBody(p: MyProfile, search: String, snackbar: SnackbarHostState, onIntent: (ProfileIntent) -> Unit) {
     Box(Modifier.fillMaxSize().background(accentGround(p.accent))) {
         Box(Modifier.size(360.dp).offset(140.dp, (-140).dp).clip(CircleShape).background(accentGlow(p.accent)))
         Column(
@@ -232,6 +235,7 @@ private fun ProProfileBody(p: MyProfile, snackbar: SnackbarHostState, onIntent: 
                 LabeledAction("▦", tr("كود QR بتاعي", "My QR code"), Modifier.weight(1f)) { onIntent(ProfileIntent.QrClicked) }
                 LabeledAction("💳", if (p.instapay.isBlank()) tr("ضيف لينك الدفع", "Add payment link") else tr("لينك الدفع", "Payment link"), Modifier.weight(1f)) { onIntent(ProfileIntent.PayLinkClicked) }
             }
+            FindFriendField(search, onIntent)
             MonthCard(p)
             StreakCard(p.stats.streak)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -323,5 +327,31 @@ private fun LabeledAction(glyph: String, label: String, modifier: Modifier = Mod
         Text(glyph, color = AppColors.Gold, fontSize = 16.sp)
         Spacer(Modifier.size(8.dp))
         Text(label, color = AppColors.ProInk, fontWeight = FontWeight.Medium, fontSize = 13.sp)
+    }
+}
+
+/** "دوّر على صاحبك" — exact @username only (no browsing). */
+@Composable
+private fun FindFriendField(value: String, onIntent: (ProfileIntent) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(CircleShape).background(proSurface()).border(1.dp, proLine(), CircleShape).padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("@", color = AppColors.Gold, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) Text(tr("دوّر على صاحبك بالـ username", "Find a friend by username"), color = AppColors.Text2, fontSize = 14.sp)
+            androidx.compose.foundation.text.BasicTextField(
+                value, { onIntent(ProfileIntent.SearchChanged(it)) }, Modifier.fillMaxWidth(), singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(color = AppColors.Text, fontSize = 15.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Ltr),
+                cursorBrush = androidx.compose.ui.graphics.SolidColor(AppColors.Gold),
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search, autoCorrectEnabled = false),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { onIntent(ProfileIntent.SearchSubmitted) }),
+            )
+        }
+        Box(
+            Modifier.size(38.dp).clip(CircleShape).background(AppColors.Action).clickable { onIntent(ProfileIntent.SearchSubmitted) }
+                .semantics { contentDescription = tr("دوّر", "Search") },
+            contentAlignment = Alignment.Center,
+        ) { AppIconView(AppIcon.ChevronLeft, size = 18.dp, tint = AppColors.OnAction) }
     }
 }

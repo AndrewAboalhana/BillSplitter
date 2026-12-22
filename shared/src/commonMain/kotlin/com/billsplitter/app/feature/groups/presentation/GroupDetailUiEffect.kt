@@ -7,6 +7,7 @@ package com.billsplitter.app.feature.groups.presentation
 
 sealed interface GroupDetailUiEffect {
     sealed interface Navigation : GroupDetailUiEffect {
+        data class ToProfile(val username: String) : Navigation
         data object NavigateBack : Navigation
         data object ToAddExpense : Navigation
         data object ToPro : Navigation

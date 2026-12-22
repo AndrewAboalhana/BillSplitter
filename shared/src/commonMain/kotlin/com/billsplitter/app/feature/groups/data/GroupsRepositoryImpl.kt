@@ -70,6 +70,8 @@ class GroupsRepositoryImpl(
         val roles = client.get("group_members?select=id,user_id,role&group_id=eq.$id").rows()
         val owners = roles.filter { it.str("role") == "owner" }.map { it.str("id") }.toSet()
         val balances = client.rpc("get_group_balances", buildJsonObject { put("p_group", id) }).rows()
+        val usernames = runCatching { client.rpc("group_member_usernames", buildJsonObject { put("p_group", id) }).rows() }
+            .getOrDefault(emptyList()).associate { it.str("user_id") to it.optStr("username") }
         val members = balances.map { b ->
             Member(
                 id = b.str("member_id"),
@@ -79,6 +81,7 @@ class GroupsRepositoryImpl(
                 isOwner = b.str("member_id") in owners,
                 balanceCents = b["balance_cents"]?.jsonPrimitive?.longOrNull ?: 0L,
                 instapayAddress = b.optStr("instapay_address"),
+                username = b.optStr("user_id")?.let { usernames[it] },
             )
         }
         val myMember = members.firstOrNull { it.isMe } ?: throw BackendException("forbidden")

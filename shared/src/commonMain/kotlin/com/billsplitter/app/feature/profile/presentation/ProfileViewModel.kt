@@ -49,6 +49,15 @@ class ProfileViewModel(
             ProfileIntent.ShareLinkClicked -> withUsername { sendEffect(ProfileUiEffect.Ui.ShareText(shareText(it))) }
             ProfileIntent.SheetDismissed -> setState { copy(showShareCard = false, showQr = false) }
             ProfileIntent.PayLinkClicked -> payLink()
+            is ProfileIntent.SearchChanged -> setState { copy(search = intent.value.lowercase().filter { it in 'a'..'z' || it in '0'..'9' || it == '_' || it == '@' }.take(21)) }
+            ProfileIntent.SearchSubmitted -> {
+                val u = uiState.value.search.removePrefix("@")
+                when {
+                    !ProfileLinks.isValidUsername(u) -> sendEffect(ProfileUiEffect.Ui.ShowMessage(tr("اكتب الـ @username كامل بالظبط", "Type the exact @username")))
+                    u == uiState.value.profile?.username -> sendEffect(ProfileUiEffect.Ui.ShowMessage(tr("ده إنت 😄", "That's you 😄")))
+                    else -> { setState { copy(search = "") }; sendEffect(ProfileUiEffect.Navigation.ToPublicProfile(u)) }
+                }
+            }
             is ProfileIntent.NameChanged -> setState { copy(editName = intent.value.take(60)) }
             is ProfileIntent.UsernameChanged -> onUsername(intent.value)
             is ProfileIntent.TitleSelected -> proOnly { setState { copy(editTitle = intent.title) } }

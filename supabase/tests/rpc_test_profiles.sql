@@ -1,7 +1,7 @@
 -- Profiles v2: username rules, Pro-only title, private/blocked visibility, no money in public read, reports.
 do $$
 declare a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); c uuid := gen_random_uuid();
-  ok boolean; j jsonb; g uuid; code text;
+  ok boolean; j jsonb; g uuid; code text; i int;
 begin
   insert into auth.users (id, email) values (a, 'pa@x.com'), (b, 'pb@x.com'), (c, 'pc@x.com');
   perform set_config('request.jwt.claim.sub', a::text, false);
@@ -46,6 +46,13 @@ begin
   perform admin_resolve_profile(a, 'reset');
   assert (select username is null and display_name = 'User' from profiles where id = a), 'reset clears';
   assert jsonb_array_length(admin_profile_reports(10)) = 0, 'handled';
+  -- group mates' usernames + lookup rate limit
+  perform set_config('request.jwt.claim.sub', b::text, false);
+  assert jsonb_array_length(group_member_usernames(g)) >= 1, 'mate usernames';
+  delete from profile_lookups;
+  for i in 1..30 loop perform get_public_profile('nobody_' || i); end loop;
+  begin perform get_public_profile('bee'); ok := false; exception when others then ok := sqlerrm = 'rate_limited'; end;
+  assert ok, 'lookups rate limited';
   -- own profile has stats
   perform set_config('request.jwt.claim.sub', a::text, false);
   j := get_my_profile();

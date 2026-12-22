@@ -18,6 +18,8 @@ sealed interface ProfileIntent {
     data object QrClicked : ProfileIntent
     data object SheetDismissed : ProfileIntent
     data object PayLinkClicked : ProfileIntent
+    data class SearchChanged(val value: String) : ProfileIntent
+    data object SearchSubmitted : ProfileIntent
     // editor
     data class NameChanged(val value: String) : ProfileIntent
     data class UsernameChanged(val value: String) : ProfileIntent

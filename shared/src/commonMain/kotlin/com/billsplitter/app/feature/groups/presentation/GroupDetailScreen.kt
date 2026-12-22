@@ -104,6 +104,7 @@ fun GroupDetailScreen(
     onNavigateToAddExpense: () -> Unit,
     onNavigateToPro: () -> Unit,
     onNavigateToReceiptStudio: () -> Unit,
+    onNavigateToProfile: (String) -> Unit = {},
     viewModel: GroupDetailViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -116,6 +117,7 @@ fun GroupDetailScreen(
     LaunchedEffect(Unit) { viewModel.onIntent(GroupDetailIntent.Refresh) }
     CollectEffects(viewModel.effect) { effect ->
         when (effect) {
+            is GroupDetailUiEffect.Navigation.ToProfile -> onNavigateToProfile(effect.username)
             GroupDetailUiEffect.Navigation.NavigateBack -> onNavigateBack()
             GroupDetailUiEffect.Navigation.ToAddExpense -> onNavigateToAddExpense()
             GroupDetailUiEffect.Navigation.ToPro -> onNavigateToPro()
@@ -364,11 +366,16 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         m.isOwner -> tr("$balance · صاحب الجروب", "$balance · group owner")
                         else -> balance
                     }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    // Members with a public @username open their profile on tap.
+                    val profileTap = m.username?.takeIf { !m.isMe }
+                    Row(
+                        Modifier.fillMaxWidth().then(if (profileTap != null) Modifier.clickable { onIntent(GroupDetailIntent.MemberProfileClicked(profileTap)) } else Modifier).padding(vertical = 9.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    ) {
                         InitialAvatar(m.name, i, 38.dp)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(m.name + if (m.isMe) tr(" (انت)", " (you)") else "", style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
-                            Text(caption, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
+                            Text(listOfNotNull(m.username?.let { "\u2066@$it\u2069" }, caption).joinToString(" · "), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
                         }
                         if (d.iAmOwner && m.isGhost) {
                             Row(

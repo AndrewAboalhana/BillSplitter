@@ -10,6 +10,7 @@ sealed interface ProfileUiEffect {
         data object NavigateBack : Navigation
         data object ToEdit : Navigation
         data object ToPro : Navigation
+        data class ToPublicProfile(val username: String) : Navigation
     }
     sealed interface Ui : ProfileUiEffect {
         data class ShowMessage(val message: String) : Ui
