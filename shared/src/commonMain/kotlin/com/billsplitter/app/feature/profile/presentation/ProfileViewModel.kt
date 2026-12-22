@@ -45,7 +45,7 @@ class ProfileViewModel(
             ProfileIntent.EditClicked -> { fillEditor(); sendEffect(ProfileUiEffect.Navigation.ToEdit) }
             ProfileIntent.UpsellClicked -> sendEffect(ProfileUiEffect.Navigation.ToPro)
             ProfileIntent.ShareCardClicked -> withUsername { setState { copy(showShareCard = true) } }
-            ProfileIntent.QrClicked -> withUsername { setState { copy(showQr = true) } }
+            ProfileIntent.QrClicked -> setState { copy(showQr = true) }
             ProfileIntent.ShareLinkClicked -> withUsername { sendEffect(ProfileUiEffect.Ui.ShareText(shareText(it))) }
             ProfileIntent.SheetDismissed -> setState { copy(showShareCard = false, showQr = false) }
             ProfileIntent.PayLinkClicked -> payLink()
@@ -132,7 +132,10 @@ class ProfileViewModel(
 
     private fun payLink() {
         val ip = uiState.value.profile?.instapay.orEmpty()
-        if (ip.isBlank()) { fillEditor(); sendEffect(ProfileUiEffect.Navigation.ToEdit); return }
+        if (ip.isBlank()) {
+            sendEffect(ProfileUiEffect.Ui.ShowMessage(tr("ضيف عنوان إنستاباي علشان صحابك يدفعولك", "Add your InstaPay address so friends can pay you")))
+            fillEditor(); sendEffect(ProfileUiEffect.Navigation.ToEdit); return
+        }
         sendEffect(ProfileUiEffect.Ui.ShareText(tr("ادفعلي على إنستاباي: $ip", "Pay me on InstaPay: $ip")))
     }
 
@@ -148,6 +151,9 @@ class ProfileViewModel(
         if (uiState.value.isPro) block() else sendEffect(ProfileUiEffect.Navigation.ToPro)
     }
 
+    /** QR dialog without a username → jump to the editor to pick one. */
+    fun pickUsername() { setState { copy(showQr = false) }; fillEditor(); sendEffect(ProfileUiEffect.Navigation.ToEdit) }
+
     fun shareCardText(): String = uiState.value.profile?.username?.let { shareText(it) }.orEmpty()
 
     private fun shareText(username: String) =
@@ -162,6 +168,6 @@ class ProfileViewModel(
         "pro_required" -> tr("دي ميزة Pro", "That's a Pro feature")
         "banned" -> tr("حسابك موقوف", "Your account is suspended")
         "network" -> tr("مفيش نت، جرّب تاني", "No connection, try again")
-        else -> tr("حصلت مشكلة، جرّب تاني", "Something went wrong, try again")
+        else -> tr("حصلت مشكلة، جرّب تاني", "Something went wrong, try again") + code(e).takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
     }
 }

@@ -161,7 +161,10 @@ private fun ProfileEditContent(uiState: ProfileUiState, snackbar: SnackbarHostSt
                 }
                 Switch(
                     uiState.editPrivate, { onIntent(ProfileIntent.PrivateToggled(it)) },
-                    colors = SwitchDefaults.colors(checkedTrackColor = AppColors.Action, checkedThumbColor = AppColors.OnAction),
+                    colors = SwitchDefaults.colors(
+                        checkedTrackColor = AppColors.Action, checkedThumbColor = AppColors.OnAction, checkedBorderColor = AppColors.Action,
+                        uncheckedTrackColor = AppColors.Bg3, uncheckedThumbColor = AppColors.Text2, uncheckedBorderColor = AppColors.Text2,
+                    ),
                 )
             }
         }

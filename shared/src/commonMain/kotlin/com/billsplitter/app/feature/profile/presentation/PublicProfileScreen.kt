@@ -110,7 +110,7 @@ fun PublicProfileScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         LevelAvatar(p.avatarUrl, p.name, p.stats.level, p.stats.levelProgress)
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(p.name, color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+                            Text(p.name, color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = if (p.name.length > 12) 19.sp else 24.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             p.title?.let { Text(it.label, color = AppColors.Action, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
                             Text("@${p.username} · since ${p.since}", color = AppColors.ProInk2, fontSize = 12.sp)
                         }

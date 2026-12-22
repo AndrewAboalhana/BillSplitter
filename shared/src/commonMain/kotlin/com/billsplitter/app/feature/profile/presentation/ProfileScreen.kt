@@ -111,7 +111,7 @@ fun ProfileScreen(
         else -> FreeProfileContent(uiState, snackbar, viewModel::onIntent)
     }
     if (profile != null && uiState.showQr) {
-        ProfileQrDialog(profile, onShare = { viewModel.onIntent(ProfileIntent.ShareLinkClicked) }, onClose = { viewModel.onIntent(ProfileIntent.SheetDismissed) })
+        ProfileQrDialog(profile, onShare = { viewModel.onIntent(ProfileIntent.ShareLinkClicked) }, onPickUsername = viewModel::pickUsername, onClose = { viewModel.onIntent(ProfileIntent.SheetDismissed) })
     }
     if (profile != null && uiState.showShareCard) {
         ShareCardDialog(
@@ -200,7 +200,7 @@ private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onInten
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     LevelAvatar(p.avatarUrl, p.name, p.stats.level, p.stats.levelProgress)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(p.name, color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = 24.sp)
+                        Text(p.name, color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = if (p.name.length > 12) 19.sp else 24.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         p.title?.let { Text(it.label, color = AppColors.Action, fontSize = 14.sp, fontWeight = FontWeight.Medium) }
                         Text(listOfNotNull(p.username?.let { "@$it" }, "since ${p.since}").joinToString(" · "), color = AppColors.ProInk2, fontSize = 12.sp)
                     }
@@ -222,8 +222,10 @@ private fun ProProfileContent(p: MyProfile, snackbar: SnackbarHostState, onInten
                     Spacer(Modifier.size(8.dp))
                     Text(tr("شارك كارتك", "Share your card"), color = AppColors.OnAction, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
-                CircleAction(AppIcon.Tag, tr("كود QR", "QR code"), AppColors.ProSurface, AppColors.ProInk, 50.dp) { onIntent(ProfileIntent.QrClicked) }
-                CircleAction(AppIcon.Calc, tr("لينك الدفع", "Payment link"), AppColors.ProSurface, AppColors.ProInk, 50.dp) { onIntent(ProfileIntent.PayLinkClicked) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LabeledAction("▦", tr("كود QR بتاعي", "My QR code"), Modifier.weight(1f)) { onIntent(ProfileIntent.QrClicked) }
+                LabeledAction("💳", if (p.instapay.isBlank()) tr("ضيف لينك الدفع", "Add payment link") else tr("لينك الدفع", "Payment link"), Modifier.weight(1f)) { onIntent(ProfileIntent.PayLinkClicked) }
             }
             MonthCard(p)
             StreakCard(p.stats.streak)
@@ -304,5 +306,17 @@ internal fun CircleAction(icon: AppIcon, label: String, fill: Color, tint: Color
     ) {
         val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         AppIconView(icon, Modifier.scale(if (mirror && rtl) -1f else 1f, 1f), size = 20.dp, tint = tint)
+    }
+}
+
+@Composable
+private fun LabeledAction(glyph: String, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.height(48.dp).clip(CircleShape).background(AppColors.ProSurface).border(1.dp, AppColors.ProLine, CircleShape).clickable(onClick = onClick),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(glyph, color = AppColors.Action, fontSize = 16.sp)
+        Spacer(Modifier.size(8.dp))
+        Text(label, color = AppColors.ProInk, fontWeight = FontWeight.Medium, fontSize = 13.sp)
     }
 }

@@ -58,9 +58,22 @@ fun ProfileQrImage(username: String, size: Dp, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun ProfileQrDialog(profile: MyProfile, onShare: () -> Unit, onClose: () -> Unit) {
-    val username = profile.username ?: return
+fun ProfileQrDialog(profile: MyProfile, onShare: () -> Unit, onPickUsername: () -> Unit, onClose: () -> Unit) {
+    val username = profile.username
     Dialog(onDismissRequest = onClose) {
+        if (username == null) {
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Card).padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("▦", color = AppColors.Gold, fontSize = 40.sp)
+                Text(tr("محتاج @username الأول", "You need a @username first"), color = AppColors.Text, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(tr("الـ QR ولينك بروفايلك بيتعملوا من الـ @username بتاعك. اختاره مرة واحدة وخلاص.", "Your QR and profile link come from your @username. Pick it once."), color = AppColors.Text2, fontSize = 13.sp)
+                PillButton(tr("اختار @username", "Pick a @username"), onPickUsername, Modifier.fillMaxWidth())
+                TextLink(tr("بعدين", "Later"), onClose, Modifier.fillMaxWidth(), color = AppColors.Text2)
+            }
+            return@Dialog
+        }
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(AppColors.Card).padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
