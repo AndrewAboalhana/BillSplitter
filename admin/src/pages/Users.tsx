@@ -88,6 +88,15 @@ function UserPanel({ id, onChanged }: { id: string; onChanged: () => void }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 10, borderTop: `1px solid ${C.border}`, paddingTop: 16 }}>
           <a href={`#/campaigns?user=${id}`} style={{ background: C.lime, color: C.onLime, borderRadius: 20, padding: 13, fontSize: 15, fontWeight: 600, minHeight: 44, boxSizing: "border-box", textAlign: "center", textDecoration: "none" }}>ابعتله إشعار</a>
           <Btn kind="ghost" disabled={busy} onClick={() => act(() => rpc("admin_reset_scans", { p_user: id }), "اتصفّر")}>صفّر مسح النهارده</Btn>
+          <Btn kind="ghost" disabled={busy} onClick={() => { const v = Number(prompt("كام مسحة زيادة النهارده؟", "3")); if (v > 0 && v <= 100) act(() => rpc("admin_adjust_scans", { p_user: id, p_scans: v }), `زاد ${v} مسحات`); }}>زوّد مسحات النهارده</Btn>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <Btn kind="secondary" disabled={busy} onClick={() => { const v = Number(prompt("Pro لكام يوم؟", "30")); if (v >= 1 && v <= 366) act(() => rpc("admin_grant_pro", { p_user: id, p_days: v }), `Pro لـ ${v} يوم`); }}>ادّيله Pro</Btn>
+            <Btn kind="ghost" disabled={busy} onClick={() => { if (confirm("تشيل Pro منه دلوقتي؟")) act(() => rpc("admin_revoke_pro", { p_user: id }), "Pro اتشال"); }}>شيل Pro</Btn>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+            <Btn kind="ghost" disabled={busy} onClick={() => { if (confirm("هتمسح الاسم والصورة واللقب والـ @username. تكمل؟")) act(() => rpc("admin_resolve_profile", { p_target: id, p_action: "reset" }), "البروفايل اتمسح"); }}>امسح البروفايل</Btn>
+            <Btn kind="ghost" disabled={busy} onClick={() => { if (confirm("تطلّعه من كل الأجهزة؟")) act(() => rpc("admin_force_logout", { p_user: id }), "اتطلّع من كل الأجهزة"); }}>طلّعه من الأجهزة</Btn>
+          </div>
           {d.data.profile.banned
             ? <Btn kind="danger" disabled={busy} onClick={() => act(() => rpc("admin_set_ban", { p_user: id, p_banned: false }), "الحساب رجع")}>رجّع الحساب</Btn>
             : <Btn kind="danger" disabled={busy} onClick={() => { const r = prompt("سبب الإيقاف؟"); if (r?.trim()) act(() => rpc("admin_set_ban", { p_user: id, p_banned: true, p_reason: r.trim() }), "اتوقف"); }}>أوقف الحساب</Btn>}

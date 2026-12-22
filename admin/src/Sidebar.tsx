@@ -5,11 +5,11 @@
  */
 import { C } from "./ui";
 
-export type PageId = "overview" | "users" | "scans" | "groups" | "campaigns" | "offers" | "control" | "feedback" | "pro" | "reports" | "audit";
+export type PageId = "overview" | "users" | "scans" | "groups" | "campaigns" | "offers" | "control" | "feedback" | "pro" | "reports" | "security" | "audit";
 export const PAGES: [PageId, string][] = [
   ["overview", "نظرة عامة"], ["users", "المستخدمين"], ["scans", "المسح والـ AI"], ["groups", "الجروبات"],
   ["campaigns", "الإشعارات"], ["offers", "العروض"], ["control", "التحكم في التطبيق"],
-  ["feedback", "الرأي والأعطال"], ["pro", "Pro والإيرادات"], ["reports", "البلاغات"], ["audit", "الباك أب والسجل"],
+  ["feedback", "الرأي والأعطال"], ["pro", "Pro والإيرادات"], ["reports", "البلاغات"], ["security", "الأمان والتكلفة"], ["audit", "الباك أب والسجل"],
 ];
 
 export function Sidebar({ active, pages, name, onSignOut }: { active: PageId; pages: [PageId, string][]; name: string; onSignOut: () => void }) {

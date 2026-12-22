@@ -98,13 +98,31 @@ Deno.serve(async (req) => {
   const { data: banned } = await admin.rpc("is_banned", { p_user: user.id });
   if (banned === true) return json(403, { error: "banned" });
 
+  // Runtime settings from the dashboard (integrity mode, AI budget, model); env values are the fallback.
+  const { data: rs } = await admin.rpc("runtime_settings");
+  const settings = (rs ?? {}) as { integrity_mode?: string; gemini_model?: string; ai_daily_budget_usd?: number; ai_spend_today_usd?: number };
+  const env = (k: string) => (k === "INTEGRITY_MODE" && settings.integrity_mode) ? settings.integrity_mode
+    : (k === "GEMINI_MODEL" && settings.gemini_model) ? settings.gemini_model : Deno.env.get(k);
+
+  // Devices blocked from the dashboard.
+  const { data: blockedDevice } = await admin.rpc("is_device_blocked", { p_device: deviceId });
+  if (blockedDevice === true) return await logEvent(admin, user.id, false, "device_blocked", null, null, deviceId, null), json(403, { error: "device_blocked" });
+
+  // Daily AI budget (USD, 0 = off): stop spending until tomorrow once reached.
+  const budget = Number(settings.ai_daily_budget_usd ?? 0);
+  if (budget > 0 && Number(settings.ai_spend_today_usd ?? 0) >= budget) {
+    return await logEvent(admin, user.id, false, "ai_budget", null, null, deviceId, null), json(503, { error: "ai_paused" });
+  }
+
   // App integrity (Play Integrity / DeviceCheck) before any AI spend. INTEGRITY_MODE: off | log (default) | enforce.
-  const mode = integrityMode((k) => Deno.env.get(k));
+  const mode = integrityMode(env);
   if (mode !== "off") {
-    const verdict = await verifyIntegrity(integrityPlatform, integrityToken, deviceId, (k) => Deno.env.get(k));
+    const verdict = await verifyIntegrity(integrityPlatform, integrityToken, deviceId, env);
     if (!verdict.ok) {
+      const block = mode === "enforce";
       console.log(`scan-receipt integrity ${mode}: ${verdict.reason} user=${user.id.slice(0, 8)}`);
-      if (mode === "enforce") return await logEvent(admin, user.id, false, "integrity_" + verdict.reason, null, null, deviceId, null), json(403, { error: "integrity_failed" });
+      await admin.rpc("log_integrity_event", { p_user: user.id, p_device: deviceId, p_platform: typeof integrityPlatform === "string" ? integrityPlatform : null, p_reason: verdict.reason, p_blocked: block });
+      if (block) return await logEvent(admin, user.id, false, "integrity_" + verdict.reason, null, null, deviceId, null), json(403, { error: "integrity_failed" });
     }
   }
 
@@ -149,7 +167,7 @@ Deno.serve(async (req) => {
   const started = Date.now();
   const usage: Usage = {};
   try {
-    const out = await runVision(buildAttempts((k) => Deno.env.get(k), EXTRACT_PROMPT, image, usage));
+    const out = await runVision(buildAttempts(env, EXTRACT_PROMPT, image, usage));
     if (!out.ok) {
       console.error("scan_failed", JSON.stringify({ tried: out.tried, errors: out.errors })); // statuses only, never the image
       throw new Error("all_providers_failed");

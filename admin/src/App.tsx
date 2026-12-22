@@ -20,6 +20,7 @@ import { Feedback } from "./pages/Feedback";
 import { Pro } from "./pages/Pro";
 import { Audit } from "./pages/Audit";
 import { Reports } from "./pages/Reports";
+import { Security } from "./pages/Security";
 
 const route = (): PageId => {
   const id = location.hash.replace(/^#\/?/, "").split("?")[0] as PageId;
@@ -57,7 +58,7 @@ export function App() {
 
   const pages = PAGES.filter(([id]) => id !== "pro" || hasPro);
   const name = (session.user.user_metadata?.full_name as string) || session.user.email || "Admin";
-  const Body = { overview: Overview, users: Users, scans: Scans, groups: Groups, campaigns: Campaigns, offers: Offers, control: Control, feedback: Feedback, pro: hasPro ? Pro : Overview, reports: Reports, audit: Audit }[page];
+  const Body = { overview: Overview, users: Users, scans: Scans, groups: Groups, campaigns: Campaigns, offers: Offers, control: Control, feedback: Feedback, pro: hasPro ? Pro : Overview, reports: Reports, security: Security, audit: Audit }[page];
   return (
     <div dir="rtl" style={{ display: "flex", flexWrap: "wrap", background: C.bg, color: C.text, minHeight: "100vh" }}>
       <Sidebar active={page} pages={pages} name={name} onSignOut={() => supabase.auth.signOut()} />
