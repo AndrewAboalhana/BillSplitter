@@ -8,6 +8,7 @@ package com.billsplitter.app.feature.groups.presentation
 import com.billsplitter.app.feature.groups.domain.model.Transfer
 
 sealed interface GroupDetailIntent {
+    data class MemberProfileClicked(val username: String) : GroupDetailIntent
     data object Refresh : GroupDetailIntent
     data object RetryClicked : GroupDetailIntent
     data object AddExpenseClicked : GroupDetailIntent

@@ -36,6 +36,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="billsplitter" android:host="join" />
+                <!-- Profile links: billsplitter://u/USERNAME (u.html opens this). -->
+                <data android:scheme="billsplitter" android:host="u" />
             </intent-filter>
         </activity>
         <!-- FCM: new token + foreground messages. -->

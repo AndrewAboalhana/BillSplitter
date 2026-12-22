@@ -38,3 +38,6 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
 
 ## Already blind-written for iOS (verify on a device via TestFlight)
 - [ ] `ImageCompressor.ios.kt`, `PlatformShare`, deep links (`billsplitter://join`), `HardwareId` (identifierForVendor).
+
+## Profile v2
+- [ ] Verify on TestFlight: profile photo picker (FileKit) + upload, share-card PNG (`PlatformShare.shareImage`), `billsplitter://u/<name>` deep link (scheme already registered for `join`; host-agnostic on iOS).

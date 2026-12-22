@@ -144,6 +144,12 @@ fun AppRoot() {
             if (pendingCode != null && navigator.current != Route.JoinGroup && navigator.current != Route.Auth) navigator.navigate(Route.JoinGroup)
         }
 
+        // Profile link / QR (billsplitter://u/name) → that person's profile.
+        val pendingProfile by pendingInvite.profile.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingProfile) {
+            if (pendingProfile != null && navigator.current != Route.PublicProfile && navigator.current != Route.Auth) navigator.navigate(Route.PublicProfile)
+        }
+
         val openSettings = { navigator.openTab(Route.Settings) }
         val openTab: (AppTab) -> Unit = { tab ->
             val target = when (tab) { AppTab.Home -> Route.Home; AppTab.Groups -> Route.Groups; AppTab.History -> Route.History; AppTab.Settings -> Route.Settings }
@@ -221,6 +227,7 @@ fun AppRoot() {
                     onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
                 )
                 Route.Settings -> SettingsScreen(
+                    onNavigateToProfile = { navigator.navigate(Route.Profile) },
                     onNavigateBack = navigator::back,
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
@@ -239,6 +246,7 @@ fun AppRoot() {
                     onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                     onNavigateToReceiptStudio = { navigator.navigate(Route.ReceiptStudio) },
+                    onNavigateToProfile = { pendingInvite.openProfile(it) },
                 )
                 Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) })
                 Route.JoinGroup -> JoinGroupScreen(
@@ -256,6 +264,22 @@ fun AppRoot() {
                     onNavigateBack = navigator::back,
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                     onNavigateToMemories = { navigator.navigate(Route.Memories) },
+                )
+                Route.Profile -> com.billsplitter.app.feature.profile.presentation.ProfileScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToEdit = { navigator.navigate(Route.ProfileEdit) },
+                    onNavigateToPublicProfile = { pendingInvite.openProfile(it) },
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                )
+                Route.ProfileEdit -> com.billsplitter.app.feature.profile.presentation.ProfileEditScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
+                )
+                Route.PublicProfile -> com.billsplitter.app.feature.profile.presentation.PublicProfileScreen(
+                    username = pendingProfile.orEmpty(),
+                    onNavigateBack = { pendingInvite.consumeProfile(); navigator.back() },
+                    onNavigateToGroup = { pendingInvite.consumeProfile(); navigator.replace(Route.GroupDetail) },
+                    onNavigateToMyProfile = { pendingInvite.consumeProfile(); navigator.replace(Route.Profile) },
                 )
                 Route.Memories -> com.billsplitter.app.feature.receipt.presentation.MemoriesScreen(
                     onNavigateBack = navigator::back,

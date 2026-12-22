@@ -8,6 +8,7 @@ package com.billsplitter.app.feature.settings.presentation
 import com.billsplitter.app.feature.settings.domain.model.ThemeMode
 
 sealed interface SettingsIntent {
+    data object ProfileClicked : SettingsIntent
     data object SignInClicked : SettingsIntent
     data object SignOutClicked : SettingsIntent
     data object SignOutConfirmed : SettingsIntent

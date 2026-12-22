@@ -86,6 +86,8 @@ import com.billsplitter.app.feature.settings.domain.usecase.RevokeAiConsentUseCa
 import com.billsplitter.app.feature.settings.presentation.SettingsViewModel
 import com.billsplitter.app.feature.summary.presentation.SummaryViewModel
 import org.koin.core.module.dsl.viewModelOf
+import com.billsplitter.app.feature.profile.presentation.ProfileViewModel
+import com.billsplitter.app.feature.profile.presentation.PublicProfileViewModel
 import com.billsplitter.app.feature.history.data.HistoryRepositoryImpl
 import com.billsplitter.app.feature.history.domain.HistoryRepository
 import com.billsplitter.app.feature.history.domain.usecase.ClearHistoryUseCase
@@ -250,6 +252,18 @@ val proModule = module {
     factory { com.billsplitter.app.feature.pro.domain.usecase.SaveSavedPersonUseCase(get()) }
     factory { com.billsplitter.app.feature.pro.domain.usecase.DeleteSavedPersonUseCase(get()) }
     viewModelOf(::ProViewModel)
+    // Profile
+    single<com.billsplitter.app.feature.profile.domain.repository.ProfileRepository> { com.billsplitter.app.feature.profile.data.ProfileRepositoryImpl(get(), get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.GetMyProfileUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.GetPublicProfileUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.CheckUsernameUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.UpdateProfileUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.SetAvatarUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.SetInstapayUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.ReportProfileUseCase(get()) }
+    factory { com.billsplitter.app.feature.profile.domain.usecase.BlockProfileUseCase(get()) }
+    viewModelOf(::ProfileViewModel)
+    viewModelOf(::PublicProfileViewModel)
 }
 
 /** Receipt Studio + Memories (themed share images; Pro styles). */

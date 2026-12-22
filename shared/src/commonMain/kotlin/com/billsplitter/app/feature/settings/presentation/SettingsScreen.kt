@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import com.billsplitter.app.core.i18n.tr
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +69,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 fun SettingsScreen(
+    onNavigateToProfile: () -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToAuth: () -> Unit,
     onNavigateToPro: () -> Unit,
@@ -84,6 +87,7 @@ fun SettingsScreen(
             SettingsUiEffect.Navigation.ToAuth -> onNavigateToAuth()
             SettingsUiEffect.Navigation.ToPro -> onNavigateToPro()
             SettingsUiEffect.Navigation.ToMemories -> onNavigateToMemories()
+            SettingsUiEffect.Navigation.ToProfile -> onNavigateToProfile()
             is SettingsUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is SettingsUiEffect.Ui.OpenUrl -> runCatching { uriHandler.openUri(effect.url) }
         }
@@ -150,7 +154,7 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
                 detail = tr("سجّل دخول عشان تمسح الفواتير بالـ AI وتعمل جروبات وتدعو أصحابك.", "Sign in to scan receipts with AI, create groups and invite your friends."),
                 action = tr("سجّل دخول / اعمل حساب", "Sign in / create account") to { onIntent(SettingsIntent.SignInClicked) },
             )
-            else -> SignedInHeader(uiState.user, uiState.quota)
+            else -> SignedInHeader(uiState.user, uiState.quota) { onIntent(SettingsIntent.ProfileClicked) }
         }
         if (uiState.user != null && !uiState.isLoading && (uiState.isPro || uiState.proEnabled)) ProCard(uiState.isPro, onIntent)
         LanguageCard(uiState, onIntent)
@@ -204,14 +208,23 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
 }
 
 @Composable
-private fun SignedInHeader(user: AuthUser, quota: ScanQuota?) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+private fun SignedInHeader(user: AuthUser, quota: ScanQuota?, onProfile: () -> Unit) {
+    // Tapping the header opens "حسابي" (profile).
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).clickable(onClick = onProfile).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         Box(Modifier.size(58.dp).clip(androidx.compose.foundation.shape.CircleShape).background(AppColors.Action), contentAlignment = Alignment.Center) {
             Text(user.displayName.trim().take(1).ifBlank { "؟" }, style = MaterialTheme.typography.titleLarge.copy(color = AppColors.OnAction, fontSize = 23.sp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(user.displayName, style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
             Text(user.email, style = MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(tr("بروفايلك", "Your profile"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Gold, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
+                // Forward chevron (AppIconView points it left in Arabic, right in English).
+                com.billsplitter.app.core.ui.AppIconView(com.billsplitter.app.core.ui.AppIcon.ChevronLeft, size = 14.dp, tint = AppColors.Gold)
+            }
         }
     }
     // Canvas: forest strip with today's scan count.

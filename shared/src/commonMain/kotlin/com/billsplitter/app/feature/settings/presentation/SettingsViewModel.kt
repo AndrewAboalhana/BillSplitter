@@ -50,6 +50,7 @@ class SettingsViewModel(
 
     override fun onIntent(intent: SettingsIntent) {
         when (intent) {
+            SettingsIntent.ProfileClicked -> sendEffect(SettingsUiEffect.Navigation.ToProfile)
             SettingsIntent.SignInClicked -> sendEffect(SettingsUiEffect.Navigation.ToAuth)
             SettingsIntent.ProClicked -> sendEffect(SettingsUiEffect.Navigation.ToPro)
             SettingsIntent.MemoriesClicked -> sendEffect(SettingsUiEffect.Navigation.ToMemories)

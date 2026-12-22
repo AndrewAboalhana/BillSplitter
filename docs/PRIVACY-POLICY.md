@@ -5,7 +5,7 @@ title: Privacy Policy — Split
 
 # Privacy Policy — Split
 
-_Last updated: 2026-12-21. Contact: **Kotlinaizer@gmail.com**_
+_Last updated: 2026-12-22. Contact: **Kotlinaizer@gmail.com**_
 
 > The hosted copy is `/privacy-policy.html` at the repo root (GitHub Pages). Keep the two in sync. Review wording with a lawyer before wide release.
 
@@ -50,6 +50,9 @@ _Last updated: 2026-12-21. Contact: **Kotlinaizer@gmail.com**_
 ## Safety and support
 - A small number of people on our team can see account information (name, email, activity, scan counts, groups you belong to) in a private admin dashboard, to give support and to stop abuse. They cannot see your password or any receipt photo. Every change made there is logged.
 - Accounts that abuse the service (for example, automated or excessive scanning) may be suspended. A suspended account cannot scan receipts.
+
+## Your profile
+You can choose a profile photo, a @username and (with Pro) a preset title and card color. Anyone you share your profile link or QR with can see your name, photo, @username, title, level, streak, badges and the groups you both belong to. Amounts, places, your friends list and your email are never shown to others; your payment (InstaPay) address is shown only to people in your groups. Turn on "Private profile" to hide it from everyone who isn't in a group with you. Photos are compressed on your device and stored in our database's file storage; removing the photo or deleting your account deletes it. You can report or block a profile; reports are reviewed by us and may lead to the name, title or photo being reset.
 
 ## Storage, backups and retention
 - Data is stored by Supabase in their cloud. An encrypted copy of the database is made daily for disaster recovery and kept for 30 days in a private, access-controlled storage area (GitHub Actions); after that it is deleted automatically.
@@ -119,6 +122,9 @@ _Last updated: 2026-12-21. Contact: **Kotlinaizer@gmail.com**_
 ## الأمان والدعم
 - عدد قليل من فريقنا يقدر يشوف بيانات الحساب (الاسم والإيميل والنشاط وعدد المسحات والجروبات اللي إنت فيها) في لوحة تحكم خاصة، علشان الدعم ومنع الإساءة. مش بيشوفوا الباسورد ولا أي صورة فاتورة، وكل تعديل هناك بيتسجّل.
 - الحسابات اللي بتسيء استخدام الخدمة (زي المسح الآلي أو الزيادة الكبيرة) ممكن تتوقف، والحساب الموقوف مش بيقدر يمسح فواتير.
+
+## البروفايل
+تقدر تختار صورة و@username، ومع Pro لقب من قايمة جاهزة ولون للكارت. أي حد تبعتله لينك بروفايلك أو الـ QR يقدر يشوف اسمك وصورتك والـ @username واللقب والمستوى والسلسلة والشارات والجروبات اللي إنتوا فيها مع بعض. المبالغ والأماكن وقايمة صحابك وإيميلك عمرهم ما بيظهروا لحد، وعنوان الدفع (إنستاباي) بيظهر بس للي معاك في جروب. لو فعّلت «بروفايل خاص» محدش هيشوفه غير اللي معاك في جروب. الصورة بتتضغط على موبايلك وبتتخزن في تخزين الملفات بتاع قاعدة بياناتنا، ولو شلتها أو مسحت حسابك بتتمسح. تقدر تبلّغ عن بروفايل أو تعمله بلوك؛ بنراجع البلاغات، وممكن نمسح الاسم أو اللقب أو الصورة.
 
 ## التخزين والنسخ الاحتياطي ومدة الحفظ
 - البيانات محفوظة عند Supabase. كل يوم بتتعمل نسخة احتياطية مشفّرة من قاعدة البيانات للطوارئ، وبتفضل ٣٠ يوم في مكان خاص (GitHub Actions) وبعدها بتتمسح لوحدها.

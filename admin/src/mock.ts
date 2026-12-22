@@ -31,6 +31,8 @@ export const fixtures: Record<string, (a: Record<string, unknown>) => unknown> =
     groups: 612, groups_7d: 41, bills_saved: 18430, bills_7d: 2104, pushes_7d: 3880, banned: 7, platforms: { android: 4386, ios: 434 }, below_min: 214,
     funnel: { signed_in: 3420, scanned: 2506, saved_bill: 2120, in_group: 868 },
     scans_30d: ok.map((v, i) => ({ day: day(13 - i), ok: v, fail: fail[i], limit: lim[i] })), scans_24h: [] }),
+  admin_profile_reports: () => [{ id: "u1", name: "Spammer", username: "spam_1", avatar_ver: 0, title: null, n: 3, last: new Date().toISOString(), reasons: ["spam", "name"] }],
+  admin_resolve_profile: () => null,
   admin_config: () => [{ platform: "android", ...cfg }, { platform: "ios", ...cfg }],
   admin_audit_log: (a) => log.slice(0, Number(a.p_limit ?? 100)),
   admin_users: () => users.map((u, i) => ({ id: `u${i}`, display_name: u[0], email: u[1], last_seen_at: iso(u[2]), platform: u[3], scans_7d: u[4], groups: u[5], banned: u[6], app_version: u[7], created_at: iso(40000) })),
