@@ -64,7 +64,8 @@ Deno.serve(async (req) => {
   const auth = await accessToken(sa);
   const dead: string[] = [];
   const errors: string[] = [];  // returned (not logged with tokens) so net._http_response shows why a send failed
-  for (const t of tokens) {
+  // All devices in parallel: one slow FCM answer must not delay the others (pg_net waits for the whole call).
+  await Promise.all(tokens.map(async (t: { token: string; platform: string }) => {
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: "POST",
       headers: { Authorization: `Bearer ${auth}`, "Content-Type": "application/json" },
@@ -83,7 +84,7 @@ Deno.serve(async (req) => {
       if ((res.status === 404 || res.status === 400) && /UNREGISTERED|INVALID_ARGUMENT/.test(err)) dead.push(t.token);
       else errors.push(`${res.status}: ${err.slice(0, 300)}`);
     }
-  }
+  }));
   if (dead.length) {
     // Through the RPC (anon key + webhook secret): works even when the service-role key can't read the table.
     const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!);

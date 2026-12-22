@@ -290,3 +290,4 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ Removed AD_ID permission merged by Firebase Analytics + disabled adid collection (Play Advertising-ID declaration = No). VERSION_CODE → 4.
 - ✅ iOS: StoreKit 2 Pro (split_pro_monthly/yearly, server-checked via App Store Server API, notifications v2 endpoint), Sign in with Apple + Google (GoogleSignIn SPM), paywall terms/privacy links, iPhone-only, CI manual signing. Owner setup: docs/IOS-STORE-SETUP.md. Swift blind-written — verify on TestFlight.
 - ✅ iOS push: FirebaseMessaging (SPM), PushBridge.swift (permission, APNs → FCM token, foreground banner, tap → group/route), IosPushTokenSource, aps-environment + background mode, send-push apns sound. Owner setup: docs/IOS-STORE-SETUP.md §6. Not tried on a device.
+- ✅ Push: pg_net timeout 5 s → 30 s (migration 20261222120000, apply with db push) + send-push sends to devices in parallel.
