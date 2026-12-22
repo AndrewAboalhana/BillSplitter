@@ -94,6 +94,8 @@ class ProViewModel(
     }
 
     private fun message(code: String) = when {
+        code.contains("belongs_to_other_account") || code.contains("token_owned_by_other") ->
+            tr("الاشتراك ده مربوط بحساب Split تاني. ادخل بالحساب اللي اشتركت بيه.", "This subscription belongs to another Split account. Sign in with the account you subscribed with.")
         code.startsWith("verify_failed:") -> tr("لقينا اشتراكك بس السيرفر لسه مأكدهوش. جرّب كمان شوية.", "We found your subscription but the server hasn't confirmed it yet. Try again shortly.") + " (${code.removePrefix("verify_failed:").take(60)})"
         else -> messageFor(code)
     }

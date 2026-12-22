@@ -27,6 +27,7 @@ Deno.serve(async (req) => {
     const r = token.startsWith("apple:")
       ? (/^apple:\d{1,30}$/.test(token) ? await syncApplePurchase(token.slice(6), u.user.id) : { ok: false as const, error: "bad_token" })
       : await syncPurchase(token, u.user.id);
+    if (!r.ok) console.warn("verify-purchase refused:", r.error);
     if (!r.ok) return json(r.error === "purchase_belongs_to_other_account" || r.error === "token_owned_by_other" ? 403 : 422, { error: r.error });
     return json(200, r);
   } catch (e) {
