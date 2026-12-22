@@ -37,10 +37,19 @@ class ReceiptScanRepositoryImpl(
     private val client: SupabaseClient,
     private val quotaRepository: ScanQuotaRepository,
     private val deviceId: com.billsplitter.app.core.platform.DeviceId,
+    private val integrity: com.billsplitter.app.core.security.AppIntegrity = com.billsplitter.app.core.security.NoIntegrity,
 ) : ReceiptScanRepository {
 
     override suspend fun scan(jpeg: ByteArray): Result<ScanResult> = try {
-        val response = client.callFunction("scan-receipt", buildJsonObject { put("image_base64", Base64.encode(jpeg)); put("device_id", deviceId.value) })
+        // Integrity proof bound to this device + 10-minute window (server: INTEGRITY_MODE). Failure never blocks here.
+        val nonce = Base64.UrlSafe.encode(
+            com.billsplitter.app.core.security.IntegrityNonce.input(deviceId.value, com.billsplitter.app.core.security.IntegrityNonce.bucket(kotlin.time.Clock.System.now().toEpochMilliseconds())).encodeToByteArray(),
+        ).trimEnd('=')
+        val proof = runCatching { integrity.proof(nonce) }.getOrNull()
+        val response = client.callFunction("scan-receipt", buildJsonObject {
+            put("image_base64", Base64.encode(jpeg)); put("device_id", deviceId.value)
+            if (proof != null) { put("integrity_platform", proof.platform); put("integrity_token", proof.token) }
+        })
         val used = response["used"]?.jsonPrimitive?.intOrNull
         val limit = response["limit"]?.jsonPrimitive?.intOrNull
         if (used != null && limit != null) quotaRepository.update(ScanQuota(used, limit))

@@ -15,6 +15,8 @@ import org.koin.dsl.module
 
 actual val platformModule: Module = module {
     single { KeyValueStore() }
+    single<com.billsplitter.app.core.security.SecureStore> { com.billsplitter.app.core.security.IosSecureStore(get()) }
+    single<com.billsplitter.app.core.security.AppIntegrity> { com.billsplitter.app.core.security.IosDeviceCheck }
     single { com.billsplitter.app.core.platform.LocalFiles() }
     single { com.billsplitter.app.core.platform.HardwareId() }
     single { PlatformShare() }

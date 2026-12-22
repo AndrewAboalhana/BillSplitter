@@ -16,6 +16,8 @@ import org.koin.dsl.module
 
 actual val platformModule: Module = module {
     single { KeyValueStore(androidContext()) }
+    single<com.billsplitter.app.core.security.SecureStore> { com.billsplitter.app.core.security.AndroidSecureStore(androidContext()) }
+    single<com.billsplitter.app.core.security.AppIntegrity> { com.billsplitter.app.core.security.PlayIntegrity(androidContext(), get<com.billsplitter.app.core.backend.BackendConfig>().playCloudProject) }
     single { com.billsplitter.app.core.platform.LocalFiles(androidContext()) }
     single { com.billsplitter.app.core.platform.HardwareId(androidContext()) }
     single { PlatformShare(androidContext()) }

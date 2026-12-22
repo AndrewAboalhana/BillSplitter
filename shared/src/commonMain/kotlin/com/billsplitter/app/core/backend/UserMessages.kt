@@ -31,6 +31,7 @@ fun Throwable.toUserMessage(): String {
         "memory_limit" -> tr("وصلت للحد الأقصى من الذكريات (200). امسح شوية الأول", "You've reached the memories limit (200). Delete a few first")
         "too_large" -> tr("الفاتورة كبيرة قوي على الحفظ", "The receipt is too large to save")
         "banned" -> tr("الحساب ده موقوف. لو شايف إن ده غلط، كلّمنا.", "This account is suspended. If you think this is a mistake, contact us.")
+        "integrity_failed" -> tr("مقدرناش نتأكد إن ده التطبيق الأصلي على جهاز سليم. نزّل Split من المتجر وجرّب تاني.", "We couldn't verify this is the official app on a genuine device. Install Split from the store and try again.")
         "group_limit" -> tr("الخطة المجانية فيها جروب واحد تعمله بنفسك. تقدر تنضم لجروبات صحابك عادي.", "The free plan lets you create one group. You can still join your friends' groups.")
         "invalid_name" -> tr("الاسم مش مقبول — من 1 لـ 60 حرف", "The name isn't accepted — 1 to 60 characters")
         "invalid_title" -> tr("اكتب عنوان للمصروف", "Enter a title for the expense")

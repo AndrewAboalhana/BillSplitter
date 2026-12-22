@@ -22,3 +22,8 @@ Day 0: internal upload + store forms → Day 0–1: closed test with 12+ testers
 
 ## Common rejections
 Missing privacy policy / Data-safety mismatch (declare the photo sharing); permissions rationale (we only use camera through the picker and INTERNET); metadata mentioning other brands.
+
+## App integrity (anti-abuse for scan-receipt)
+- GitHub secret `PLAY_CLOUD_PROJECT` = the Google Cloud **project number** (not id) linked in Play Console › App integrity. Public value; blank turns the proof off.
+- Play Console › App integrity › Play Integrity API: link that Cloud project. Google Cloud: enable "Google Play Integrity API" and give the service account in `GOOGLE_SERVICE_ACCOUNT_*` access (same SA as purchases).
+- Supabase secret `INTEGRITY_MODE`: `log` (default — check and log only) → watch `scan-receipt` logs for a few days → `enforce`.

@@ -301,3 +301,9 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ⚠️ Compiled only in CI; not tried on a device (photo picker, share card PNG, deep link `billsplitter://u/`).
 - ✅ Figma page with the 5 profile frames (AR): Free `114:2`, Pro `114:161`, Public `114:356`, Edit `114:492`, Share card `114:577`. 🔲 rename frames/page + EN mirror + the new @username search field (Figma MCP Starter limit hit).
 - ✅ Tap a group member (with a @username) → their profile (`group_member_usernames`); exact @username search on the profile screen; profile lookups capped at 30/min (`20261222160000_profile_lookup.sql`, 👤 `supabase db push`).
+
+## Security hardening (branch `feat/security`)
+- ✅ Session tokens encrypted at rest: Android Keystore AES-256-GCM (`AndroidSecureStore`), iOS Keychain (`SecurityBridge.swift`); one-time migration from the plain store.
+- ✅ App integrity on `scan-receipt`: Play Integrity (nonce = device + 10-min window, PLAY_RECOGNIZED, device integrity) / DeviceCheck. `INTEGRITY_MODE` off | log (default) | enforce. Tests `_shared/integrity_test.ts`.
+- 👤 Setup: `PLAY_CLOUD_PROJECT` GitHub secret + Play Integrity API linked/enabled; Apple DeviceCheck key → `APPLE_DC_KEY_ID`, `APPLE_DC_KEY_P8`, `APPLE_TEAM_ID`; deploy `scan-receipt`; after a few clean days set `INTEGRITY_MODE=enforce`.
+- ⚠️ Not verified on a device (Keystore migration, Play Integrity token, Keychain/DeviceCheck — iOS Swift compiles only in the TestFlight workflow).

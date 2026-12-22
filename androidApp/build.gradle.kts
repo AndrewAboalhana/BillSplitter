@@ -17,6 +17,8 @@ val supabaseUrl = backendValue("SUPABASE_URL")
 val supabaseAnonKey = backendValue("SUPABASE_ANON_KEY")
 // Google OAuth *Web* client id (public) for native Google sign-in; empty → button hidden.
 val googleWebClientId = backendValue("GOOGLE_WEB_CLIENT_ID")
+// Google Cloud project *number* (public) for Play Integrity; blank → integrity proof off.
+val playCloudProject = backendValue("PLAY_CLOUD_PROJECT").toLongOrNull() ?: 0L
 
 android {
     namespace = "com.billsplitter.app.android"
@@ -31,6 +33,7 @@ android {
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
+        buildConfigField("long", "PLAY_CLOUD_PROJECT", "${playCloudProject}L")
     }
 
     buildFeatures { buildConfig = true }

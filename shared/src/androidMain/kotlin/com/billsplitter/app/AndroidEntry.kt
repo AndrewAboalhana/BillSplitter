@@ -25,10 +25,11 @@ fun startAppKoin(
     pushTokenSource: com.billsplitter.app.core.push.PushTokenSource? = null,
     versionCode: Int = Int.MAX_VALUE,
     versionName: String = "",
+    playCloudProject: Long = 0L,
 ) {
     startKoin {
         androidContext(app)
-        installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey, googleWebClientId), com.billsplitter.app.core.app.AppInfo("android", versionCode, versionName))
+        installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey, googleWebClientId, playCloudProject), com.billsplitter.app.core.app.AppInfo("android", versionCode, versionName))
         if (pushTokenSource != null) modules(org.koin.dsl.module { single<com.billsplitter.app.core.push.PushTokenSource> { pushTokenSource } })
     }
 }
