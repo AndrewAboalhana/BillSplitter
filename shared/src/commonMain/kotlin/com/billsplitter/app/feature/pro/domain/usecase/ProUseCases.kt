@@ -62,9 +62,15 @@ class RestorePurchasesUseCase(private val billing: PlatformBilling, private val 
     suspend operator fun invoke(): PurchaseResult {
         val tokens = runCatching { billing.ownedTokens() }.getOrDefault(emptyList())
         var pro = false
-        for (t in tokens) repo.verify(t).onSuccess { if (it) pro = true }
+        var error: String? = null
+        for (t in tokens) repo.verify(t).onSuccess { if (it) pro = true }.onFailure { error = it.message ?: "verify_failed" }
         repo.refresh()
-        return if (pro || repo.state.value.isPro) PurchaseResult.Success else PurchaseResult.Cancelled
+        return when {
+            pro || repo.state.value.isPro -> PurchaseResult.Success
+            // The store has a subscription but the server refused it: show why (not "nothing found").
+            error != null -> PurchaseResult.Failed("verify_failed:$error")
+            else -> PurchaseResult.Cancelled
+        }
     }
 }
 

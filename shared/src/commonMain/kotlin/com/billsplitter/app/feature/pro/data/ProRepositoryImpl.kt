@@ -87,7 +87,10 @@ class ProRepositoryImpl(
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Result.failure(e)
+        // Keep the server's short reason (e.g. "upstream_error: apple_401") so support can tell what failed.
+        val be = e as? com.billsplitter.app.core.backend.BackendException
+        val detail = be?.body?.get("detail")?.jsonPrimitive?.contentOrNull
+        Result.failure(Exception(listOfNotNull(be?.code ?: e.message, detail).joinToString(": ")))
     }
 
     override fun clear() {

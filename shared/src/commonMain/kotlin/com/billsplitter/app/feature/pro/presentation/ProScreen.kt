@@ -169,7 +169,10 @@ private fun PaywallContent(uiState: ProUiState, snackbar: SnackbarHostState, onI
                 }
             }
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
+        // Same toast as every other screen (ToastPill uses theme tokens → right in dark and light).
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 16.dp, start = 20.dp, end = 20.dp)) { data ->
+            Box(Modifier.fillMaxWidth()) { com.billsplitter.app.core.ui.ToastPill(data.visuals.message) }
+        }
     }
 }
 
