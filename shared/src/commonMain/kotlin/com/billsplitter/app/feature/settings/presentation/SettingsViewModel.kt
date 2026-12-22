@@ -34,6 +34,7 @@ class SettingsViewModel(
     private val setLanguage: com.billsplitter.app.feature.settings.domain.usecase.SetLanguageUseCase,
     observePro: com.billsplitter.app.feature.pro.domain.usecase.ObserveProStateUseCase,
     private val refreshPro: com.billsplitter.app.feature.pro.domain.usecase.RefreshProUseCase,
+    private val getMyProfile: com.billsplitter.app.feature.profile.domain.usecase.GetMyProfileUseCase,
 ) : BaseViewModel<SettingsIntent, SettingsUiState, SettingsUiEffect>(SettingsUiState()) {
 
     init {
@@ -42,7 +43,8 @@ class SettingsViewModel(
             combine(observeUser(), observeQuota(), observeSettings()) { u, q, s -> Triple(u, q, s) }.collect { (u, q, s) ->
                 val signedInNow = u != null && uiState.value.user == null
                 setState { copy(user = u, quota = q, aiConsentGiven = s.aiConsentGiven, theme = s.theme, language = s.language) }
-                if (signedInNow) { loadInstapay(); refreshPro() }
+                if (signedInNow) { loadInstapay(); refreshPro(); loadAvatar() }
+                if (u == null) setState { copy(avatarUrl = null) }
             }
         }
         viewModelScope.launch { observePro().collect { p -> setState { copy(isPro = p.isPro) } } }
@@ -51,6 +53,7 @@ class SettingsViewModel(
     override fun onIntent(intent: SettingsIntent) {
         when (intent) {
             SettingsIntent.ProfileClicked -> sendEffect(SettingsUiEffect.Navigation.ToProfile)
+            SettingsIntent.Shown -> if (uiState.value.user != null) loadAvatar()
             SettingsIntent.SignInClicked -> sendEffect(SettingsUiEffect.Navigation.ToAuth)
             SettingsIntent.ProClicked -> sendEffect(SettingsUiEffect.Navigation.ToPro)
             SettingsIntent.MemoriesClicked -> sendEffect(SettingsUiEffect.Navigation.ToMemories)
@@ -114,5 +117,10 @@ class SettingsViewModel(
 
     private companion object {
         const val PRIVACY_URL = "https://andrewaboalhana.github.io/BillSplitter/privacy-policy.html"
+    }
+
+    /** Profile photo for the header (changes made on the profile screen show when this tab is shown again). */
+    private fun loadAvatar() {
+        viewModelScope.launch { getMyProfile().onSuccess { p -> setState { copy(avatarUrl = p.avatarUrl) } } }
     }
 }

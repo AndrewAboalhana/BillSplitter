@@ -27,6 +27,8 @@ data class Member(
     val instapayAddress: String? = null,
     /** Public @username when the member has an account and picked one (tap opens their profile). */
     val username: String? = null,
+    /** Profile photo URL (null = initial). */
+    val avatarUrl: String? = null,
 )
 
 data class GroupExpense(
