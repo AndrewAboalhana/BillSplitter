@@ -166,7 +166,7 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                     }
                     uiState.members.forEachIndexed { mi, m ->
                         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            PayerAvatar(m.name, mi)
+                            PayerAvatar(m.name, mi, m.avatarUrl)
                             Text(m.name + if (m.isMe) tr(" (انت)", " (you)") else "", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp), modifier = Modifier.weight(1f), maxLines = 1)
                             if (uiState.multiPayer) {
                                 AppField(uiState.payerAmounts[m.id].orEmpty(), { onIntent(AddExpenseIntent.PayerAmountChanged(m.id, it)) }, "0", Modifier.width(110.dp), keyboardType = KeyboardType.Decimal, textAlign = androidx.compose.ui.text.style.TextAlign.End)
@@ -229,13 +229,14 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
 
 /** 36dp initial avatar (lime, mint, peach, blue cycle) for the payer rows. */
 @Composable
-private fun PayerAvatar(name: String, index: Int) {
+private fun PayerAvatar(name: String, index: Int, photoUrl: String? = null) {
     val (bg, fg) = when (index % 4) {
         0 -> AppColors.Action to AppColors.OnAction
         1 -> AppColors.Mint to AppColors.OnMint
         2 -> AppColors.Peach to AppColors.OnPeach
         else -> androidx.compose.ui.graphics.Color(0xFFE6ECF7) to androidx.compose.ui.graphics.Color(0xFF2B4C7E)
     }
+    if (photoUrl != null) { com.billsplitter.app.feature.profile.presentation.AvatarImage(photoUrl, name, 36.dp, bg, fg); return }
     Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(bg), contentAlignment = androidx.compose.ui.Alignment.Center) {
         Text(name.trim().take(1).ifBlank { "؟" }, style = MaterialTheme.typography.titleSmall.copy(color = fg))
     }

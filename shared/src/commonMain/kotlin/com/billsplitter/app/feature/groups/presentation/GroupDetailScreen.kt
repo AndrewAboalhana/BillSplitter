@@ -485,7 +485,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         d.members.forEachIndexed { mi, m ->
                             // Fixed 84dp column: long names ellipsize, amount on its own line, so nothing overlaps or gets cut.
                             Column(Modifier.width(84.dp), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                InitialAvatar(m.name, mi, 48.dp)
+                                InitialAvatar(m.name, mi, 48.dp, m.avatarUrl)
                                 Text(
                                     if (m.isMe) tr("أنت", "You") else m.name,
                                     style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
