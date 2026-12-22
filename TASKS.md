@@ -321,4 +321,5 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ Dashboard «التحكم في التطبيق»: new flags, rollout editor per flag, maintenance switch, values.
 - 👤 `supabase db push` + `supabase functions deploy scan-receipt` + rebuild/upload dashboard. The new flags only work from this build on (older builds ignore them).
 - ⚠️ Not verified on a device (maintenance screen, resume refresh).
-- 🔲 iOS min/latest version editor on the Control page (Android only today); canvas artboards for the new Control sections.
+- ✅ Control page: update card has Android / iOS tabs (min + latest version + store link per platform); iOS store link seeded (`20261222210000_ios_store_url.sql`).
+- 🔲 Canvas artboards for the new Control sections.

@@ -27,23 +27,31 @@ const UNTIL: [string, string][] = [["2h", "ساعتين"], ["tonight", "لحد 1
 
 export function Control() {
   const cfg = useRpc<Cfg[]>("admin_config");
-  const vc = useRpc<Record<string, number>>("admin_version_counts", { p_platform: "android" });
+  // Version + store link are per platform; everything else is saved to both rows.
+  const [plat, setPlat] = useState<"android" | "ios">("android");
+  const vc = useRpc<Record<string, number>>("admin_version_counts", { p_platform: plat });
   const a = cfg.data?.find((c) => c.platform === "android") ?? cfg.data?.[0];
+  const pv = cfg.data?.find((c) => c.platform === plat);
   const [msg, setMsg] = useState<string | null>(null);
   const [banner, setBanner] = useState({ ar: "", en: "", kind: "warning" as "info" | "warning", until: "tonight" });
   const [maint, setMaint] = useState({ ar: "", en: "" });
   const [vals, setVals] = useState<Record<string, string>>({});
   const [roll, setRoll] = useState<{ key: string; pct: string; min: string; users: string } | null>(null);
   const [ver, setVer] = useState({ min: "", latest: "" });
-  const [sup, setSup] = useState({ email: "", store: "" });
+  const [sup, setSup] = useState({ email: "" });
+  const [store, setStore] = useState("");
   useEffect(() => {
     if (!a) return;
     setBanner((b) => ({ ...b, ar: a.banner_ar, en: a.banner_en, kind: a.banner_kind }));
     setMaint({ ar: a.maintenance_ar ?? "", en: a.maintenance_en ?? "" });
     setVals(a.config_values ?? {});
-    setVer({ min: String(a.min_version), latest: String(a.latest_version) });
-    setSup({ email: a.support_email, store: a.store_url });
+    setSup({ email: a.support_email });
   }, [a?.platform, cfg.data]);
+  useEffect(() => {
+    if (!pv) return;
+    setVer({ min: String(pv.min_version), latest: String(pv.latest_version) });
+    setStore(pv.store_url ?? "");
+  }, [plat, cfg.data]);
 
   const counts = useMemo(() => {
     const c = vc.data ?? {}; const min = Number(ver.min) || 0, latest = Number(ver.latest) || 0;
@@ -126,11 +134,20 @@ export function Control() {
         </section>
 
         <section style={{ ...card, gap: 14 }}>
-          <h2 style={h2}>التحديث (Android)</h2>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <h2 style={h2}>التحديث</h2>
+            <Pills options={[["android", "Android"], ["ios", "iOS"]]} value={plat} onChange={(v) => setPlat(v)} />
+          </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 12 }}>
             <label style={label}>أقل نسخة مسموحة (إجباري)<input inputMode="numeric" value={ver.min} onChange={(e) => setVer({ ...ver, min: e.target.value.replace(/\D/g, "") })} style={input} /></label>
             <label style={label}>آخر نسخة (اقتراح)<input inputMode="numeric" value={ver.latest} onChange={(e) => setVer({ ...ver, latest: e.target.value.replace(/\D/g, "") })} style={input} /></label>
           </div>
+          <label style={label}>{plat === "ios" ? "رابط App Store" : "رابط Google Play"}
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto", gap: 8 }}>
+              <input dir="ltr" value={store} placeholder={plat === "ios" ? "https://apps.apple.com/app/id6850379074" : "https://play.google.com/store/apps/details?id=com.aa.split"} onChange={(e) => setStore(e.target.value)} style={{ ...input, width: "100%", minWidth: 0 }} />
+              <Btn kind="secondary" disabled={store.trim() === (pv?.store_url ?? "")} onClick={() => patch({ store_url: store.trim() }, plat, "الرابط اتحفظ")}>احفظ</Btn>
+            </div>
+          </label>
           <div style={{ background: C.redBg, color: C.redText, borderRadius: 16, padding: "12px 14px", fontSize: 14 }}>{n(counts.blocked)} مستخدم نشط هيتقفل عليهم التطبيق لحد ما يحدّثوا</div>
           <div style={{ background: C.inner, borderRadius: 16, padding: "12px 14px", fontSize: 14, color: C.text3 }}>{n(counts.nudged)} هيشوفوا رسالة «فيه تحديث جديد»</div>
           <div><Btn onClick={() => {
@@ -140,17 +157,16 @@ export function Control() {
             const latest = Math.max(Number(ver.latest) || min, min);
             setVer({ min: String(min), latest: String(latest) });
             if (counts.blocked && !confirm(`${counts.blocked} مستخدم هيتقفل عليهم التطبيق. نكمل؟`)) return;
-            patch({ min_version: min, latest_version: latest }, "android", "النسخ اتحفظت");
+            patch({ min_version: min, latest_version: latest }, plat, `نسخ ${plat === "ios" ? "iOS" : "Android"} اتحفظت`);
           }}>احفظ النسخ</Btn></div>
           {msg && <span style={{ fontSize: 13, color: C.lime }}>{msg}</span>}
         </section>
 
         <section style={{ ...card, gap: 14 }}>
-          <h2 style={h2}>الدعم والمتجر</h2>
+          <h2 style={h2}>الدعم</h2>
           <label style={label}>إيميل الدعم («ابعتلنا رأيك»)<input dir="ltr" type="email" value={sup.email} onChange={(e) => setSup({ ...sup, email: e.target.value })} placeholder="support@your-domain.com" style={input} /></label>
-          <label style={label}>رابط Google Play<input dir="ltr" value={sup.store} onChange={(e) => setSup({ ...sup, store: e.target.value })} style={input} /></label>
           <span style={{ fontSize: 12, color: C.text2 }}>لو الإيميل فاضي، زرار «ابعتلنا رأيك» مش بيظهر.</span>
-          <div><Btn onClick={async () => { await patch({ support_email: sup.email.trim() }, null, "اتحفظ"); await patch({ store_url: sup.store.trim() }, "android", "اتحفظ"); }}>احفظ</Btn></div>
+          <div><Btn onClick={() => patch({ support_email: sup.email.trim() }, null, "اتحفظ")}>احفظ</Btn></div>
         </section>
       </Grid>
     </Page>
