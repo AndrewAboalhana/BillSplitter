@@ -119,6 +119,13 @@ private fun AuthContent(uiState: AuthUiState, snackbar: SnackbarHostState, onInt
             style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp), textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().clickable { onIntent(AuthIntent.BackClicked) }.padding(vertical = 6.dp),
         )
+        // Terms, community rules and privacy policy live on one page (App Review 1.2 and 5.1.1).
+        val uri = androidx.compose.ui.platform.LocalUriHandler.current
+        Text(
+            tr("بدخولك أنت موافق على الشروط وسياسة الخصوصية", "By signing in you agree to the terms and privacy policy"),
+            style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 12.sp, textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clickable { runCatching { uri.openUri("https://andrewaboalhana.github.io/BillSplitter/privacy-policy.html#rules") } }.padding(vertical = 4.dp),
+        )
     }
 }
 
@@ -160,7 +167,8 @@ private fun SocialButtons(busy: Boolean, onIntent: (AuthIntent) -> Unit) {
         Text("G", style = MaterialTheme.typography.titleMedium.copy(color = androidx.compose.ui.graphics.Color(0xFF4285F4), fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
     }) { launch(com.billsplitter.app.core.auth.SocialProvider.Google) }
     if (social.appleAvailable) SocialPill(tr("كمّل بـ Apple", "Continue with Apple"), androidx.compose.ui.graphics.Color.Black, androidx.compose.ui.graphics.Color.White, border = false, mark = {
-        Text("\uF8FF", style = MaterialTheme.typography.titleMedium.copy(color = androidx.compose.ui.graphics.Color.White))
+        // The Apple mark lives only in the iOS system font; our own font would draw an empty box.
+        Text("\uF8FF", style = MaterialTheme.typography.titleMedium.copy(color = androidx.compose.ui.graphics.Color.White, fontFamily = androidx.compose.ui.text.font.FontFamily.Default))
     }) { launch(com.billsplitter.app.core.auth.SocialProvider.Apple) }
 }
 

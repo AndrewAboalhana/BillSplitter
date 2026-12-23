@@ -22,6 +22,8 @@ interface IosSocialHandler {
     fun isAvailable(provider: String): Boolean
     fun sha256Hex(text: String): String
     fun signIn(provider: String, hashedNonce: String, callback: IosSocialCallback)
+    /** Apple sheet again; [callback] gets the single-use authorization code as idToken. */
+    fun appleAuthorizationCode(callback: IosSocialCallback)
 }
 
 /** Set from Swift at launch: IosSocialBridge.shared.handler = SocialBridge() */
@@ -53,5 +55,22 @@ private class IosSocialSignIn : SocialSignIn {
                 }
             })
         }
+    }
+}
+
+/** Used by account deletion only (see [AppleAuthCode]). */
+object IosAppleAuthCode : AppleAuthCode {
+    override val available: Boolean get() = IosSocialBridge.handler?.isAvailable(SocialProvider.Apple.key) == true
+
+    override suspend fun request(): String {
+        val handler = IosSocialBridge.handler ?: error("unavailable")
+        return suspendCancellableCoroutine<Result<String>> { cont ->
+            handler.appleAuthorizationCode(object : IosSocialCallback {
+                override fun onResult(idToken: String?, name: String?, error: String?) {
+                    if (!cont.isActive) return
+                    cont.resume(if (idToken != null) Result.success(idToken) else Result.failure(if (error == "cancelled") SocialCancelled() else IllegalStateException(error ?: "failed")))
+                }
+            })
+        }.getOrThrow()
     }
 }

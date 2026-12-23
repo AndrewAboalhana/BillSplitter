@@ -5,7 +5,7 @@ title: Privacy Policy — Split
 
 # Privacy Policy — Split
 
-_Last updated: 2026-12-22. Contact: **Kotlinaizer@gmail.com**_
+_Last updated: 2026-12-23. Contact: **Kotlinaizer@gmail.com**_
 
 > The hosted copy is `/privacy-policy.html` at the repo root (GitHub Pages). Keep the two in sync. Review wording with a lawyer before wide release.
 
@@ -21,7 +21,7 @@ _Last updated: 2026-12-22. Contact: **Kotlinaizer@gmail.com**_
 ## Accounts and sign-in
 - You can use the app as a guest; a guest uses an anonymous account so the scan limit works.
 - Email sign-in: your email, display name and password (stored only as a salted hash by Supabase Auth).
-- **Sign in with Google**: Google shares your name, email address and a sign-in token with us; we never see your Google password. (Sign in with Apple, when available on iOS, works the same way and you may hide your email.)
+- **Sign in with Google**: Google shares your name, email address and a sign-in token with us; we never see your Google password. (Sign in with Apple on iPhone works the same way and you may hide your email.)
 - Optional InstaPay address you add in Settings is shown only to members of your groups so they can pay you.
 - When you open the app we record the last time your account was active, your platform (Android or iOS) and the app version. We use this to know which versions are still in use, to require an update when an old version stops working, and for overall activity counts.
 
@@ -59,14 +59,14 @@ You can choose a profile photo, a @username and (with Pro) a preset title and ca
 - We keep account data while your account exists. When you delete your account it is removed from the live database right away and disappears from backups within 30 days.
 
 ## Split Pro (subscription)
-- Pro is an optional monthly or yearly subscription (with a free trial) bought through Google Play (Apple App Store on iPhone, when available). We never see your card or payment details; the store handles payment.
-- To activate Pro, the app sends the store's purchase token to our server, which verifies it with Google and stores your Pro status (active, expiry, store order id) on your account. Google tells our server about renewals and cancellations.
+- Pro is an optional monthly or yearly subscription (with a free trial) bought through Google Play on Android or the Apple App Store on iPhone. We never see your card or payment details; the store handles payment.
+- To activate Pro, the app sends the store's purchase token to our server, which verifies it with Google or Apple and stores your Pro status (active, expiry, store order id) on your account. The store tells our server about renewals and cancellations. Deleting your account does not cancel a store subscription: cancel it in the store.
 - Pro-only data saved on your account: saved friend names, custom receipt themes and saved receipts ("memories", up to 200, including a signature you draw, your InstaPay address if you add the QR, and stickers). They are deleted with your account; if Pro ends they are kept but hidden until you renew, and you can delete them anytime.
 - Receipt images you share, and any photo you pick as a receipt background, stay on your device and go only to the app you choose; we don't upload them.
 - Our team can also grant Pro to an account by hand (for example as a gift or for support); this is recorded on the account.
 
 ## Service providers
-- Supabase (database, authentication, server functions), Google Gemini, OpenAI and Anthropic (receipt reading; the backups are used only if Gemini is unavailable), Google Firebase (Cloud Messaging, Crashlytics, Analytics), Google Sign-In (optional sign-in), Google Play Billing (subscriptions), GitHub (encrypted backups). Each processes data only to provide its service.
+- Supabase (database, authentication, server functions), Google Gemini, OpenAI and Anthropic (receipt reading; the backups are used only if Gemini is unavailable), Google Firebase (Cloud Messaging, Crashlytics, Analytics), Google Sign-In and Sign in with Apple (optional sign-in), Google Play Billing and the Apple App Store (subscriptions), Google Play Integrity and Apple DeviceCheck (checking that a scan comes from the real app), GitHub (encrypted backups). Each processes data only to provide its service.
 
 ## Your choices
 - Delete your account in the app (Account → Delete account): your account, profile, saved bills and push tokens are deleted; group history stays as described above.
@@ -75,6 +75,9 @@ You can choose a profile photo, a @username and (with Pro) a preset title and ca
 
 ## Children
 - The app is not directed to children under 13 and we do not knowingly collect their data.
+
+## Terms and community rules
+- Split lets people see each other's names, photos and group names. Offensive, hateful, sexual or threatening content, and abuse of other people, are not allowed. Listed words are refused automatically. You can report or block a profile in the app, or email Kotlinaizer@gmail.com. We aim to review reports within 24 hours, and we remove the content and suspend accounts that break these rules.
 
 ## Changes
 - We will update this page when the app's data practices change and show the new date above.
@@ -131,14 +134,14 @@ You can choose a profile photo, a @username and (with Pro) a preset title and ca
 - بنحتفظ ببيانات الحساب طول ما الحساب موجود. لما تمسح حسابك بيتمسح فوراً من قاعدة البيانات، ويختفي من النسخ الاحتياطية خلال ٣٠ يوم.
 
 ## Split Pro (الاشتراك)
-- Pro اشتراك شهري أو سنوي اختياري (بفترة تجربة مجانية) بيتم من Google Play (ومن App Store على الآيفون لما يتوفر). إحنا مش بنشوف بيانات الكارت أو الدفع؛ المتجر هو اللي بيتعامل معاها.
-- علشان Pro يتفعّل، التطبيق بيبعت رمز الشراء للسيرفر بتاعنا، واللي بيتأكد منه مع Google ويحفظ حالة اشتراكك (شغال، تاريخ الانتهاء، رقم الطلب) على حسابك. Google بتبلّغ السيرفر بالتجديد والإلغاء.
+- Pro اشتراك شهري أو سنوي اختياري (بفترة تجربة مجانية) بيتم من Google Play على الأندرويد أو من App Store على الآيفون. إحنا مش بنشوف بيانات الكارت أو الدفع؛ المتجر هو اللي بيتعامل معاها.
+- علشان Pro يتفعّل، التطبيق بيبعت رمز الشراء للسيرفر بتاعنا، واللي بيتأكد منه مع Google أو Apple ويحفظ حالة اشتراكك (شغال، تاريخ الانتهاء، رقم الطلب) على حسابك. المتجر بيبلّغ السيرفر بالتجديد والإلغاء. مسح الحساب مش بيلغي اشتراك المتجر: الغيه من المتجر.
 - بيانات Pro المحفوظة على حسابك: أسماء صحابك المحفوظة، ثيمات الفاتورة بتاعتك، والفواتير المحفوظة («ذكرياتي»، لحد 200، ومعاها توقيعك وعنوان إنستاباي لو حطّيت الـ QR والستيكرز). بتتمسح مع حسابك؛ ولو Pro خلص بتفضل محفوظة ومخفية لحد ما تجدد، وتقدر تمسحها في أي وقت.
 - صور الفواتير اللي بتشاركها، وأي صورة بتختارها خلفية للفاتورة، بتفضل على موبايلك وبتروح للتطبيق اللي تختاره؛ مش بنرفعها.
 - فريقنا ممكن كمان يدّي Pro لحساب بإيده (زي هدية أو للدعم)، وده بيتسجّل على الحساب.
 
 ## مقدّمو الخدمة
-- Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini وOpenAI وAnthropic (قراءة الفواتير، والأخيرين بس لو Gemini مش متاح)، Google Firebase (الإشعارات وتقارير الأعطال والإحصائيات)، Google Sign-In (دخول اختياري)، Google Play Billing (الاشتراكات)، GitHub (النسخ الاحتياطية المشفّرة).
+- Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini وOpenAI وAnthropic (قراءة الفواتير، والأخيرين بس لو Gemini مش متاح)، Google Firebase (الإشعارات وتقارير الأعطال والإحصائيات)، Google Sign-In وSign in with Apple (دخول اختياري)، Google Play Billing وApple App Store (الاشتراكات)، Google Play Integrity وApple DeviceCheck (التأكد إن المسح جاي من التطبيق الأصلي)، GitHub (النسخ الاحتياطية المشفّرة).
 
 ## اختياراتك
 - امسح حسابك من التطبيق (حسابي ← امسح الحساب): الحساب والبروفايل والفواتير المحفوظة وتوكنات الإشعارات بيتمسحوا، وتاريخ الجروبات بيفضل زي ما اتشرح فوق.
@@ -146,6 +149,9 @@ You can choose a profile photo, a @username and (with Pro) a preset title and ca
 
 ## الأطفال
 - التطبيق مش موجّه للأطفال أقل من ١٣ سنة.
+
+## الشروط وقواعد الاستخدام
+- في Split الناس بتشوف أسماء وصور بعض وأسماء الجروبات. ممنوع أي محتوى مسيء أو فيه كراهية أو جنسي أو تهديد، وممنوع مضايقة أي حد. الكلمات الممنوعة بتترفض تلقائي. تقدر تبلّغ عن أي بروفايل أو تعمله بلوك من التطبيق، أو تبعتلنا على Kotlinaizer@gmail.com. بنحاول نراجع البلاغات خلال ٢٤ ساعة، وبنشيل المحتوى ونوقف الحسابات اللي بتخالف.
 
 ## التغييرات
 - هنحدّث الصفحة دي لما طريقة تعاملنا مع البيانات تتغير، وهنكتب التاريخ الجديد فوق.

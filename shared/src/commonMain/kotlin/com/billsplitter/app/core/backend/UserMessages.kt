@@ -36,6 +36,7 @@ fun Throwable.toUserMessage(): String {
         "feature_off" -> tr("الميزة دي متوقفة مؤقتاً. جرّب كمان شوية.", "This feature is paused for now. Try again later.")
         "ai_paused" -> tr("المسح واقف مؤقتاً النهارده. جرّب بكرة أو ضيف الأصناف بإيدك.", "Scanning is paused for today. Try tomorrow or add the items by hand.")
         "group_limit" -> tr("الخطة المجانية فيها جروب واحد تعمله بنفسك. تقدر تنضم لجروبات صحابك عادي.", "The free plan lets you create one group. You can still join your friends' groups.")
+        "name_not_allowed" -> tr("الاسم ده فيه كلمة مش مسموحة، جرّب غيره", "That name contains a word that isn't allowed, try another")
         "invalid_name" -> tr("الاسم مش مقبول — من 1 لـ 60 حرف", "The name isn't accepted — 1 to 60 characters")
         "invalid_title" -> tr("اكتب عنوان للمصروف", "Enter a title for the expense")
         "invalid_amount" -> tr("المبلغ لازم يكون أكبر من صفر", "The amount must be greater than zero")

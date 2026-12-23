@@ -106,8 +106,8 @@ private fun ConsentCard(onAccept: () -> Unit, onDismiss: () -> Unit) {
         Text(tr("نبعت صورة الفاتورة للمعالجة؟", "Send the receipt photo for processing?"), style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp))
         Text(
             tr(
-                "علشان نطلع الأصناف، الصورة بتتبعت مشفّرة لسيرفرنا ومنه لخدمة Gemini من Google. مش بنحفظ الصورة ولا بنسجّلها، وتقدر تسحب موافقتك من الإعدادات.",
-                "To read the items, the photo is sent encrypted to our server and from there to Google's Gemini. We don't store or log the photo, and you can withdraw consent in Settings.",
+                "علشان نطلع الأصناف، الصورة بتتبعت مشفّرة لسيرفرنا ومنه لخدمة ذكاء اصطناعي: Gemini من Google، ولو مش متاحة يبقى OpenAI أو Anthropic. مش بنحفظ الصورة ولا بنسجّلها، وتقدر تسحب موافقتك من الإعدادات.",
+                "To read the items, the photo is sent encrypted to our server and from there to an AI service: Google's Gemini, or OpenAI or Anthropic if Gemini is unavailable. We don't store or log the photo, and you can withdraw consent in Settings.",
             ),
             style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2, lineHeight = 24.sp),
         )

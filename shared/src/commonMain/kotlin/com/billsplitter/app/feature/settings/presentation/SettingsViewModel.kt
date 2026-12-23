@@ -111,7 +111,7 @@ class SettingsViewModel(
                     setState { copy(isLoading = false) }
                     sendEffect(SettingsUiEffect.Navigation.NavigateBack)
                 }
-                .onFailure { e -> setState { copy(isLoading = false, errorMessage = e.toUserMessage()) } }
+                .onFailure { e -> setState { copy(isLoading = false, errorMessage = if (e is com.billsplitter.app.core.auth.SocialCancelled) null else e.toUserMessage()) } }
         }
     }
 

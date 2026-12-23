@@ -14,7 +14,7 @@
 </head>
 <body>
   <h1>Privacy Policy — Split</h1>
-  <p><em>Last updated: 2026-12-22. Contact: <a href="mailto:Kotlinaizer@gmail.com">Kotlinaizer@gmail.com</a> · <a href="#ar">العربية</a></em></p>
+  <p><em>Last updated: 2026-12-23. Contact: <a href="mailto:Kotlinaizer@gmail.com">Kotlinaizer@gmail.com</a> · <a href="#ar">العربية</a></em></p>
     <p><strong>Summary: you can split a bill without an account. Receipt scanning sends the photo to an AI provider (Google Gemini; OpenAI or Anthropic only as a backup) and the photo is never stored. Accounts, groups and (when you are signed in) your saved bills are stored on Supabase. Push notifications use Firebase Cloud Messaging. Crash reports and basic usage statistics use Firebase Crashlytics and Analytics. No ads, no selling of data.</strong></p>
   <h2>Receipt scanning</h2>
   <ul>
@@ -28,7 +28,7 @@
   <ul>
     <li>You can use the app as a guest; a guest uses an anonymous account so the scan limit works.</li>
     <li>Email sign-in: your email, display name and password (stored only as a salted hash by Supabase Auth).</li>
-    <li><strong>Sign in with Google</strong>: Google shares your name, email address and a sign-in token with us; we never see your Google password. (Sign in with Apple, when available on iOS, works the same way and you may hide your email.)</li>
+    <li><strong>Sign in with Google</strong>: Google shares your name, email address and a sign-in token with us; we never see your Google password. (Sign in with Apple on iPhone works the same way and you may hide your email.)</li>
     <li>Optional InstaPay address you add in Settings is shown only to members of your groups so they can pay you.</li>
     <li>When you open the app we record the last time your account was active, your platform (Android or iOS) and the app version. We use this to know which versions are still in use, to require an update when an old version stops working, and for overall activity counts.</li>
   </ul>
@@ -74,15 +74,15 @@
   </ul>
   <h2>Split Pro (subscription)</h2>
   <ul>
-    <li>Pro is an optional monthly or yearly subscription (with a free trial) bought through Google Play (Apple App Store on iPhone, when available). We never see your card or payment details; the store handles payment.</li>
-    <li>To activate Pro, the app sends the store's purchase token to our server, which verifies it with Google and stores your Pro status (active, expiry, store order id) on your account. Google tells our server about renewals and cancellations.</li>
+    <li>Pro is an optional monthly or yearly subscription (with a free trial) bought through Google Play on Android or the Apple App Store on iPhone. We never see your card or payment details; the store handles payment.</li>
+    <li>To activate Pro, the app sends the store's purchase token to our server, which verifies it with Google or Apple and stores your Pro status (active, expiry, store order id) on your account. The store tells our server about renewals and cancellations. Deleting your account does not cancel a store subscription: cancel it in the store.</li>
     <li>Pro-only data saved on your account: saved friend names, custom receipt themes and saved receipts ("memories", up to 200, including a signature you draw, your InstaPay address if you add the QR, and stickers). They are deleted with your account; if Pro ends they are kept but hidden until you renew, and you can delete them anytime.</li>
     <li>Receipt images you share, and any photo you pick as a receipt background, stay on your device and go only to the app you choose; we don't upload them.</li>
     <li>Our team can also grant Pro to an account by hand (for example as a gift or for support); this is recorded on the account.</li>
   </ul>
   <h2>Service providers</h2>
   <ul>
-    <li>Supabase (database, authentication, server functions), Google Gemini, OpenAI and Anthropic (receipt reading; the backups are used only if Gemini is unavailable), Google Firebase (Cloud Messaging, Crashlytics, Analytics), Google Sign-In (optional sign-in), Google Play Billing (subscriptions), GitHub (encrypted backups). Each processes data only to provide its service.</li>
+    <li>Supabase (database, authentication, server functions), Google Gemini, OpenAI and Anthropic (receipt reading; the backups are used only if Gemini is unavailable), Google Firebase (Cloud Messaging, Crashlytics, Analytics), Google Sign-In and Sign in with Apple (optional sign-in), Google Play Billing and the Apple App Store (subscriptions), Google Play Integrity and Apple DeviceCheck (checking that a scan comes from the real app), GitHub (encrypted backups). Each processes data only to provide its service.</li>
   </ul>
   <h2>Your choices</h2>
   <ul>
@@ -95,6 +95,8 @@
   <ul>
     <li>The app is not directed to children under 13 and we do not knowingly collect their data.</li>
   </ul>
+  <h2 id="rules">Terms and community rules</h2>
+  <p>Split lets people see each other's names, photos and group names. Offensive, hateful, sexual or threatening content, and abuse of other people, are not allowed. Listed words are refused automatically. You can report or block a profile in the app, or email Kotlinaizer@gmail.com. We aim to review reports within 24 hours, and we remove the content and suspend accounts that break these rules.</p>
   <h2>Changes</h2>
   <ul>
     <li>We will update this page when the app's data practices change and show the new date above.</li>
@@ -160,15 +162,15 @@
   </ul>
   <h2>Split Pro (الاشتراك)</h2>
   <ul>
-    <li>Pro اشتراك شهري أو سنوي اختياري (بفترة تجربة مجانية) بيتم من Google Play (ومن App Store على الآيفون لما يتوفر). إحنا مش بنشوف بيانات الكارت أو الدفع؛ المتجر هو اللي بيتعامل معاها.</li>
-    <li>علشان Pro يتفعّل، التطبيق بيبعت رمز الشراء للسيرفر بتاعنا، واللي بيتأكد منه مع Google ويحفظ حالة اشتراكك (شغال، تاريخ الانتهاء، رقم الطلب) على حسابك. Google بتبلّغ السيرفر بالتجديد والإلغاء.</li>
+    <li>Pro اشتراك شهري أو سنوي اختياري (بفترة تجربة مجانية) بيتم من Google Play على الأندرويد أو من App Store على الآيفون. إحنا مش بنشوف بيانات الكارت أو الدفع؛ المتجر هو اللي بيتعامل معاها.</li>
+    <li>علشان Pro يتفعّل، التطبيق بيبعت رمز الشراء للسيرفر بتاعنا، واللي بيتأكد منه مع Google أو Apple ويحفظ حالة اشتراكك (شغال، تاريخ الانتهاء، رقم الطلب) على حسابك. المتجر بيبلّغ السيرفر بالتجديد والإلغاء. مسح الحساب مش بيلغي اشتراك المتجر: الغيه من المتجر.</li>
     <li>بيانات Pro المحفوظة على حسابك: أسماء صحابك المحفوظة، ثيمات الفاتورة بتاعتك، والفواتير المحفوظة («ذكرياتي»، لحد 200، ومعاها توقيعك وعنوان إنستاباي لو حطّيت الـ QR والستيكرز). بتتمسح مع حسابك؛ ولو Pro خلص بتفضل محفوظة ومخفية لحد ما تجدد، وتقدر تمسحها في أي وقت.</li>
     <li>صور الفواتير اللي بتشاركها، وأي صورة بتختارها خلفية للفاتورة، بتفضل على موبايلك وبتروح للتطبيق اللي تختاره؛ مش بنرفعها.</li>
     <li>فريقنا ممكن كمان يدّي Pro لحساب بإيده (زي هدية أو للدعم)، وده بيتسجّل على الحساب.</li>
   </ul>
   <h2>مقدّمو الخدمة</h2>
   <ul>
-    <li>Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini وOpenAI وAnthropic (قراءة الفواتير، والأخيرين بس لو Gemini مش متاح)، Google Firebase (الإشعارات وتقارير الأعطال والإحصائيات)، Google Sign-In (دخول اختياري)، Google Play Billing (الاشتراكات)، GitHub (النسخ الاحتياطية المشفّرة).</li>
+    <li>Supabase (قاعدة البيانات والدخول والسيرفر)، Google Gemini وOpenAI وAnthropic (قراءة الفواتير، والأخيرين بس لو Gemini مش متاح)، Google Firebase (الإشعارات وتقارير الأعطال والإحصائيات)، Google Sign-In وSign in with Apple (دخول اختياري)، Google Play Billing وApple App Store (الاشتراكات)، Google Play Integrity وApple DeviceCheck (التأكد إن المسح جاي من التطبيق الأصلي)، GitHub (النسخ الاحتياطية المشفّرة).</li>
   </ul>
   <h2>اختياراتك</h2>
   <ul>
@@ -181,6 +183,8 @@
   <ul>
     <li>التطبيق مش موجّه للأطفال أقل من ١٣ سنة.</li>
   </ul>
+  <h2>الشروط وقواعد الاستخدام</h2>
+  <p>في Split الناس بتشوف أسماء وصور بعض وأسماء الجروبات. ممنوع أي محتوى مسيء أو فيه كراهية أو جنسي أو تهديد، وممنوع مضايقة أي حد. الكلمات الممنوعة بتترفض تلقائي. تقدر تبلّغ عن أي بروفايل أو تعمله بلوك من التطبيق، أو تبعتلنا على Kotlinaizer@gmail.com. بنحاول نراجع البلاغات خلال ٢٤ ساعة، وبنشيل المحتوى ونوقف الحسابات اللي بتخالف.</p>
   <h2>التغييرات</h2>
   <ul>
     <li>هنحدّث الصفحة دي لما طريقة تعاملنا مع البيانات تتغير، وهنكتب التاريخ الجديد فوق.</li>

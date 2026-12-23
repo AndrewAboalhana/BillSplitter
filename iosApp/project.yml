@@ -4,6 +4,7 @@ options:
   deploymentTarget:
     iOS: "15.0"
   createIntermediateGroups: true
+  developmentLanguage: en
 configFiles:
   Debug: Config.xcconfig
   Release: Config.xcconfig
@@ -41,6 +42,7 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: split
+        CFBundleLocalizations: [en, ar]
         # XcodeGen's default Info.plist hard-codes "1.0" / "1": point both at the build settings so fastlane's
         # build number (and MARKETING_VERSION) actually reach the uploaded app.
         CFBundleShortVersionString: $(MARKETING_VERSION)
@@ -58,8 +60,8 @@ targets:
             CFBundleURLSchemes: [billsplitter]
           - CFBundleURLName: com.aa.split.google
             CFBundleURLSchemes: [$(GOOGLE_IOS_REVERSED_CLIENT_ID)]
-        NSCameraUsageDescription: "نستخدم الكاميرا لتصوير الفاتورة واستخراج الأصناف."
-        NSPhotoLibraryUsageDescription: "نستخدم الصور لاختيار صورة الفاتورة واستخراج الأصناف."
+        NSCameraUsageDescription: "Split uses the camera to photograph your receipt and read its items."
+        NSPhotoLibraryUsageDescription: "Split lets you pick a receipt photo to read its items, or a photo for your profile."   # translations: {en,ar}.lproj/InfoPlist.strings
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID)

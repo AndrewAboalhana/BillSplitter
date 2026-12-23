@@ -24,4 +24,5 @@ actual val platformModule: Module = module {
     single { PlatformClipboard(androidContext()) }
     single { PlatformApps(androidContext()) }
     single { PlatformBilling(androidContext()) }
+    single<com.billsplitter.app.core.auth.AppleAuthCode> { com.billsplitter.app.core.auth.NoAppleAuthCode }
 }
