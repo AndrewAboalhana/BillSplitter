@@ -39,11 +39,11 @@ import com.billsplitter.app.feature.recap.domain.model.RecapCalendar
 @Composable
 internal fun BoxScope.MonthPage(r: Recap, layer: GraphicsLayer, onIntent: (RecapIntent) -> Unit) {
     val m = r.period.month ?: return
-    val mark = rememberTextMeasurer().measure("split.", smallStyle(22f, RecapColors.Ink, FontWeight.Bold))
+    val mark = rememberTextMeasurer().measure("split.", smallStyle(22f, RecapColors.Ink, FontWeight.Bold).copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr))
     // Everything but the button is what gets shared.
     Box(Modifier.fillMaxSize().padding(bottom = 90.dp).recordStory(layer, RecapColors.Sky, mark)) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 84.dp)) {
-            BoardText(RecapCopy.month(m), fitSize(RecapCopy.month(m), 74f, 7), RecapColors.Ink, lineHeight = 1.15f, maxLines = 1)
+            BoardText(RecapCopy.month(m), fitSize(RecapCopy.month(m), 74f, 7, 58f), RecapColors.Ink, lineHeight = 1.15f, maxLines = 1)
             BoardText(
                 tr("${RecapCopy.outings(r.bills)} في ${localDigits(RecapCalendar.daysIn(r.period.year, m))} يوم", "${RecapCopy.outings(r.bills)} in ${RecapCalendar.daysIn(r.period.year, m)} days"),
                 22f, RecapColors.Ink, Modifier.padding(top = 10.dp, bottom = 26.dp), weight = FontWeight.SemiBold,
@@ -63,7 +63,7 @@ internal fun BoxScope.MonthPage(r: Recap, layer: GraphicsLayer, onIntent: (Recap
 internal fun BoxScope.ProMonthPage(r: Recap, foil: State<Float>) {
     val m = r.period.month ?: return
     Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 80.dp)) {
-        BoardText(RecapCopy.month(m), fitSize(RecapCopy.month(m), 78f, 7), RecapColors.Paper, Modifier.foilMask(foil), maxLines = 1)
+        BoardText(RecapCopy.month(m), fitSize(RecapCopy.month(m), 78f, 7, 58f), RecapColors.Paper, Modifier.foilMask(foil), maxLines = 1)
         BoardText(RecapCopy.monthCompare(r), 20f, RecapColors.Paper, Modifier.padding(top = 4.dp, bottom = 24.dp), weight = FontWeight.SemiBold)
         MonthGrid(r, RecapColors.NightRing, RecapColors.Forest, RecapColors.Lime, foil)
     }
@@ -83,7 +83,7 @@ internal fun BoxScope.ProAlbumPage(r: Recap, foil: State<Float>, layer: Graphics
     val current = r.period.month ?: 12
     val got = r.months.map { it.bills >= STAMP_MIN }
     val n = got.count { it }
-    val mark = rememberTextMeasurer().measure("split.", smallStyle(22f, RecapColors.Paper, FontWeight.Bold))
+    val mark = rememberTextMeasurer().measure("split.", smallStyle(22f, RecapColors.Paper, FontWeight.Bold).copy(textDirection = androidx.compose.ui.text.style.TextDirection.Ltr))
     Column(Modifier.fillMaxWidth().recordStory(layer, RecapColors.Night, mark).padding(start = 20.dp, end = 20.dp, top = 82.dp)) {
         BoardText(tr("${localDigits(n)} من ١٢", "$n of 12"), 40f, RecapColors.Paper, Modifier.padding(horizontal = 4.dp))
         BoardText(

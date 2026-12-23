@@ -49,8 +49,8 @@ import kotlin.math.sin
 
 @Composable
 internal fun BoxScope.YearIntroPage(r: Recap, onIntent: (RecapIntent) -> Unit) {
-    Torn(Modifier.padding(top = 74.dp).fillMaxWidth().height(590.dp)) {
-        BigDigits(RecapCopy.yearRows(r.period.year), 300f, RecapColors.Forest, Modifier.fillMaxSize())
+    Torn(Modifier.padding(top = 74.dp).fillMaxWidth().height(520.dp)) {
+        BigDigits(RecapCopy.yearRows(r.period.year), 264f, RecapColors.Forest, Modifier.fillMaxSize())
     }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         BoardText(tr("سنة كاملة من\n«أنا عليّا كام؟»", "A whole year of\n“how much do I owe?”"), 30f, RecapColors.Forest)
@@ -66,7 +66,7 @@ internal fun BoxScope.YearPiePage(r: Recap) {
             BoardText(localDigits(r.bills), if (r.bills > 99) 120f else 150f, RecapColors.Ink, lineHeight = 0.95f)
             BoardText(RecapCopy.billsNoun(r.bills), 34f, RecapColors.Ink, Modifier.padding(bottom = 14.dp))
         }
-        BoardText(tr("اتقسموا على ${localDigits(all)}.", "Split between $all people."), 24f, RecapColors.Ink, Modifier.padding(top = 10.dp), weight = FontWeight.SemiBold)
+        BoardText(tr("اتقسموا على ${RecapCopy.persons(all)}.", "Split between $all people."), 24f, RecapColors.Ink, Modifier.padding(top = 10.dp), weight = FontWeight.SemiBold)
     }
     val pop = rememberSway(3600)
     val slices = all.coerceIn(2, 36)
@@ -97,7 +97,8 @@ internal fun BoxScope.YearPiePage(r: Recap) {
 @Composable
 internal fun BoxScope.YearPartnerPage(r: Recap) {
     val p = r.partner ?: return
-    BoardText(tr("${p.name}. تاني؟", "${p.name}. Again?"), fitSize(p.name, 52f, 9), RecapColors.Ink, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 96.dp), maxLines = 2)
+    val title = tr("${p.name}. تاني؟", "${p.name}. Again?")
+    BoardText(title, fitSize(title, 52f, 13, 30f), RecapColors.Ink, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 96.dp), maxLines = 2)
     val t = rememberSway(4000)
     Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(0.dp, 190.dp).size(390.dp, 430.dp)) {
         Canvas(Modifier.fillMaxSize()) {

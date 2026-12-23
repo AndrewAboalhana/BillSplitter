@@ -64,8 +64,8 @@ private val FULL_TURN = 2 * PI.toFloat()
 
 @Composable
 internal fun BoxScope.ProIntroPage(r: Recap, foil: State<Float>, onIntent: (RecapIntent) -> Unit) {
-    Torn(Modifier.padding(top = 80.dp).fillMaxWidth().height(570.dp), periodMs = 7000) {
-        BigDigits(RecapCopy.yearRows(r.period.year), 288f, RecapColors.Paper, Modifier.fillMaxSize(), foil = foil, extrude = 16)
+    Torn(Modifier.padding(top = 80.dp).fillMaxWidth().height(510.dp), periodMs = 7000) {
+        BigDigits(RecapCopy.yearRows(r.period.year), 258f, RecapColors.Paper, Modifier.fillMaxSize(), foil = foil, extrude = 16)
     }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         val hi = r.name.takeIf { it.isNotBlank() && it.length <= 12 }
@@ -142,7 +142,7 @@ internal fun BoxScope.ProMoneyPage(r: Recap, foil: State<Float>) {
             val h = (60f + r.months[m].cents.toFloat() / max * 390f * drop.value) * u
             rotate(1.1f * sin(FULL_TURN * (t.value + m * 0.17f)), pivot = Offset(x + bw / 2, 0f)) {
                 val p = Path().apply {
-                    moveTo(x, -10f * u); lineTo(x + bw, -10f * u); lineTo(x + bw, h)
+                    moveTo(x, 0f); lineTo(x + bw, 0f); lineTo(x + bw, h)
                     for (k in 0 until 4) { lineTo(x + bw - bw / 4 * (k + 0.5f), h + 7f * u); lineTo(x + bw - bw / 4 * (k + 1), h) }
                     close()
                 }
@@ -168,7 +168,7 @@ internal fun BoxScope.ProMoneyPage(r: Recap, foil: State<Float>) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             val v = RecapCopy.amount(r.mineCents / 100)
             BoardText(v, fitSize(v, 58f, 7, 40f), RecapColors.Paper, Modifier.foilMask(foil), maxLines = 1)
-            BoardText(tr("ج.م نصيبك", "EGP, your share"), 20f, RecapColors.Paper, maxLines = 1)
+            BoardText(tr("ج.م نصيبك", "EGP, yours"), 20f, RecapColors.Paper, maxLines = 1)
         }
         BoardText(RecapCopy.topMonthLine(r), 18f, RecapColors.Paper, weight = FontWeight.SemiBold, lineHeight = 1.5f)
     }
@@ -176,7 +176,7 @@ internal fun BoxScope.ProMoneyPage(r: Recap, foil: State<Float>) {
 
 @Composable
 internal fun BoxScope.ProCardPage(r: Recap, foil: State<Float>) {
-    BoardText(tr("كارتك نزل", "Your card dropped"), 40f, RecapColors.Paper, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 92.dp), maxLines = 1)
+    BoardText(tr("كارتك نزل", "Your card is in"), 40f, RecapColors.Paper, Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 92.dp), maxLines = 1)
     val sway = rememberSway(7000)
     var drag by remember { mutableStateOf(Offset.Zero) }
     Box(

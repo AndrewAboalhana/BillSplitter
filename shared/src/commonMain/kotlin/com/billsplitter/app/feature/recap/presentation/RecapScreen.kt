@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -172,7 +173,7 @@ private fun Chrome(r: Recap, page: Int, count: Int, ink: Color, foil: androidx.c
             BoardText(RecapCopy.label(r), 14f, ink)
             if (r.isPro) Box(Modifier.clip(CircleShape).foil(foil).padding(horizontal = 10.dp, vertical = 3.dp)) { BoardText("PRO", 11f, RecapColors.Forest) }
             Spacer(Modifier.weight(1f))
-            CloseButton(ink, onClose)
+            Box(Modifier.offset(x = 12.dp)) { CloseButton(ink, onClose) }
         }
     }
 }
