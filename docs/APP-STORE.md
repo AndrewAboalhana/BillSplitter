@@ -78,7 +78,8 @@ Terms of use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy policy: https://andrewaboalhana.github.io/BillSplitter/privacy-policy.html
 ```
 
-**Support URL and Privacy Policy URL**: https://andrewaboalhana.github.io/BillSplitter/privacy-policy.html
+**Support URL**: https://andrewaboalhana.github.io/BillSplitter/support.html
+**Privacy Policy URL**: https://andrewaboalhana.github.io/BillSplitter/privacy-policy.html
 **Category**: Finance (secondary: Food & Drink). **Copyright**: `2026 Andrew Abo Alhana`
 
 ## 2. App Review Information
@@ -97,7 +98,7 @@ SUBSCRIPTION
 Split Pro (split_pro_monthly, split_pro_yearly): Account tab > Split Pro. It needs an account because what it unlocks (unlimited shared groups, saved friends, memories) is stored on the account. Restore purchases is at the top of that screen.
 
 ACCOUNT DELETION
-Account tab > Settings > Delete account. For Sign in with Apple users we ask for Apple confirmation once more so the Apple tokens can be revoked.
+Account tab > Delete account (bottom of the page). For Sign in with Apple users we ask for Apple confirmation once more so the Apple tokens can be revoked.
 
 USER CONTENT
 People see each other's name and photo only through a group invitation or a profile link. Names go through a word filter, every profile has Report and Block, and we review reports in our admin dashboard. Contact: see the Support URL.
