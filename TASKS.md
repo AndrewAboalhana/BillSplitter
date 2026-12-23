@@ -323,3 +323,22 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ⚠️ Not verified on a device (maintenance screen, resume refresh).
 - ✅ Control page: update card has Android / iOS tabs (min + latest version + store link per platform); iOS store link seeded (`20261222210000_ios_store_url.sql`).
 - 🔲 Canvas artboards for the new Control sections.
+
+## Recap «قسمتك» (branch `feat/recap`, PR #31, not merged)
+- ✅ Migration `20261223120000_recap.sql` + test: `get_recap(year, month?)`, `recap_cards()`; computed on demand from groups + `bill_history` (Cairo days), own data only, Pro parts stripped server-side.
+- ✅ App `feature/recap`: Free year (6 pages), Pro year (6 pages), month Free/Pro, stamps album, 1080×1920 share image without amounts, Home cards, AR/EN. Pages without data are skipped.
+- ✅ Two flags, `recap_year` and `recap_month`: both ship at 0 % rollout (allow-list only), opened separately from the dashboard. Season: year 20 Dec – 31 Jan, month on days 1–10; allow-listed accounts see that card any day.
+- ✅ `feat/item-split` is merged into this branch (one build for both).
+- ✅ Rendered on a CI runner with Compose desktop (AR + EN); not verified on a device yet (motion, share sheet, performance).
+- ✅ Page changes: opaque pages slide over each other under persistent bars (`RecapShell`), no fade; fixes the white flash seen on a device.
+- Differences from the canvas: "stays on your profile" copy dropped (not built), the card turns by finger instead of phone tilt, place line doesn't mention cups (places aren't always cafés).
+- 👤 `supabase db push` before release; rebuild/upload the dashboard for the new flag row.
+- 🔲 Figma frames for WrapEntry / WrapY1–6 / WrapP1–6 / WrapM1–3 (Figma MCP call limit; canvas page «قسمتك (Wrapped)» is the source until then).
+
+## Group expense by items (branch `feat/item-split`, PR #32, not merged)
+- ✅ The form keeps its own copy of the receipt and who is on what: Equally ↔ By items, chips, Select all, back and reopening never undo it. Amount is locked to the items' total; an unfinished split blocks saving instead of falling back to equal; a new scan asks first and replaces nothing until it has items.
+- ✅ Item screen (`GroupItemSplit.kt`): photo + name chips up to 5 people, faces grid from 6, Everyone, always-open items, per-unit split seeded from the whole line and merged back without losing people, `ItemEditorSheet` (fix / delete / add an item the AI got wrong).
+- ✅ Also fixed: back to the items list + "next" used to clear every choice; an "equally" scan can switch to by items without spending another scan; expand arrow direction in English (solo screen too).
+- ✅ `ItemSplitFlowTest` (reported bug + edge cases). Rendered on CI in AR/EN × dark/light and compared with the canvas (Groups › SplitPick*, SplitItemEdit, ExpenseByItems, ExpenseEqualKept, ExpenseRescan).
+- ⚠️ Not verified on a device: bottom sheet with the keyboard open (iOS + Android), real member photos.
+- 🔲 Figma frames (MCP call limit). App only: no migration.

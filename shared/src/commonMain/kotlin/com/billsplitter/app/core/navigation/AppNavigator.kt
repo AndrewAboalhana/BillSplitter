@@ -32,6 +32,9 @@ class AppNavigator {
     /** Pop [count] screens in ONE update (one transition instead of several). */
     fun back(count: Int) = _stack.update { if (it.size > count) it.dropLast(count) else it.take(1) }
 
+    /** Pop everything above the last [route]; plain back when it is not in the stack. Safe to call twice. */
+    fun backTo(route: Route) = _stack.update { s -> val i = s.lastIndexOf(route); if (i >= 0) s.take(i + 1) else if (s.size > 1) s.dropLast(1) else s }
+
     /**
      * Bottom tabs: Home is the root; any other tab sits on top of Home, so system back from a tab returns
      * Home instead of closing the app. Re-selecting a tab pops back to its root.

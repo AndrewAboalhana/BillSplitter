@@ -8,7 +8,7 @@
  *   The selected person's items get a 2dp forest border. Tap toggles the item for the selected person.
  * - Progress bar + "اتوزّع X من Y".
  * - Bottom: ghost "قسّم على الكل" beside lime "التالي" (one line each).
- * Group mode (expense "بالأصناف"): [GroupItemSplitContent] — canvas "Group: split by items".
+ * Group mode (expense "بالأصناف"): [GroupItemSplitContent] (GroupItemSplit.kt).
  *
  * Created by Andrew Abo Alhana — AA
  */
@@ -219,7 +219,8 @@ private fun MultiUnitCard(item: com.billsplitter.app.feature.bill.domain.model.B
                 }
             }
             Text(item.price.formatShort(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold))
-            AppIconView(AppIcon.ChevronLeft, Modifier.rotate(if (open) 90f else -90f), size = 18.dp, tint = AppColors.Text2)
+            // Down when closed, up when open; the glyph mirrors itself in LTR, so the turn flips too.
+            AppIconView(AppIcon.ChevronLeft, Modifier.rotate(if (open == com.billsplitter.app.core.i18n.I18n.isRtl) 90f else -90f), size = 18.dp, tint = AppColors.Text2)
         }
         if (open) Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             // Compact: units as a 2-column grid of chips, then small action chips on one line.
@@ -236,21 +237,6 @@ private fun MultiUnitCard(item: com.billsplitter.app.feature.bill.domain.model.B
                 SmallChip(tr("الكل سوا", "All together"), wholeMine) { onIntent(AssignIntent.ItemClicked(item.id)) }
                 SmallChip(tr("كل وحدة على الكل", "Each unit on everyone"), false) { onIntent(AssignIntent.UnitsReset(item.id, everyone = true)) }
                 if (perUnit || bill.assignments[item.id].orEmpty().isNotEmpty()) SmallChip(tr("امسح", "Clear"), false) { onIntent(AssignIntent.UnitsReset(item.id, everyone = false)) }
-            }
-        }
-    }
-}
-
-/** Member initials that toggle on/off (group item split); faded when off. Scrolls when the group is big. */
-@Composable
-private fun MemberToggles(bill: com.billsplitter.app.feature.bill.domain.model.Bill, on: Set<String>, size: androidx.compose.ui.unit.Dp = 28.dp, onToggle: (String) -> Unit) {
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        bill.people.forEachIndexed { pi, p ->
-            Box(Modifier.clip(CircleShape).clickable { onToggle(p.id) }) {
-                if (p.id in on) Initial(p.name, pi, size, (size.value * 0.43f).sp)
-                else Box(Modifier.size(size).clip(CircleShape).background(AppColors.Bg3), contentAlignment = Alignment.Center) {
-                    Text(p.name.trim().take(1), style = MaterialTheme.typography.labelSmall.copy(color = Color(0xFFA4ADA7), fontSize = (size.value * 0.43f).sp, fontWeight = FontWeight.SemiBold))
-                }
             }
         }
     }
@@ -300,93 +286,8 @@ private fun Avatars(bill: com.billsplitter.app.feature.bill.domain.model.Bill, i
     }
 }
 
-/**
- * Canvas "Group: split by items" ("وزّع الأصناف"): one white card of items — name, price, and a row of 28dp member
- * initials that toggle that member on the item (tinted = on, grey = off); a "كل واحد عليه" card with each member's
- * total (service/VAT included, caption shows the rates); bottom "تمام" returns the per-member amounts to the form.
- */
-@Composable
-private fun GroupItemSplitContent(uiState: AssignUiState, snackbar: SnackbarHostState, onIntent: (AssignIntent) -> Unit) {
-    val bill = uiState.bill
-    val done = bill.assignedCount
-    StepScaffold(
-        snackbar = snackbar,
-        title = tr("وزّع الأصناف", "Split the items"),
-        topBack = { onIntent(AssignIntent.BackClicked) },
-        bottomLabel = tr("تمام", "Done"),
-        bottomEnabled = bill.items.isNotEmpty() && done == bill.items.size,
-        onBottomClick = { onIntent(AssignIntent.NextClicked) },
-    ) {
-        com.billsplitter.app.core.ui.SplitCard(gap = 0.dp, padding = 16.dp) {
-            bill.items.forEachIndexed { i, item ->
-                if (i > 0) com.billsplitter.app.core.ui.RowDivider()
-                val perUnit = bill.isPerUnit(item)
-                val open = item.qty > 1 && item.id in uiState.expanded
-                Row(
-                    Modifier.fillMaxWidth().let { if (item.qty > 1) it.clickable { onIntent(AssignIntent.ItemExpandToggled(item.id)) } else it }.padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    if (item.qty > 1) Text(
-                        "${item.qty}×", modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(AppColors.Action).padding(horizontal = 6.dp, vertical = 2.dp),
-                        style = MaterialTheme.typography.labelMedium.copy(color = AppColors.OnAction, fontWeight = FontWeight.Bold),
-                    )
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(item.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, fontSize = 14.sp))
-                        Text(
-                            "${item.price.formatShort()} ${com.billsplitter.app.core.ui.currencyLabel(bill.currency)}" +
-                                if (perUnit) tr(" · اتوزّع ${bill.assignedUnits(item)} من ${item.qty}", " · ${bill.assignedUnits(item)} of ${item.qty} assigned") else "",
-                            style = MaterialTheme.typography.bodySmall.copy(color = if (perUnit && !bill.isAssigned(item)) AppColors.OnPeach else AppColors.Text2),
-                        )
-                    }
-                    // Whole line: member toggles (hidden while the line is split unit by unit).
-                    if (!perUnit) MemberToggles(bill, bill.assignments[item.id].orEmpty()) { pid -> onIntent(AssignIntent.ItemPersonToggled(item.id, pid)) }
-                    if (item.qty > 1) AppIconView(AppIcon.ChevronLeft, Modifier.rotate(if (open) 90f else -90f), size = 16.dp, tint = AppColors.Text2)
-                }
-                // Open multi-unit line: one row per unit with its own member toggles.
-                if (open) Column(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (k in 0 until item.qty) {
-                        Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(AppColors.Bg3.copy(alpha = 0.5f)).padding(horizontal = 10.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text("${item.name} ${k + 1}", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Text(item.unitPrice.formatShort(), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
-                            MemberToggles(bill, bill.unitPeople(item, k), size = 24.dp) { pid -> onIntent(AssignIntent.UnitPersonToggled(item.id, k, pid)) }
-                        }
-                    }
-                    if (perUnit) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        SmallChip(tr("رجّعها قسمة واحدة", "Back to one split"), false) { onIntent(AssignIntent.UnitsReset(item.id, everyone = false)) }
-                    }
-                }
-            }
-        }
-        com.billsplitter.app.core.ui.SplitCard(gap = 10.dp) {
-            Row(Modifier.fillMaxWidth()) {
-                Text(tr("كل واحد عليه", "Each owes"), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold), modifier = Modifier.weight(1f))
-                val rates = buildList {
-                    if (bill.effectiveServiceRate > 0) add(tr("خدمة ${bill.effectiveServiceRate.formatShort()}٪", "service ${bill.effectiveServiceRate.formatShort()}%"))
-                    if (bill.effectiveVatRate > 0) add(tr("ضريبة ${bill.effectiveVatRate.formatShort()}٪", "VAT ${bill.effectiveVatRate.formatShort()}%"))
-                }
-                if (rates.isNotEmpty()) Text(tr("شامل ", "Incl. ") + rates.joinToString(tr(" و", " & ")), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
-                bill.people.forEachIndexed { pi, p ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Initial(p.name, pi, 36.dp, 14.sp)
-                        Text((uiState.shares[p.id] ?: 0.0).formatShort(), style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold))
-                    }
-                }
-            }
-        }
-        if (done < bill.items.size) com.billsplitter.app.core.ui.InfoStrip(
-            tr("فاضل ${bill.items.size - done} أصناف (أو وحدات منها) من غير ناس", "${bill.items.size - done} items (or units of them) still have nobody"),
-            com.billsplitter.app.core.ui.StripKind.Warning,
-        )
-    }
-}
-
 /** Whole number when it has no fraction ("185"), two decimals otherwise. */
-private fun Double.formatShort(): String = if (this % 1.0 == 0.0) toLong().toString() else format2()
+internal fun Double.formatShort(): String = if (this % 1.0 == 0.0) toLong().toString() else format2()
 
 /** Initial-letter avatar with the canvas tint cycle (lime, mint, peach, blue). */
 @Composable

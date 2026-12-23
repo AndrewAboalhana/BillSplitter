@@ -17,8 +17,15 @@ sealed interface AddExpenseIntent {
     data class ParticipantToggled(val memberId: String) : AddExpenseIntent
     data object SelectAllClicked : AddExpenseIntent
     data object ScanClicked : AddExpenseIntent
-    /** Scan (or type) the items and give each item to specific members. */
+    /** "بالتساوي": the item split is kept, only not used. */
+    data object EqualSplitClicked : AddExpenseIntent
+    /** "بالأصناف": back to the kept split, or scan (or type) the items first. */
     data object ItemSplitClicked : AddExpenseIntent
+    /** "عدّل التوزيع": reopen the same items with the same people on them. */
+    data object EditItemSplitClicked : AddExpenseIntent
+    /** Camera while a split exists: "تبدأ فاتورة جديدة؟". */
+    data object RescanConfirmed : AddExpenseIntent
+    data object RescanDismissed : AddExpenseIntent
     data object SaveClicked : AddExpenseIntent
     data object DuplicateConfirmed : AddExpenseIntent
     data object DuplicateDismissed : AddExpenseIntent

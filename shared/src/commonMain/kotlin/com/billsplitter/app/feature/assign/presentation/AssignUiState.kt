@@ -17,4 +17,9 @@ data class AssignUiState(
     /** Multi-unit lines whose unit rows are open. */
     val expanded: Set<String> = emptySet(),
     val shares: Map<String, Double> = emptyMap(),
+    /** Open item editor (group split); null = closed. */
+    val editor: ItemEditor? = null,
 ) : BaseUiState
+
+/** [item] null = adding a missing one. [error] = why the last save was refused. */
+data class ItemEditor(val item: com.billsplitter.app.feature.bill.domain.model.BillItem?, val error: String? = null)

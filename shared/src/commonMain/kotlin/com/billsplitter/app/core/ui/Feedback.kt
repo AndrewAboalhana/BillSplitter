@@ -88,6 +88,9 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     danger: Boolean = false,
+    /** The other button when it is a real choice, not "cancel" (tapping outside still only calls [onDismiss]). */
+    cancelLabel: String = tr("إلغاء", "Cancel"),
+    onCancel: () -> Unit = onDismiss,
 ) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
         val shape = RoundedCornerShape(28.dp)
@@ -98,7 +101,7 @@ fun ConfirmDialog(
             Text(title, style = MaterialTheme.typography.titleLarge)
             Text(message, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))
             androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                SoftButton(tr("إلغاء", "Cancel"), onDismiss, Modifier.weight(1f))
+                SoftButton(cancelLabel, onCancel, Modifier.weight(1f))
                 if (danger) DangerButton(confirmLabel, onConfirm, Modifier.weight(1f)) else GoldButton(confirmLabel, onConfirm, Modifier.weight(1f))
             }
         }

@@ -13,6 +13,8 @@ data class Person(
     val colorIndex: Int,
     /** "ده أنا" — the user marked this person as themselves (at most one per bill). */
     val isMe: Boolean = false,
+    /** Profile photo (group members with an account); null = initial. */
+    val avatarUrl: String? = null,
 )
 
 data class BillItem(

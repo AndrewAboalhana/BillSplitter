@@ -4,6 +4,7 @@
  * Layout, top to bottom (RTL):
  * 1. Header: small date line (Cairo time) + big greeting with the user's name; at the end a white 44dp bell circle
  *    (coral dot when there are unread notifications) → Notifications.
+ * 1c. «قسمتك» cards (server-driven season).
  * 2. Hero (forest card):
  *    - signed in with groups → "إجمالي رصيدك" net balance, two tiles (ليك / عليك) and the lime "سوّي الحساب" pill;
  *    - otherwise → scan call-to-action (lime "صوّر فاتورة" + "أدخل يدوي" link) and today's scan quota.
@@ -93,6 +94,7 @@ fun HomeScreen(
     onNavigateToGroups: () -> Unit,
     onNavigateToGroup: () -> Unit,
     onNavigateToNotifications: () -> Unit,
+    onNavigateToRecap: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -103,6 +105,7 @@ fun HomeScreen(
             HomeUiEffect.Navigation.ToGroups -> onNavigateToGroups()
             HomeUiEffect.Navigation.ToGroup -> onNavigateToGroup()
             HomeUiEffect.Navigation.ToNotifications -> onNavigateToNotifications()
+            HomeUiEffect.Navigation.ToRecap -> onNavigateToRecap()
         }
     }
     // Balances change from other screens (new expense, settlement): refresh every time Home is shown.
@@ -133,6 +136,9 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
 
         // 1b. Server banner (maintenance / announcement)
         if (uiState.banner.isNotBlank()) com.billsplitter.app.core.ui.InfoStrip(uiState.banner, if (uiState.bannerWarning) com.billsplitter.app.core.ui.StripKind.Warning else com.billsplitter.app.core.ui.StripKind.Info)
+
+        // 1c. «قسمتك» (year / month), only in season
+        uiState.recapCards.forEach { card -> com.billsplitter.app.feature.recap.presentation.RecapHomeCard(card) { onIntent(HomeIntent.RecapClicked(card)) } }
 
         // 2. Hero
         if (uiState.hasBalances) BalanceHero(uiState, onIntent) else ScanHero(badge.text, onIntent)
