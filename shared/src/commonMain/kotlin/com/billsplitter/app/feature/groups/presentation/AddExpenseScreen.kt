@@ -106,7 +106,7 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
     if (uiState.confirmRescan) com.billsplitter.app.core.ui.ConfirmDialog(
         title = tr("تبدأ فاتورة جديدة؟", "Start a new receipt?"),
         message = tr("الأصناف وتوزيعهم هيتبدّلوا بالفاتورة الجديدة.", "The new receipt will replace your items and who is on them."),
-        confirmLabel = tr("كمّل بتوزيعي", "Keep my split"),
+        confirmLabel = tr("خلّي توزيعي", "Keep mine"),
         onConfirm = { onIntent(AddExpenseIntent.RescanDismissed) },
         onDismiss = { onIntent(AddExpenseIntent.RescanDismissed) },
         cancelLabel = tr("فاتورة جديدة", "New receipt"),

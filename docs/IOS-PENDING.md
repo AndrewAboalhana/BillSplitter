@@ -45,3 +45,6 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
 ## Security (Keychain + DeviceCheck)
 - [ ] Session tokens move from NSUserDefaults to the Keychain on first launch (`SecurityBridge.swift`) — verify sign-in survives the update.
 - [ ] DeviceCheck: Apple Developer › Keys › a key with **DeviceCheck** enabled → Supabase secrets `APPLE_DC_KEY_ID`, `APPLE_DC_KEY_P8`, `APPLE_TEAM_ID` (L364DML9WR). Without them iOS scans log `dc_not_configured` (allowed until INTEGRITY_MODE=enforce).
+
+## Item editor sheet
+- [ ] TestFlight: `ItemEditorSheet` with the keyboard open (fields and "save" stay reachable).

@@ -199,7 +199,7 @@ private fun People(people: List<Person>, on: Set<String>, names: Map<String, Str
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { p ->
                     Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                        if (p == null) EveryoneFace(people.size, everyone, onAll) else FaceChoice(p, people.indexOf(p), names[p.id] ?: p.name, p.id in on) { onToggle(p.id) }
+                        if (p == null) EveryoneFace(people.size, everyone, onAll) else FaceChoice(p, people.indexOf(p), shortLabel(p, names), p.id in on) { onToggle(p.id) }
                     }
                 }
                 repeat(GRID_COLUMNS - row.size) { Spacer(Modifier.weight(1f)) }
@@ -271,6 +271,9 @@ private fun EveryoneFace(count: Int, on: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Under a face there is no room for "Andrew (you)". */
+private fun shortLabel(p: Person, names: Map<String, String>): String = if (p.isMe) tr("انت", "You") else names[p.id] ?: p.name
+
 /** Lime ring is invisible on the white card, so light mode uses the forest ink. */
 private fun AppColors.OnActionRing(): Color = if (isDark) Action else Hero
 
@@ -303,7 +306,7 @@ private fun OwesCard(uiState: AssignUiState, names: Map<String, String>) {
                 row.forEach { (i, p) ->
                     Column(Modifier.weight(1f).padding(horizontal = 2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Face(p, i, 38.dp)
-                        Text(names[p.id] ?: p.name, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(shortLabel(p, names), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text((uiState.shares[p.id] ?: 0.0).formatShort(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), maxLines = 1)
                     }
                 }

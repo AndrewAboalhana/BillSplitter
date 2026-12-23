@@ -323,3 +323,11 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ⚠️ Not verified on a device (maintenance screen, resume refresh).
 - ✅ Control page: update card has Android / iOS tabs (min + latest version + store link per platform); iOS store link seeded (`20261222210000_ios_store_url.sql`).
 - 🔲 Canvas artboards for the new Control sections.
+
+## Group expense by items (branch `feat/item-split`, PR #32, not merged)
+- ✅ The form keeps its own copy of the receipt and who is on what: Equally ↔ By items, chips, Select all, back and reopening never undo it. Amount is locked to the items' total; an unfinished split blocks saving instead of falling back to equal; a new scan asks first and replaces nothing until it has items.
+- ✅ Item screen (`GroupItemSplit.kt`): photo + name chips up to 5 people, faces grid from 6, Everyone, always-open items, per-unit split seeded from the whole line and merged back without losing people, `ItemEditorSheet` (fix / delete / add an item the AI got wrong).
+- ✅ Also fixed: back to the items list + "next" used to clear every choice; an "equally" scan can switch to by items without spending another scan; expand arrow direction in English (solo screen too).
+- ✅ `ItemSplitFlowTest` (reported bug + edge cases). Rendered on CI in AR/EN × dark/light and compared with the canvas (Groups › SplitPick*, SplitItemEdit, ExpenseByItems, ExpenseEqualKept, ExpenseRescan).
+- ⚠️ Not verified on a device: bottom sheet with the keyboard open (iOS + Android), real member photos.
+- 🔲 Figma frames (MCP call limit). App only: no migration.
