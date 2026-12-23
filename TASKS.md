@@ -323,3 +323,12 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ⚠️ Not verified on a device (maintenance screen, resume refresh).
 - ✅ Control page: update card has Android / iOS tabs (min + latest version + store link per platform); iOS store link seeded (`20261222210000_ios_store_url.sql`).
 - 🔲 Canvas artboards for the new Control sections.
+
+## Recap «قسمتك» (branch `feat/recap`, PR #31, not merged)
+- ✅ Migration `20261223120000_recap.sql` + test: `get_recap(year, month?)`, `recap_cards()`; computed on demand from groups + `bill_history` (Cairo days), own data only, Pro parts stripped server-side.
+- ✅ App `feature/recap`: Free year (6 pages), Pro year (6 pages), month Free/Pro, stamps album, 1080×1920 share image without amounts, Home cards, AR/EN. Pages without data are skipped.
+- ✅ Flag `recap`: ships at 0 % rollout (allow-list only). Open it from the dashboard: rollout → 100 %. Season: year 20 Dec – 31 Jan, month on days 1–10; allow-listed accounts see both any day.
+- ✅ Rendered on a CI runner with Compose desktop (AR + EN); not verified on a device yet (motion, share sheet, performance).
+- Differences from the canvas: "stays on your profile" copy dropped (not built), the card turns by finger instead of phone tilt, place line doesn't mention cups (places aren't always cafés).
+- 👤 `supabase db push` before release; rebuild/upload the dashboard for the new flag row.
+- 🔲 Figma frames for WrapEntry / WrapY1–6 / WrapP1–6 / WrapM1–3 (Figma MCP call limit; canvas page «قسمتك (Wrapped)» is the source until then).

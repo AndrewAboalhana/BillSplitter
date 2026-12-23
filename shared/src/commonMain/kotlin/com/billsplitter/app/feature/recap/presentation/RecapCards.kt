@@ -124,7 +124,7 @@ internal fun YearCard(r: Recap, finish: RecapFinish, foil: State<Float>, modifie
             androidx.compose.material3.Text(
                 wordmark(finish.dot),
                 style = androidx.compose.material3.MaterialTheme.typography.bodyMedium.copy(
-                    color = ink, fontWeight = FontWeight.Bold, fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.toSp() },
+                    color = ink, textDirection = androidx.compose.ui.text.style.TextDirection.Ltr, fontWeight = FontWeight.Bold, fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.toSp() },
                 ),
             )
             BoardText(handleOf(r), 12f, ink, Modifier.weight(1f), weight = FontWeight.SemiBold, align = TextAlign.End, maxLines = 1)
@@ -137,7 +137,7 @@ internal fun YearCard(r: Recap, finish: RecapFinish, foil: State<Float>, modifie
             row(tr("شخصيتي", "I am"), RecapCopy.personaTitle(r.persona))
             r.partner?.let { row(tr("شريكي", "My partner"), it.name) }
             r.place?.let { row(tr("مكاني", "My place"), it.name) }
-            row(tr("قسمت", "I split"), tr("${RecapCopy.bills(r.bills)} مع ${localDigits(r.people)}", "${RecapCopy.bills(r.bills)} with ${r.people}"))
+            row(tr("قسمت", "I split"), tr("${RecapCopy.bills(r.bills)} مع ${RecapCopy.persons(r.people)}", "${RecapCopy.bills(r.bills)} with ${r.people}"))
         }
     }
 }
@@ -158,7 +158,7 @@ internal fun PersonaCard(r: Recap, foil: State<Float>, modifier: Modifier = Modi
                 BoardText(localDigits(r.period.year), 12f, RecapColors.Paper, weight = FontWeight.SemiBold)
             }
             Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(RecapColors.Forest).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 14.dp)) {
-                BoardText(RecapCopy.personaTitle(r.persona), 28f, RecapColors.Lime, Modifier.fillMaxWidth(), lineHeight = 1.3f, align = TextAlign.Center, maxLines = 1)
+                BoardText(RecapCopy.personaTitle(r.persona), fitSize(RecapCopy.personaTitle(r.persona), 28f, 16, 20f), RecapColors.Lime, Modifier.fillMaxWidth(), lineHeight = 1.3f, align = TextAlign.Center, maxLines = 1)
                 Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
                     @Composable fun stat(n: Int, label: String) = Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                         BoardText(localDigits(n), 21f, RecapColors.Paper, lineHeight = 1.2f)

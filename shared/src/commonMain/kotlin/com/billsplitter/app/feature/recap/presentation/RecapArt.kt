@@ -114,13 +114,15 @@ internal fun BoardText(
     val sp = with(LocalDensity.current) { size.dp.toSp() }
     Text(
         text, modifier = modifier, textAlign = align, maxLines = maxLines, overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.bodyMedium.copy(color = color, fontSize = sp, fontWeight = weight, lineHeight = sp * lineHeight),
+        style = MaterialTheme.typography.bodyMedium.copy(color = color, fontSize = sp, fontWeight = weight, lineHeight = sp * lineHeight, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)),
     )
 }
 
-/** Shrinks a poster word that is longer than the design assumed. */
-internal fun fitSize(text: String, base: Float, chars: Int, min: Float = 26f): Float =
-    if (text.length <= chars) base else maxOf(base * chars / text.length, min)
+/** Shrinks a poster word that is longer than the design assumed. [chars] = Arabic letters that fit; Latin ones are wider. */
+internal fun fitSize(text: String, base: Float, chars: Int, min: Float = 26f): Float {
+    val fit = if (text.any { it in 'a'..'z' }) chars * 0.8f else chars.toFloat()
+    return if (text.length <= fit) base else maxOf(base * fit / text.length, min)
+}
 
 @Composable
 private fun digitStyle(size: Float, color: Color): TextStyle {

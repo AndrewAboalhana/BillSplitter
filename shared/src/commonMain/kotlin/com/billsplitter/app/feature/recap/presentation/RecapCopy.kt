@@ -41,6 +41,8 @@ internal object RecapCopy {
 
     private fun en(n: Int, noun: String): String = if (n == 1) "1 $noun" else "$n ${noun}s"
 
+    /** Arabic only. */
+    fun persons(n: Int): String = ar(n, "واحد", "اتنين", "ناس", "واحد")
     fun times(n: Int): String = tr(ar(n, "مرة واحدة", "مرتين", "مرات", "مرة"), if (n == 1) "once" else "$n times")
     fun bills(n: Int): String = tr(ar(n, "فاتورة", "فاتورتين", "فواتير", "فاتورة"), en(n, "bill"))
     fun outings(n: Int): String = tr(ar(n, "خروجة واحدة", "خروجتين", "خروجات", "خروجة"), en(n, "outing"))
