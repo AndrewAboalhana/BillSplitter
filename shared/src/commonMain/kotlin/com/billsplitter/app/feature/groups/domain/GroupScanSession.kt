@@ -8,7 +8,7 @@ package com.billsplitter.app.feature.groups.domain
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** A group member as the item splitter needs it. */
-data class SplitPerson(val id: String, val name: String)
+data class SplitPerson(val id: String, val name: String, val isMe: Boolean = false, val avatarUrl: String? = null)
 
 /** Result of splitting a receipt by items: [splits] are cents per member id and add up to [totalCents]. */
 data class ItemSplit(val totalCents: Long, val splits: Map<String, Long>)

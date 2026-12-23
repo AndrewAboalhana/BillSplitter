@@ -17,7 +17,24 @@ private val emojis = listOf("😊", "😎", "🤩", "🥳", "😄", "🤗", "�
 /** Turns group members into the people of the bill (member id = person id) so the normal item assignment screen can be reused. */
 class MembersToBillPeopleUseCase {
     operator fun invoke(members: List<SplitPerson>): List<Person> =
-        members.mapIndexed { i, m -> Person(m.id, m.name, emojis[i % emojis.size], i % 8) }
+        members.mapIndexed { i, m -> Person(m.id, m.name, emojis[i % emojis.size], i % 8, isMe = m.isMe, avatarUrl = m.avatarUrl) }
+}
+
+/**
+ * Puts [bill] on screen for this group again without losing work: the current members become the people, and choices are
+ * kept for everyone who is still a member.
+ */
+class PrepareItemDraftUseCase(private val membersToPeople: MembersToBillPeopleUseCase) {
+    operator fun invoke(bill: Bill, members: List<SplitPerson>): Bill {
+        val ids = members.map { it.id }.toSet()
+        return bill.copy(people = membersToPeople(members), assignments = bill.assignments.mapValues { (_, who) -> who intersect ids })
+    }
+}
+
+/** "Burger, Pizza" per member id: what each amount on the form is made of. */
+class ItemNamesByMemberUseCase {
+    operator fun invoke(bill: Bill): Map<String, List<String>> =
+        bill.people.associate { p -> p.id to bill.items.filter { p.id in bill.peopleOn(it) }.map { it.name } }
 }
 
 /**

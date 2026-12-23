@@ -142,7 +142,7 @@ fun AppRoot() {
         }
         val billRepo = koinInject<BillRepository>()
         val calculateShares = koinInject<CalculateSharesUseCase>()
-        val membersToPeople = koinInject<com.billsplitter.app.feature.groups.domain.usecase.MembersToBillPeopleUseCase>()
+        val prepareItemDraft = koinInject<com.billsplitter.app.feature.groups.domain.usecase.PrepareItemDraftUseCase>()
         val buildItemSplit = koinInject<com.billsplitter.app.feature.groups.domain.usecase.BuildItemSplitUseCase>()
         // Push tap → open that group (after the splash; ignored when signed out).
         val pendingGroup = koinInject<com.billsplitter.app.core.deeplink.PendingGroupOpen>()
@@ -217,7 +217,8 @@ fun AppRoot() {
                     onNavigateToPeople = {
                         if (groupScan.active.value && groupScan.splitByItems.value) {
                             // Group expense by items: the group's members become the people, then the normal assignment screen runs.
-                            billRepo.update { it.copy(people = membersToPeople(groupScan.members.value), assignments = emptyMap()) }
+                            // Choices already made survive a trip back to the items (a new scan clears them itself).
+                            billRepo.update { prepareItemDraft(it, groupScan.members.value) }
                             navigator.navigate(Route.Assign)
                         } else if (groupScan.active.value) {
                             // Group expense: take the scanned total (service + VAT) back to the form instead of splitting per item.
@@ -235,13 +236,14 @@ fun AppRoot() {
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.Assign -> AssignScreen(
-                    groupMode = groupScan.active.value && groupScan.splitByItems.value,
+                    // Fixed for this visit: the form clears the session while this screen is still sliding out.
+                    groupMode = remember { groupScan.active.value && groupScan.splitByItems.value },
                     onNavigateBack = navigator::back,
                     onNavigateToSummary = {
                         if (groupScan.active.value && groupScan.splitByItems.value) {
-                            // Back to the expense form (Assign and Scan are popped); it reads the per-member amounts.
+                            // Back to the expense form (with or without the scanner in between); it reads the per-member amounts.
                             groupScan.itemSplit.value = buildItemSplit(billRepo.bill.value)
-                            navigator.back(2)
+                            navigator.backTo(Route.AddExpense)
                         } else navigator.navigate(Route.Summary)
                     },
                 )
@@ -272,7 +274,7 @@ fun AppRoot() {
                     onNavigateToReceiptStudio = { guard(com.billsplitter.app.feature.update.domain.model.Flags.RECEIPT_STUDIO) { navigator.navigate(Route.ReceiptStudio) } },
                     onNavigateToProfile = { u -> guard(com.billsplitter.app.feature.update.domain.model.Flags.PROFILES) { pendingInvite.openProfile(u) } },
                 )
-                Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) })
+                Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) }, onNavigateToAssign = { navigator.navigate(Route.Assign) })
                 Route.JoinGroup -> JoinGroupScreen(
                     onNavigateBack = navigator::back,
                     // Replace the join screen with the group: back from the group lands on the groups list / home.

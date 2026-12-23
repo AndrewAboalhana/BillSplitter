@@ -166,6 +166,8 @@ val groupsModule = module {
     factory { com.billsplitter.app.feature.groups.domain.usecase.BuildItemSplitUseCase(get()) }
     viewModelOf(::GroupsViewModel)
     viewModelOf(::GroupDetailViewModel)
+    factory { com.billsplitter.app.feature.groups.domain.usecase.PrepareItemDraftUseCase(get()) }
+    factory { com.billsplitter.app.feature.groups.domain.usecase.ItemNamesByMemberUseCase() }
     viewModelOf(::AddExpenseViewModel)
     viewModelOf(::JoinGroupViewModel)
 }
@@ -188,6 +190,10 @@ val billModule = module {
     factory { ToggleAssignmentUseCase(get()) }
     factory { com.billsplitter.app.feature.bill.domain.usecase.ToggleUnitAssignmentUseCase(get()) }
     factory { com.billsplitter.app.feature.bill.domain.usecase.ResetUnitsUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.ToggleSeededUnitUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.MergeUnitsUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.ToggleEveryoneUseCase(get()) }
+    factory { com.billsplitter.app.feature.bill.domain.usecase.RestoreBillUseCase(get()) }
     factory { AssignAllToEveryoneUseCase(get()) }
     factory { CalculateSharesUseCase() }
 }
