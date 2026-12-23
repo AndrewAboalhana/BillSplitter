@@ -42,6 +42,15 @@ fun main() {
             money.mapIndexed { i, v -> RecapMonth(cnt[i], v * 100L) },
             listOf("كريم" to "Karim", "سارة" to "Sara", "مينا" to "Mina", "نور" to "Nour", "يوسف" to "Youssef", "مريم" to "Mariam").zip(listOf(23, 15, 12, 9, 7, 5)) { a, c -> RecapCount(n(a.first, a.second), c) }, n("نور", "Nour") to 5)
     }
+    // White window behind, like the app in light mode: any flash would show here.
+    for (pro in listOf(false, true)) {
+        val st = RecapUiState(isLoading = false, recap = rec(true, pro, null)); val page = mutableStateOf(0)
+        val sc = ImageComposeScene(540, 1130, Density(1.4f)) { Theme { Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White)) { val l = rememberGraphicsLayer(); RecapShell(st.copy(page = page.value), l) {} } } }
+        var t = 0L; sc.render(t); repeat(40) { t += 16_000_000; sc.render(t) }
+        for (to in 1..3) { page.value = to; androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            for (k in 0..32) { t += 16_000_000; val im = sc.render(t); if (k % 4 == 0) save("T_${if (pro) "p" else "f"}${to}_${k.toString().padStart(2, '0')}", im) } }
+        sc.close()
+    }
     for (lang in AppLanguage.entries) {
         I18n.lang = lang; val ar = lang == AppLanguage.Ar
         for ((pro, m) in listOf(false to null, true to null, false to 12, true to 12)) {
@@ -49,7 +58,7 @@ fun main() {
             st.pages.forEachIndexed { i, p ->
                 try {
                     var layer: GraphicsLayer? = null
-                    val sc = ImageComposeScene(540, 1130, Density(1.4f)) { Theme { layer = rememberGraphicsLayer(); Story(st.recap!!, st.copy(page = i), layer!!) {} } }
+                    val sc = ImageComposeScene(540, 1130, Density(1.4f)) { Theme { layer = rememberGraphicsLayer(); RecapShell(st.copy(page = i), layer!!) {} } }
                     sc.render(0); sc.render(500_000_000); val img = sc.render(2_600_000_000)
                     save("${lang.name}_$p", img)
                     if (p in listOf(RecapPage.YearShare, RecapPage.ProShare, RecapPage.Month, RecapPage.ProAlbum) && ar)
