@@ -8,7 +8,10 @@
 package com.billsplitter.app.feature.recap.domain.model
 
 /** [month] null = the whole year. */
-data class RecapPeriod(val year: Int, val month: Int? = null)
+data class RecapPeriod(val year: Int, val month: Int? = null) {
+    /** Remote switch that opens this kind of recap. */
+    val flag: String get() = if (month == null) com.billsplitter.app.feature.update.domain.model.Flags.RECAP_YEAR else com.billsplitter.app.feature.update.domain.model.Flags.RECAP_MONTH
+}
 
 data class RecapCount(val name: String, val count: Int)
 

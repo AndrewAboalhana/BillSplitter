@@ -85,9 +85,10 @@ class HomeViewModel(
         }
     }
 
-    /** Flag off or an old server → no card. */
+    /** The server decides the season; a kind switched off here (year / month separately) never shows. Old server → no card. */
     private suspend fun loadRecap() {
-        val cards = if (remoteConfig.isOn(com.billsplitter.app.feature.update.domain.model.Flags.RECAP)) getRecapCards().getOrNull() else emptyList()
+        val on = remoteConfig.isOn(com.billsplitter.app.feature.update.domain.model.Flags.RECAP_YEAR) || remoteConfig.isOn(com.billsplitter.app.feature.update.domain.model.Flags.RECAP_MONTH)
+        val cards = if (on) getRecapCards().getOrNull()?.filter { remoteConfig.isOn(it.period.flag) } else emptyList()
         if (cards != null) setState { copy(recapCards = cards) }
     }
 

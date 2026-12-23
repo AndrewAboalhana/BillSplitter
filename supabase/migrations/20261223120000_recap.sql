@@ -3,9 +3,13 @@
 -- Private by design: only the caller's own recap, and Pro-only parts are stripped on the server for Free.
 -- Created by Andrew Abo Alhana — AA
 
--- Ships closed: flag on, rollout 0 %. Testers go in the allow-list; opening = raise pct on the dashboard.
-update public.app_config
-  set rollouts = jsonb_build_object('recap', jsonb_build_object('pct', 0, 'users', '[]'::jsonb)) || rollouts;
+-- Two switches: recap_year and recap_month. Both ship closed (rollout 0 %); testers go in the allow-list, opening = raise
+-- pct on the dashboard. A single early "recap" switch, where it exists, hands its settings to both and goes away.
+update public.app_config set
+  rollouts = jsonb_build_object(
+      'recap_year', coalesce(rollouts -> 'recap', '{"pct": 0, "users": []}'::jsonb),
+      'recap_month', coalesce(rollouts -> 'recap', '{"pct": 0, "users": []}'::jsonb)) || (rollouts - 'recap'),
+  flags = case when flags ? 'recap' then jsonb_build_object('recap_year', flags -> 'recap', 'recap_month', flags -> 'recap') else '{}'::jsonb end || (flags - 'recap');
 
 -- Every bill the user took part in, in Cairo days. Not callable by clients.
 create or replace function public.recap_bills(p_uid uuid, p_from date, p_to date)
@@ -52,7 +56,7 @@ declare
   partner record; place record; best record; persona text; streak int; total bigint;
 begin
   if me is null then raise exception 'not_authenticated'; end if;
-  if not feature_on('recap', me) then raise exception 'feature_off'; end if;
+  if not feature_on(case when monthly then 'recap_month' else 'recap_year' end, me) then raise exception 'feature_off'; end if;
   if p_year not between 2000 and 2100 or coalesce(p_month, 1) not between 1 and 12 then raise exception 'bad_period'; end if;
   pro := is_pro(me);
   d0 := make_date(p_year, coalesce(p_month, 1), 1);
@@ -129,16 +133,17 @@ revoke all on function public.get_recap(int, int) from public, anon;
 grant execute on function public.get_recap(int, int) to authenticated;
 
 -- What Home should show now. Year: 20 Dec – 31 Jan. Month: days 1–10, for the month that just ended.
--- Accounts in the flag's allow-list (testers) always see the current year and month.
+-- Each has its own switch. Accounts in a switch's allow-list (testers) see that card any day.
 create or replace function public.recap_cards() returns jsonb
 language plpgsql stable security definer set search_path = public as $$
-declare me uuid := auth.uid(); t date := (now() at time zone 'Africa/Cairo')::date; tester boolean; y int; m0 date; n int; out jsonb := '[]'::jsonb;
+declare me uuid := auth.uid(); t date := (now() at time zone 'Africa/Cairo')::date; y_on boolean; m_on boolean; y_test boolean; m_test boolean; y int; m0 date; n int; out jsonb := '[]'::jsonb;
 begin
   if me is null then raise exception 'not_authenticated'; end if;
-  if not feature_on('recap', me) then return out; end if;
-  tester := exists (select 1 from app_config where rollouts -> 'recap' -> 'users' ? me::text);
-  y := case when extract(month from t) = 1 and not tester then extract(year from t)::int - 1
-            when tester or (extract(month from t) = 12 and extract(day from t) >= 20) then extract(year from t)::int end;
+  y_on := feature_on('recap_year', me); m_on := feature_on('recap_month', me);
+  y_test := exists (select 1 from app_config where rollouts -> 'recap_year' -> 'users' ? me::text);
+  m_test := exists (select 1 from app_config where rollouts -> 'recap_month' -> 'users' ? me::text);
+  y := case when not y_on then null when extract(month from t) = 1 and not y_test then extract(year from t)::int - 1
+            when y_test or (extract(month from t) = 12 and extract(day from t) >= 20) then extract(year from t)::int end;
   if y is not null then
     select count(*) into n from recap_bills(me, make_date(y, 1, 1), make_date(y, 12, 31));
     -- "2 more to go" only makes sense while the year is still open.
@@ -146,7 +151,7 @@ begin
       out := out || jsonb_build_object('year', y, 'month', null, 'bills', n, 'need', greatest(5 - n, 0), 'pro', is_pro(me));
     end if;
   end if;
-  m0 := case when tester then date_trunc('month', t)::date when extract(day from t) <= 10 then (date_trunc('month', t) - interval '1 month')::date end;
+  m0 := case when not m_on then null when m_test then date_trunc('month', t)::date when extract(day from t) <= 10 then (date_trunc('month', t) - interval '1 month')::date end;
   if m0 is not null then
     select count(*) into n from recap_bills(me, m0, (m0 + interval '1 month' - interval '1 day')::date);
     if n >= 3 then

@@ -4,12 +4,12 @@ declare u uuid := gen_random_uuid(); x uuid := gen_random_uuid(); g uuid; mu uui
 begin
   insert into auth.users (id, email) values (u, 'rcp-u@x.com'), (x, 'rcp-x@x.com');
   update profiles set display_name = 'Andrew A', platform = 'android' where id = u;
-  assert not feature_on('recap', u), 'ships closed';
+  assert not feature_on('recap_year', u) and not feature_on('recap_month', u), 'ships closed';
   perform set_config('request.jwt.claim.sub', u::text, false);
   assert recap_cards() = '[]'::jsonb, 'no cards while closed';
   begin perform get_recap(y); assert false, 'closed'; exception when raise_exception then assert sqlerrm = 'feature_off', sqlerrm; end;
-  update app_config set rollouts = jsonb_set(rollouts, '{recap,users}', jsonb_build_array(u::text));
-  assert feature_on('recap', u), 'tester on';
+  update app_config set rollouts = jsonb_set(jsonb_set(rollouts, '{recap_year,users}', jsonb_build_array(u::text)), '{recap_month,users}', jsonb_build_array(u::text));
+  assert feature_on('recap_year', u) and feature_on('recap_month', u), 'tester on';
 
   g := create_group('Recap');
   select id into mu from group_members where group_id = g and user_id = u;
@@ -46,12 +46,27 @@ begin
   j := get_recap(y, 6);
   assert (j ->> 'bills')::int = 2 and (j ->> 'prev_bills')::int = 1, 'month';
 
+  -- the two switches are independent, for the RPC and for the Home cards
+  for i in 1..5 loop
+    insert into bill_history values (u, 100 + i, now(), '{"currency":"EGP","merchant":"","people":[{"name":"Andrew","total":1},{"name":"Karim","total":1}]}');
+  end loop;
+  assert jsonb_array_length(recap_cards()) = 2, 'tester: both cards';
+  update app_config set flags = flags || '{"recap_month": false}';
+  assert (get_recap(y) ->> 'bills')::int = 7, 'year still open';
+  begin perform get_recap(y, 6); assert false, 'month closed'; exception when raise_exception then assert sqlerrm = 'feature_off', sqlerrm; end;
+  assert jsonb_array_length(recap_cards()) = 1 and recap_cards() -> 0 ->> 'month' is null, 'only the year card';
+  update app_config set flags = flags || '{"recap_month": true, "recap_year": false}';
+  assert (get_recap(y, 6) ->> 'bills')::int = 2, 'month open';
+  begin perform get_recap(y); assert false, 'year closed'; exception when raise_exception then assert sqlerrm = 'feature_off', sqlerrm; end;
+  assert jsonb_array_length(recap_cards()) = 1 and recap_cards() -> 0 ->> 'month' is not null, 'only the month card';
+  update app_config set flags = flags - 'recap_year' - 'recap_month';
+
   -- somebody else sees nothing of mine
-  update app_config set rollouts = jsonb_set(rollouts, '{recap,users}', jsonb_build_array(x::text));
+  update app_config set rollouts = jsonb_set(rollouts, '{recap_year,users}', jsonb_build_array(x::text));
   perform set_config('request.jwt.claim.sub', x::text, false);
   assert (get_recap(y) ->> 'bills')::int = 0, 'own data only';
   assert not has_function_privilege('authenticated', 'recap_bills(uuid, date, date)', 'execute'), 'helper is private';
   assert not has_function_privilege('anon', 'get_recap(int, int)', 'execute'), 'anon';
-  update app_config set rollouts = jsonb_set(rollouts, '{recap,users}', '[]');
+  update app_config set rollouts = jsonb_set(jsonb_set(rollouts, '{recap_year,users}', '[]'), '{recap_month,users}', '[]');
   perform set_config('request.jwt.claim.sub', '', false);
 end $$;

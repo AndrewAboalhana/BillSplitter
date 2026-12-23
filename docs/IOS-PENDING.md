@@ -48,3 +48,6 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
 
 ## Recap «قسمتك»
 - [ ] Verify on TestFlight: story share image (`PlatformShare.shareImage`, 1080×1920), foil/tear animation smoothness, close button under the Dynamic Island.
+
+## Item editor sheet
+- [ ] TestFlight: `ItemEditorSheet` with the keyboard open (fields and "save" stay reachable).

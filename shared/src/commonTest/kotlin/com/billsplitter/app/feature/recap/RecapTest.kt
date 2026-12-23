@@ -46,6 +46,11 @@ class RecapTest {
 
     @Test fun notReadyHasNoPages() = assertTrue(recapPages(parse("""{"year":2026,"bills":4,"min_bills":5}""")).isEmpty())
 
+    @Test fun yearAndMonthHaveTheirOwnFlag() {
+        assertEquals("recap_year", com.billsplitter.app.feature.recap.domain.model.RecapPeriod(2026).flag)
+        assertEquals("recap_month", com.billsplitter.app.feature.recap.domain.model.RecapPeriod(2026, 12).flag)
+    }
+
     @Test fun calendar() {
         assertEquals(3, RecapCalendar.weekdayFromSaturday(2026, 12, 1)) // Tuesday
         assertEquals(5, RecapCalendar.weekdayFromSaturday(2026, 10, 22)) // Thursday

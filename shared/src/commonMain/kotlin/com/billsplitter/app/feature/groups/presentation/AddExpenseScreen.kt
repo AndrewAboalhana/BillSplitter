@@ -7,7 +7,9 @@
  * - Segmented "بالتساوي / بالأصناف" (by items opens the scanner + item assignment for the group members).
  * - "مين دفع؟" white card: lime "أكتر من شخص" chip toggles several payers. Single payer = lime check circle per
  *   row; several = 110dp amount field per row and a mint "تمام — المدفوع = X" strip (yellow when short/over).
- * - "اتقسم بين": lime chips "name · share" (tap to include/exclude), "تحديد الكل", and an explanation line.
+ * - By items: the amount is locked to the items' total and "كل واحد عليه" lists each member's items, with "عدّل التوزيع"
+ *   to reopen them. Switching to "بالتساوي" and back keeps the split; a new scan asks first.
+ * - Equally: "اتقسم بين" lime chips "name · share" (tap to include/exclude), "تحديد الكل", and an explanation line.
  * - Bottom: lime "احفظ المصروف". Money is integer cents; equal shares via SplitEquallyUseCase.
  *
  * Created by Andrew Abo Alhana — AA
@@ -67,6 +69,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun AddExpenseScreen(
     onNavigateBack: () -> Unit,
     onNavigateToScan: () -> Unit,
+    onNavigateToAssign: () -> Unit,
     viewModel: AddExpenseViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -77,6 +80,7 @@ fun AddExpenseScreen(
         when (effect) {
             AddExpenseUiEffect.Navigation.NavigateBack -> onNavigateBack()
             AddExpenseUiEffect.Navigation.ToScan -> onNavigateToScan()
+            AddExpenseUiEffect.Navigation.ToAssign -> onNavigateToAssign()
         }
     }
 
@@ -99,6 +103,15 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
             onDismiss = { onIntent(AddExpenseIntent.DuplicateDismissed) },
         )
     }
+    if (uiState.confirmRescan) com.billsplitter.app.core.ui.ConfirmDialog(
+        title = tr("تبدأ فاتورة جديدة؟", "Start a new receipt?"),
+        message = tr("الأصناف وتوزيعهم هيتبدّلوا بالفاتورة الجديدة.", "The new receipt will replace your items and who is on them."),
+        confirmLabel = tr("خلّي توزيعي", "Keep mine"),
+        onConfirm = { onIntent(AddExpenseIntent.RescanDismissed) },
+        onDismiss = { onIntent(AddExpenseIntent.RescanDismissed) },
+        cancelLabel = tr("فاتورة جديدة", "New receipt"),
+        onCancel = { onIntent(AddExpenseIntent.RescanConfirmed) },
+    )
     StepScaffold(
         snackbar = snackbar,
         title = tr("مصروف جديد", "New expense"),
@@ -123,11 +136,14 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
             else -> {
                 val cents = uiState.amountText.toCentsOrZero()
                 val chosen = uiState.members.map { it.id }.filter { it in uiState.participantIds }
-                val shares = uiState.itemSplits ?: if (cents > 0 && chosen.isNotEmpty()) SplitEquallyUseCase()(cents, chosen) else emptyMap()
+                val shares = if (cents > 0 && chosen.isNotEmpty()) SplitEquallyUseCase()(cents, chosen) else emptyMap()
 
                 // Big centred amount ("المبلغ" + 44sp number + currency).
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(tr("المبلغ", "Amount"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp))
+                    if (uiState.byItems) Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        com.billsplitter.app.core.ui.AppIconView(AppIcon.Lock, size = 13.dp, tint = AppColors.Text2)
+                        Text(itemsTotalLabel(uiState.itemCount), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp))
+                    } else Text(tr("المبلغ", "Amount"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 13.sp))
                     // Field width = measured text width (no inner scrolling); font shrinks for long amounts; digits stay LTR.
                     val amountSize = when { uiState.amountText.length > 10 -> 30.sp; uiState.amountText.length > 7 -> 36.sp; else -> 44.sp }
                     val amountStyle = MaterialTheme.typography.headlineLarge.copy(fontSize = amountSize, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = AppColors.Text, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -135,7 +151,10 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                     val density = androidx.compose.ui.platform.LocalDensity.current
                     val textWidth = with(density) { measurer.measure(uiState.amountText.ifEmpty { "0" }, amountStyle, maxLines = 1, softWrap = false).size.width.toDp() }
                     androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                    Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                    if (uiState.byItems) Row(Modifier.clickableNoRipple { onIntent(AddExpenseIntent.EditItemSplitClicked) }, verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                        Text(uiState.amountText, style = amountStyle, maxLines = 1)
+                        Text(" " + tr("ج.م", "EGP"), style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp, color = AppColors.Text2), modifier = Modifier.padding(bottom = 8.dp))
+                    } else Row(verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                         androidx.compose.foundation.text.BasicTextField(
                             value = uiState.amountText, onValueChange = { onIntent(AddExpenseIntent.AmountChanged(it)) }, singleLine = true,
                             textStyle = amountStyle,
@@ -151,8 +170,12 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                 LabeledField(tr("الوصف", "Description")) { AppField(uiState.title, { onIntent(AddExpenseIntent.TitleChanged(it)) }, tr("عشا السمك", "Fish dinner"), Modifier.fillMaxWidth()) }
                 Segmented(
                     listOf(tr("بالتساوي", "Equally"), tr("بالأصناف", "By items")),
-                    selected = if (uiState.itemSplits != null) 1 else 0,
-                ) { i -> if (i == 1) onIntent(AddExpenseIntent.ItemSplitClicked) else onIntent(AddExpenseIntent.SelectAllClicked) }
+                    selected = if (uiState.byItems) 1 else 0,
+                ) { i -> if (i == 1) onIntent(AddExpenseIntent.ItemSplitClicked) else onIntent(AddExpenseIntent.EqualSplitClicked) }
+                if (!uiState.byItems && uiState.hasItemSplit) com.billsplitter.app.core.ui.InfoStrip(
+                    tr("توزيعك بالأصناف محفوظ. ارجع لـ «بالأصناف» وهتلاقيه زي ما سبته.", "Your split by items is saved. Go back to “By items” and it's as you left it."),
+                    com.billsplitter.app.core.ui.StripKind.Success,
+                )
 
                 // Who paid (canvas: white card; lime "أكتر من شخص" chip toggles several payers).
                 com.billsplitter.app.core.ui.SplitCard(gap = 4.dp) {
@@ -196,8 +219,8 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                     }
                 }
 
-                // Split between: chips with each person's share.
-                com.billsplitter.app.core.ui.SplitCard(gap = 10.dp) {
+                // By items: read-only shares with what they are made of; equally: chips to include / exclude people.
+                if (uiState.byItems) ItemSharesCard(uiState, onIntent) else com.billsplitter.app.core.ui.SplitCard(gap = 10.dp) {
                     Row(Modifier.fillMaxWidth()) {
                         Text(tr("اتقسم بين", "Split between"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         Text(tr("تحديد الكل", "Select all"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Gold, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), modifier = Modifier.clickableNoRipple { onIntent(AddExpenseIntent.SelectAllClicked) })
@@ -214,7 +237,6 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                     }
                     Text(
                         when {
-                            uiState.itemSplits != null -> tr("اتقسم بالأصناف: كل واحد عليه نصيبه من الأصناف (مع الخدمة والضريبة). دوس «تحديد الكل» علشان ترجع للتساوي.", "Split by items: each person owes their items (with service and VAT). Tap «Select all» to go back to equal.")
                             cents <= 0 || chosen.isEmpty() -> tr("اكتب المبلغ واختار الأشخاص، وهنقسّمه بالتساوي.", "Enter the amount and pick the people, and we'll split it equally.")
                             else -> { val low = shares.values.min(); val high = shares.values.max(); if (low == high) tr("كل واحد عليه ${low.formatCents()}", "Each owes ${low.formatCents()}") else tr("كل واحد عليه ${low.formatCents()} – ${high.formatCents()} (الفرق قروش التقريب)", "Each owes ${low.formatCents()} – ${high.formatCents()} (rounding)") }
                         },
@@ -224,6 +246,41 @@ private fun AddExpenseContent(uiState: AddExpenseUiState, snackbar: SnackbarHost
                 if (uiState.formError != null) com.billsplitter.app.core.ui.InfoStrip(uiState.formError, com.billsplitter.app.core.ui.StripKind.Error)
             }
         }
+    }
+}
+
+private fun itemsTotalLabel(n: Int): String = tr(
+    when { n == 1 -> "صنف واحد"; n == 2 -> "مجموع صنفين"; n in 3..10 -> "مجموع $n أصناف"; else -> "مجموع $n صنف" },
+    if (n == 1) "1 item" else "Total of $n items",
+)
+
+/**
+ * "كل واحد عليه" while splitting by items (canvas › ExpenseByItems): photo, name, their items, amount. Nothing here is
+ * tappable except "عدّل التوزيع", so a stray tap can't undo the split.
+ */
+@Composable
+private fun ItemSharesCard(uiState: AddExpenseUiState, onIntent: (AddExpenseIntent) -> Unit) {
+    com.billsplitter.app.core.ui.SplitCard(gap = 10.dp) {
+        Text(tr("كل واحد عليه", "Each owes"), style = MaterialTheme.typography.titleMedium)
+        val splits = uiState.itemSplits
+        if (splits == null) com.billsplitter.app.core.ui.InfoStrip(
+            tr("فيه ${uiState.itemsLeft} من ${uiState.itemCount} أصناف لسه من غير حد", "${uiState.itemsLeft} of ${uiState.itemCount} items still have nobody"), com.billsplitter.app.core.ui.StripKind.Warning,
+        ) else uiState.members.forEachIndexed { i, m ->
+            val c = splits[m.id] ?: 0L
+            Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                PayerAvatar(m.name, i, m.avatarUrl)
+                Column(Modifier.weight(1f)) {
+                    Text(m.name + if (m.isMe) tr(" (انت)", " (you)") else "", style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp), maxLines = 1)
+                    val names = uiState.itemNames[m.id].orEmpty()
+                    Text(
+                        if (names.isEmpty()) tr("مش مشارك", "Not included") else names.joinToString(tr("، ", ", ")),
+                        style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 12.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    )
+                }
+                Text(c.formatCents(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = if (c > 0) AppColors.Text else AppColors.Text2))
+            }
+        }
+        com.billsplitter.app.core.ui.PillButton(tr("عدّل التوزيع", "Edit the split"), { onIntent(AddExpenseIntent.EditItemSplitClicked) }, Modifier.fillMaxWidth(), style = com.billsplitter.app.core.ui.PillStyle.Ghost, icon = AppIcon.Pencil)
     }
 }
 
