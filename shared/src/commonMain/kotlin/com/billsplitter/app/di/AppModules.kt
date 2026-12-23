@@ -9,6 +9,7 @@ import com.billsplitter.app.feature.update.presentation.UpdateViewModel
 import com.billsplitter.app.core.app.AppInfo
 import com.billsplitter.app.feature.pro.presentation.ProViewModel
 import com.billsplitter.app.feature.receipt.presentation.MemoriesViewModel
+import com.billsplitter.app.feature.recap.presentation.RecapViewModel
 import com.billsplitter.app.feature.receipt.presentation.ReceiptStudioViewModel
 import com.billsplitter.app.core.navigation.AppNavigator
 import com.billsplitter.app.core.network.createHttpClient
@@ -282,6 +283,15 @@ val receiptModule = module {
     viewModelOf(::ReceiptStudioViewModel)
 }
 
+/** «قسمتك»: yearly + monthly recap. */
+val recapModule = module {
+    single { com.billsplitter.app.feature.recap.domain.RecapSession() }
+    single<com.billsplitter.app.feature.recap.domain.repository.RecapRepository> { com.billsplitter.app.feature.recap.data.RecapRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.recap.domain.usecase.GetRecapUseCase(get()) }
+    factory { com.billsplitter.app.feature.recap.domain.usecase.GetRecapCardsUseCase(get()) }
+    viewModelOf(::RecapViewModel)
+}
+
 /** Force / soft update (public app_config). */
 val updateModule = module {
     single<com.billsplitter.app.feature.update.domain.repository.UpdateRepository> { com.billsplitter.app.feature.update.data.UpdateRepositoryImpl(get()) }
@@ -293,7 +303,7 @@ val updateModule = module {
     viewModelOf(::UpdateViewModel)
 }
 
-val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, proModule, receiptModule, updateModule)
+val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, proModule, receiptModule, recapModule, updateModule)
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
 fun KoinApplication.installAppModules(backend: BackendConfig, appInfo: AppInfo = AppInfo()) {

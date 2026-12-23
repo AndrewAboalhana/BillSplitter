@@ -210,6 +210,7 @@ fun AppRoot() {
                     onNavigateToGroups = { navigator.openTab(Route.Groups) },
                     onNavigateToGroup = { navigator.navigate(Route.GroupDetail) },
                     onNavigateToNotifications = { navigator.navigate(Route.Notifications) },
+                    onNavigateToRecap = { guard(com.billsplitter.app.feature.update.domain.model.Flags.RECAP) { navigator.navigate(Route.Recap) } },
                 )
                 Route.Notifications -> com.billsplitter.app.feature.notifications.presentation.NotificationsScreen(onNavigateBack = navigator::back, onNavigateToGroup = { navigator.navigate(Route.GroupDetail) }, onNavigateToRoute = { k -> routeForKey(k)?.let { navigator.openTab(it) } })
                 Route.Scan -> ScanScreen(
@@ -304,6 +305,10 @@ fun AppRoot() {
                     onNavigateBack = { pendingInvite.consumeProfile(); navigator.back() },
                     onNavigateToGroup = { pendingInvite.consumeProfile(); navigator.replace(Route.GroupDetail) },
                     onNavigateToMyProfile = { pendingInvite.consumeProfile(); navigator.replace(Route.Profile) },
+                )
+                Route.Recap -> com.billsplitter.app.feature.recap.presentation.RecapScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.Memories -> com.billsplitter.app.feature.receipt.presentation.MemoriesScreen(
                     onNavigateBack = navigator::back,

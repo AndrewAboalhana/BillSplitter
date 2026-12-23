@@ -59,4 +59,6 @@ object Flags {
     const val SHARE_CARD = "share_card"
     const val RECEIPT_STUDIO = "receipt_studio"
     const val MEMORIES = "memories"
+    /** «قسمتك»: ships at 0 % rollout; the server also refuses its RPCs while off. */
+    const val RECAP = "recap"
 }

@@ -14,5 +14,6 @@ sealed interface HomeUiEffect {
         data object ToGroups : Navigation
         data object ToGroup : Navigation
         data object ToNotifications : Navigation
+        data object ToRecap : Navigation
     }
 }

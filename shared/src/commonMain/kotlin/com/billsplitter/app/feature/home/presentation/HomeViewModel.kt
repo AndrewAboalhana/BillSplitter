@@ -34,6 +34,8 @@ class HomeViewModel(
     private val getNotifications: com.billsplitter.app.feature.notifications.domain.usecase.GetNotificationsUseCase,
     private val remoteConfig: com.billsplitter.app.feature.update.domain.usecase.ObserveRemoteConfigUseCase,
     private val trackOfferClick: com.billsplitter.app.feature.offers.domain.usecase.TrackOfferClickUseCase,
+    private val getRecapCards: com.billsplitter.app.feature.recap.domain.usecase.GetRecapCardsUseCase,
+    private val recapSession: com.billsplitter.app.feature.recap.domain.RecapSession,
 ) : BaseViewModel<HomeIntent, HomeUiState, HomeUiEffect>(HomeUiState()) {
 
     init {
@@ -41,7 +43,7 @@ class HomeViewModel(
         viewModelScope.launch { observeHistory().collect { list -> setState { copy(recent = list.take(3)) } } }
         viewModelScope.launch {
             observeUser().collect { user ->
-                setState { copy(userName = user?.displayName?.takeIf { it.isNotBlank() }, groups = if (user == null) emptyList() else groups) }
+                setState { copy(userName = user?.displayName?.takeIf { it.isNotBlank() }, groups = if (user == null) emptyList() else groups, recapCards = emptyList()) }
                 if (user != null) loadGroups() else setState { copy(groupsDone = true) }
             }
         }
@@ -61,6 +63,7 @@ class HomeViewModel(
             is HomeIntent.OfferClicked -> { setState { copy(openOffer = intent.offer) }; viewModelScope.launch { trackOfferClick(intent.offer.id) } }
             HomeIntent.OfferDismissed -> setState { copy(openOffer = null) }
             HomeIntent.Refresh -> { if (uiState.value.userName != null) loadGroups(); loadOffers() }
+            is HomeIntent.RecapClicked -> { recapSession.period.value = intent.card.period; sendEffect(HomeUiEffect.Navigation.ToRecap) }
             HomeIntent.NotificationsClicked -> sendEffect(HomeUiEffect.Navigation.ToNotifications)
         }
     }
@@ -82,9 +85,16 @@ class HomeViewModel(
         }
     }
 
+    /** Flag off or an old server → no card. */
+    private suspend fun loadRecap() {
+        val cards = if (remoteConfig.isOn(com.billsplitter.app.feature.update.domain.model.Flags.RECAP)) getRecapCards().getOrNull() else emptyList()
+        if (cards != null) setState { copy(recapCards = cards) }
+    }
+
     private fun loadGroups() {
         viewModelScope.launch {
             getGroupsOverview().onSuccess { list -> setState { copy(groups = list) } }
+            loadRecap()
             getNotifications().onSuccess { list -> setState { copy(unreadCount = list.count { !it.read }) } }
             setState { copy(groupsDone = true) }
         }

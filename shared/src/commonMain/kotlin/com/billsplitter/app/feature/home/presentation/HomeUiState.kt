@@ -32,6 +32,8 @@ data class HomeUiState(
     /** Maintenance / announcement strip from app_config (blank = none). */
     val banner: String = "",
     val bannerWarning: Boolean = false,
+    /** «قسمتك» entry cards; the server decides the season and who sees them. */
+    val recapCards: List<com.billsplitter.app.feature.recap.domain.model.RecapCard> = emptyList(),
     /** Unread feed rows → coral dot on the bell. */
     val unreadCount: Int = 0,
     /** First load finished (user known, groups + offers fetched or failed). Splash waits on this so Home never jumps. */

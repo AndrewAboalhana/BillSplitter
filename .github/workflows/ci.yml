@@ -130,6 +130,8 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261222200000_remote_config.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_remote_config.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261222210000_ios_store_url.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261223120000_recap.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_recap.sql
   admin-dashboard:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: admin } }
