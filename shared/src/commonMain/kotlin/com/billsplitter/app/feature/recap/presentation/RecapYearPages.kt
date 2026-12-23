@@ -61,7 +61,7 @@ internal fun BoxScope.YearIntroPage(r: Recap, onIntent: (RecapIntent) -> Unit) {
 @Composable
 internal fun BoxScope.YearPiePage(r: Recap) {
     val all = r.people + 1
-    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 92.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 72.dp)) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             BoardText(localDigits(r.bills), if (r.bills > 99) 120f else 150f, RecapColors.Ink, lineHeight = 0.95f)
             BoardText(RecapCopy.billsNoun(r.bills), 34f, RecapColors.Ink, Modifier.padding(bottom = 14.dp))
@@ -89,7 +89,7 @@ internal fun BoxScope.YearPiePage(r: Recap) {
     val inside = slices < 9
     BoardText(
         tr("دي حتتك", "This one's yours"), if (inside) 22f else 19f, if (inside) RecapColors.Forest else RecapColors.Ink,
-        Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(if (inside) 176.dp else 76.dp, if (inside) 450.dp else 318.dp).width(200.dp),
+        Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(if (inside) 176.dp else 76.dp, if (inside) 450.dp else 322.dp).width(200.dp),
         align = if (inside) TextAlign.Center else TextAlign.Right, lineHeight = 1.3f,
     )
 }

@@ -7,17 +7,22 @@
 package com.billsplitter.app.feature.recap.presentation
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,12 +43,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -89,8 +97,7 @@ fun RecapScreen(onNavigateBack: () -> Unit, onNavigateToPro: () -> Unit, viewMod
             }
         }
     }
-    val r = uiState.recap
-    if (r == null || uiState.pages.isEmpty()) NotReady(uiState, viewModel::onIntent) else Story(r, uiState, layer, viewModel::onIntent)
+    RecapShell(uiState, layer, viewModel::onIntent)
 }
 
 private data class Ground(val color: Color, val ink: Color, val bottom: Color = color)
@@ -105,61 +112,93 @@ private fun groundOf(p: RecapPage): Ground = when (p) {
     else -> Ground(RecapColors.Night, RecapColors.Paper)
 }
 
+/**
+ * One surface for the whole story. The ground, the bars and the close button are never rebuilt: only the page content
+ * swaps on top while the ground colour morphs, so the app's own background can't flash through between pages.
+ */
 @Composable
-private fun Story(r: Recap, uiState: RecapUiState, layer: androidx.compose.ui.graphics.layer.GraphicsLayer, onIntent: (RecapIntent) -> Unit) {
+internal fun RecapShell(uiState: RecapUiState, layer: GraphicsLayer, onIntent: (RecapIntent) -> Unit) {
+    val target = uiState.pages.getOrNull(uiState.page)?.let(::groundOf) ?: Ground(RecapColors.Night, RecapColors.Paper)
+    val color by animateColorAsState(target.color, tween(MORPH_MS), label = "ground")
+    val bottom by animateColorAsState(target.bottom, tween(MORPH_MS), label = "bottom")
+    val ink by animateColorAsState(target.ink, tween(MORPH_MS), label = "ink")
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(color) }) {
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsBottomHeight(WindowInsets.safeDrawing).drawBehind { drawRect(bottom) })
+        AnimatedContent(
+            targetState = uiState,
+            contentKey = { it.pages.isNotEmpty() },
+            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) using SizeTransform(clip = false) },
+            label = "recap",
+        ) { s ->
+            val r = s.recap
+            if (r == null || s.pages.isEmpty()) NotReady(s, onIntent) else Story(r, s, ink, layer, onIntent)
+        }
+    }
+}
+
+private const val MORPH_MS = 420
+
+@Composable
+private fun Story(r: Recap, uiState: RecapUiState, ink: Color, layer: GraphicsLayer, onIntent: (RecapIntent) -> Unit) {
     val foil = rememberLoop(9000)
-    AnimatedContent(
-        targetState = uiState.page.coerceIn(uiState.pages.indices),
-        transitionSpec = { (fadeIn(tween(260)) + scaleIn(tween(420), initialScale = 1.06f)) togetherWith fadeOut(tween(180)) },
-        label = "recap",
-    ) { index ->
-        val page = uiState.pages[index.coerceIn(uiState.pages.indices)]
-        val g = groundOf(page)
-        Box(Modifier.fillMaxSize().background(g.color)) {
-            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsBottomHeight(WindowInsets.safeDrawing).background(g.bottom))
-            BoxWithConstraints(
-                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).pointerInput(uiState.pages.size) {
-                    // Forward is the left side in Arabic, the right side in English. Buttons on top consume their own taps.
-                    detectTapGestures { o ->
-                        val fromStart = if (I18n.isRtl) size.width - o.x else o.x
-                        onIntent(if (fromStart > size.width * 0.36f) RecapIntent.Next else RecapIntent.Previous)
-                    }
-                }.semantics {
-                    onClick(tr("الصفحة الجاية", "Next page")) { onIntent(RecapIntent.Next); true }
-                },
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                // The board is 390 units wide and needs at least 810 units of height.
-                val unit = minOf(constraints.maxWidth / 390f, constraints.maxHeight / 810f)
-                CompositionLocalProvider(LocalDensity provides Density(unit, 1f)) {
-                    Box(Modifier.width(390.dp).fillMaxHeight()) {
-                        when (page) {
-                            RecapPage.YearIntro -> YearIntroPage(r, onIntent)
-                            RecapPage.YearPie -> YearPiePage(r)
-                            RecapPage.YearPartner -> YearPartnerPage(r)
-                            RecapPage.YearPlace -> YearPlacePage(r)
-                            RecapPage.YearPersona -> YearPersonaPage(r)
-                            RecapPage.YearShare -> YearSharePage(r, foil, layer, onIntent)
-                            RecapPage.ProIntro -> ProIntroPage(r, foil, onIntent)
-                            RecapPage.ProDays -> ProDaysPage(r)
-                            RecapPage.ProMoney -> ProMoneyPage(r, foil)
-                            RecapPage.ProCard -> ProCardPage(r, foil)
-                            RecapPage.ProTable -> ProTablePage(r)
-                            RecapPage.ProShare -> ProSharePage(r, uiState.finish, foil, layer, onIntent)
-                            RecapPage.Month -> MonthPage(r, layer, onIntent)
-                            RecapPage.ProMonth -> ProMonthPage(r, foil)
-                            RecapPage.ProAlbum -> ProAlbumPage(r, foil, layer, onIntent)
-                        }
-                        Chrome(r, index, uiState.pages.size, g.ink, foil) { onIntent(RecapIntent.CloseClicked) }
-                    }
+    val current = uiState.page.coerceIn(uiState.pages.indices)
+    BoxWithConstraints(
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).pointerInput(uiState.pages.size) {
+            // Forward is the left side in Arabic, the right side in English. Buttons on top consume their own taps.
+            detectTapGestures { o ->
+                val fromStart = if (I18n.isRtl) size.width - o.x else o.x
+                onIntent(if (fromStart > size.width * 0.36f) RecapIntent.Next else RecapIntent.Previous)
+            }
+        }.semantics {
+            onClick(tr("الصفحة الجاية", "Next page")) { onIntent(RecapIntent.Next); true }
+        },
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        // The board is 390 units wide and needs at least 810 units of height.
+        val unit = minOf(constraints.maxWidth / 390f, constraints.maxHeight / 810f)
+        CompositionLocalProvider(LocalDensity provides Density(unit, 1f)) {
+            Box(Modifier.width(390.dp).fillMaxHeight()) {
+                AnimatedContent(
+                    targetState = current,
+                    transitionSpec = {
+                        // The new page comes from the side you tapped; the old one leaves first so words never overlap.
+                        val dir = (if (I18n.isRtl) -1 else 1) * (if (targetState >= initialState) 1 else -1)
+                        (fadeIn(tween(280, delayMillis = 110)) + slideInHorizontally(tween(MORPH_MS, easing = FastOutSlowInEasing)) { it / 7 * dir }) togetherWith
+                            (fadeOut(tween(130)) + slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 9 * dir }) using SizeTransform(clip = false)
+                    },
+                    label = "page",
+                ) { index ->
+                    Box(Modifier.fillMaxSize()) { PageContent(uiState.pages[index.coerceIn(uiState.pages.indices)], r, uiState, foil, layer, onIntent) }
                 }
+                Chrome(r, current, uiState.pages.size, ink, foil) { onIntent(RecapIntent.CloseClicked) }
             }
         }
     }
 }
 
 @Composable
-private fun Chrome(r: Recap, page: Int, count: Int, ink: Color, foil: androidx.compose.runtime.State<Float>, onClose: () -> Unit) {
+private fun BoxScope.PageContent(page: RecapPage, r: Recap, uiState: RecapUiState, foil: State<Float>, layer: GraphicsLayer, onIntent: (RecapIntent) -> Unit) {
+    when (page) {
+        RecapPage.YearIntro -> YearIntroPage(r, onIntent)
+        RecapPage.YearPie -> YearPiePage(r)
+        RecapPage.YearPartner -> YearPartnerPage(r)
+        RecapPage.YearPlace -> YearPlacePage(r)
+        RecapPage.YearPersona -> YearPersonaPage(r)
+        RecapPage.YearShare -> YearSharePage(r, foil, layer, onIntent)
+        RecapPage.ProIntro -> ProIntroPage(r, foil, onIntent)
+        RecapPage.ProDays -> ProDaysPage(r)
+        RecapPage.ProMoney -> ProMoneyPage(r, foil)
+        RecapPage.ProCard -> ProCardPage(r, foil)
+        RecapPage.ProTable -> ProTablePage(r)
+        RecapPage.ProShare -> ProSharePage(r, uiState.finish, foil, layer, onIntent)
+        RecapPage.Month -> MonthPage(r, layer, onIntent)
+        RecapPage.ProMonth -> ProMonthPage(r, foil)
+        RecapPage.ProAlbum -> ProAlbumPage(r, foil, layer, onIntent)
+    }
+}
+
+@Composable
+private fun Chrome(r: Recap, page: Int, count: Int, ink: Color, foil: State<Float>, onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             repeat(count) { k ->
@@ -190,7 +229,7 @@ private fun CloseButton(ink: Color, onClose: () -> Unit) {
 /** Loading, an error, or a period with too few bills. */
 @Composable
 private fun NotReady(uiState: RecapUiState, onIntent: (RecapIntent) -> Unit) {
-    Box(Modifier.fillMaxSize().background(RecapColors.Night).windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(20.dp)) {
         Box(Modifier.align(Alignment.TopEnd)) { CloseButton(RecapColors.Paper) { onIntent(RecapIntent.CloseClicked) } }
         Column(Modifier.align(Alignment.Center).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             val r = uiState.recap
