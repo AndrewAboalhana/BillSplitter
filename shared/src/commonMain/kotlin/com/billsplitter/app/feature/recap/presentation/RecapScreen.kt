@@ -7,7 +7,6 @@
 package com.billsplitter.app.feature.recap.presentation
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -49,7 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -113,37 +112,32 @@ private fun groundOf(p: RecapPage): Ground = when (p) {
 }
 
 /**
- * One surface for the whole story. The ground, the bars and the close button are never rebuilt: only the page content
- * swaps on top while the ground colour morphs, so the app's own background can't flash through between pages.
+ * Story shell. Every page is opaque and full-screen, and the next one slides over the previous (no fade), so there is
+ * never an empty or see-through frame. The bars, label and close button sit above the pages and are never rebuilt.
  */
 @Composable
 internal fun RecapShell(uiState: RecapUiState, layer: GraphicsLayer, onIntent: (RecapIntent) -> Unit) {
-    val target = uiState.pages.getOrNull(uiState.page)?.let(::groundOf) ?: Ground(RecapColors.Night, RecapColors.Paper)
-    val color by animateColorAsState(target.color, tween(MORPH_MS), label = "ground")
-    val bottom by animateColorAsState(target.bottom, tween(MORPH_MS), label = "bottom")
-    val ink by animateColorAsState(target.ink, tween(MORPH_MS), label = "ink")
-    Box(Modifier.fillMaxSize().drawBehind { drawRect(color) }) {
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsBottomHeight(WindowInsets.safeDrawing).drawBehind { drawRect(bottom) })
+    Box(Modifier.fillMaxSize().background(RecapColors.Night)) {
         AnimatedContent(
             targetState = uiState,
             contentKey = { it.pages.isNotEmpty() },
-            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) using SizeTransform(clip = false) },
+            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(200)) },
             label = "recap",
         ) { s ->
             val r = s.recap
-            if (r == null || s.pages.isEmpty()) NotReady(s, onIntent) else Story(r, s, ink, layer, onIntent)
+            if (r == null || s.pages.isEmpty()) NotReady(s, onIntent) else Story(r, s, layer, onIntent)
         }
     }
 }
 
-private const val MORPH_MS = 420
+private const val SLIDE_MS = 380
 
 @Composable
-private fun Story(r: Recap, uiState: RecapUiState, ink: Color, layer: GraphicsLayer, onIntent: (RecapIntent) -> Unit) {
+private fun Story(r: Recap, uiState: RecapUiState, layer: GraphicsLayer, onIntent: (RecapIntent) -> Unit) {
     val foil = rememberLoop(9000)
     val current = uiState.page.coerceIn(uiState.pages.indices)
-    BoxWithConstraints(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).pointerInput(uiState.pages.size) {
+    Box(
+        Modifier.fillMaxSize().pointerInput(uiState.pages.size) {
             // Forward is the left side in Arabic, the right side in English. Buttons on top consume their own taps.
             detectTapGestures { o ->
                 val fromStart = if (I18n.isRtl) size.width - o.x else o.x
@@ -152,26 +146,36 @@ private fun Story(r: Recap, uiState: RecapUiState, ink: Color, layer: GraphicsLa
         }.semantics {
             onClick(tr("الصفحة الجاية", "Next page")) { onIntent(RecapIntent.Next); true }
         },
-        contentAlignment = Alignment.TopCenter,
     ) {
-        // The board is 390 units wide and needs at least 810 units of height.
+        AnimatedContent(
+            targetState = current,
+            transitionSpec = {
+                // The new page covers from the side you tapped; the old one moves a little under it.
+                val dir = (if (I18n.isRtl) -1 else 1) * (if (targetState >= initialState) 1 else -1)
+                slideInHorizontally(tween(SLIDE_MS, easing = FastOutSlowInEasing)) { it * dir } togetherWith
+                    slideOutHorizontally(tween(SLIDE_MS, easing = FastOutSlowInEasing)) { -it / 4 * dir }
+            },
+            label = "page",
+        ) { index ->
+            val page = uiState.pages[index.coerceIn(uiState.pages.indices)]
+            val g = groundOf(page)
+            Box(Modifier.fillMaxSize().clipToBounds().background(g.color)) {
+                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsBottomHeight(WindowInsets.safeDrawing).background(g.bottom))
+                Board { PageContent(page, r, uiState, foil, layer, onIntent) }
+            }
+        }
+        val ink by animateColorAsState(groundOf(uiState.pages[current]).ink, tween(SLIDE_MS), label = "ink")
+        Board { Chrome(r, current, uiState.pages.size, ink, foil) { onIntent(RecapIntent.CloseClicked) } }
+    }
+}
+
+/** The canvas: 390 units wide and at least 810 units tall, whatever the phone. */
+@Composable
+private fun Board(content: @Composable BoxScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.TopCenter) {
         val unit = minOf(constraints.maxWidth / 390f, constraints.maxHeight / 810f)
         CompositionLocalProvider(LocalDensity provides Density(unit, 1f)) {
-            Box(Modifier.width(390.dp).fillMaxHeight()) {
-                AnimatedContent(
-                    targetState = current,
-                    transitionSpec = {
-                        // The new page comes from the side you tapped; the old one leaves first so words never overlap.
-                        val dir = (if (I18n.isRtl) -1 else 1) * (if (targetState >= initialState) 1 else -1)
-                        (fadeIn(tween(280, delayMillis = 110)) + slideInHorizontally(tween(MORPH_MS, easing = FastOutSlowInEasing)) { it / 7 * dir }) togetherWith
-                            (fadeOut(tween(130)) + slideOutHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 9 * dir }) using SizeTransform(clip = false)
-                    },
-                    label = "page",
-                ) { index ->
-                    Box(Modifier.fillMaxSize()) { PageContent(uiState.pages[index.coerceIn(uiState.pages.indices)], r, uiState, foil, layer, onIntent) }
-                }
-                Chrome(r, current, uiState.pages.size, ink, foil) { onIntent(RecapIntent.CloseClicked) }
-            }
+            Box(Modifier.width(390.dp).fillMaxHeight(), content = content)
         }
     }
 }
