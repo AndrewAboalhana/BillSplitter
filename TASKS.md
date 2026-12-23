@@ -348,4 +348,5 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ Server word filter for names (`20261223160000_name_filter.sql` + test).
 - ⚠️ Sign in with Apple token revocation on account deletion (`_shared/apple_revoke.ts`, tested with a fake Apple; needs the owner's key and a device).
 - ✅ `docs/APP-STORE.md`: listing AR/EN, review notes, privacy answers, checklist.
-- 🔲 Figma: paywall, sign-in, consent and delete-dialog text changes (MCP call limit).
+- ✅ Canvas: paywall, sign-in, consent, delete dialog (`SettingsDelete`) updated. 🔲 Same frames in Figma (MCP call limit hit again 2026-12-23).
+- ✅ App Store images: 9 iPhone 6.9" frames + paywall review image (rendered from the canvas design, not device captures).
