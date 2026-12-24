@@ -5,7 +5,9 @@
  */
 package com.billsplitter.app.feature.settings.data
 
+import androidx.compose.ui.text.intl.Locale
 import com.billsplitter.app.core.platform.KeyValueStore
+import com.billsplitter.app.core.i18n.firstLanguageFor
 import com.billsplitter.app.core.i18n.I18n
 import com.billsplitter.app.feature.settings.domain.model.AppLanguage
 import com.billsplitter.app.feature.settings.domain.model.AppSettings
@@ -25,7 +27,7 @@ class SettingsRepositoryImpl(private val store: KeyValueStore) : SettingsReposit
     private val _settings = MutableStateFlow(AppSettings(
         aiConsentGiven = store.getString(K_CONSENT) == "true",
         theme = ThemeMode.entries.firstOrNull { it.name == store.getString(K_THEME) } ?: ThemeMode.System,
-        language = AppLanguage.entries.firstOrNull { it.name == store.getString(K_LANG) } ?: AppLanguage.Ar,
+        language = AppLanguage.entries.firstOrNull { it.name == store.getString(K_LANG) } ?: firstLanguage(),
     ).also { I18n.lang = it.language })
     override val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
@@ -37,7 +39,13 @@ class SettingsRepositoryImpl(private val store: KeyValueStore) : SettingsReposit
         _settings.value = settings
     }
 
+    /** Nothing picked yet. An install from before this rule keeps Arabic, so an update never switches someone's language. */
+    private fun firstLanguage(): AppLanguage =
+        if (store.getString(K_ONBOARDED) != null) AppLanguage.Ar
+        else Locale.current.let { firstLanguageFor(it.language, it.region) }
+
     private companion object {
+        const val K_ONBOARDED = "onboarding_seen" // written by OnboardingRepositoryImpl
         const val K_CONSENT = "ai_consent"
         const val K_THEME = "theme_mode"
         const val K_LANG = "app_language"
