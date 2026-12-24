@@ -39,6 +39,7 @@ fun Throwable.toUserMessage(): String {
         "name_not_allowed" -> tr("الاسم ده فيه كلمة مش مسموحة، جرّب غيره", "That name contains a word that isn't allowed, try another")
         "invalid_name" -> tr("الاسم مش مقبول — من 1 لـ 60 حرف", "The name isn't accepted — 1 to 60 characters")
         "invalid_title" -> tr("اكتب عنوان للمصروف", "Enter a title for the expense")
+        "member_has_balance" -> tr("سوّي حسابه الأول وبعدها تقدر تشيله", "Settle their balance first, then you can remove them")
         "balance_changed" -> tr("الحساب اتغيّر، حدّث الصفحة", "The balance changed, refresh the page")
         "invalid_amount" -> tr("المبلغ لازم يكون أكبر من صفر", "The amount must be greater than zero")
         "splits_mismatch", "invalid_splits" -> tr("التقسيم مش مظبوط — راجع المبالغ", "The split isn't valid — check the amounts")

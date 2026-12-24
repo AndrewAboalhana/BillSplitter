@@ -84,7 +84,10 @@ class GroupDetailViewModel(
                 setState { copy(confirmSettle = null) }
                 act(tr("اتسجّلت التسوية ✅", "Settlement recorded ✅")) { id -> recordSettlement(id, t.fromId, t.toId, t.amountCents) }
             }
-            is GroupDetailIntent.RemoveMemberClicked -> setState { copy(confirmRemoveMemberId = intent.memberId) }
+            is GroupDetailIntent.RemoveMemberClicked -> {
+                val m = uiState.value.detail?.members?.firstOrNull { it.id == intent.memberId } ?: return
+                if (m.isGhost && m.balanceCents != 0L) setState { copy(removeBlockedId = m.id) } else setState { copy(confirmRemoveMemberId = m.id) }
+            }
             GroupDetailIntent.RemoveMemberConfirmed -> {
                 val member = uiState.value.confirmRemoveMemberId ?: return
                 setState { copy(confirmRemoveMemberId = null) }
@@ -105,10 +108,10 @@ class GroupDetailViewModel(
             GroupDetailIntent.LeaveClicked -> setState { copy(confirmLeave = true) }
             GroupDetailIntent.LeaveConfirmed -> leave()
             GroupDetailIntent.DialogDismissed -> setState {
-                copy(confirmLeave = false, confirmRemoveMemberId = null, confirmDeleteExpenseId = null, confirmSettle = null, showDueDialog = false, dueCalendar = false)
+                copy(confirmLeave = false, confirmRemoveMemberId = null, removeBlockedId = null, confirmDeleteExpenseId = null, confirmSettle = null, showDueDialog = false, dueCalendar = false)
             }
             GroupDetailIntent.TellPaidClicked -> uiState.value.detail?.let { sendEffect(GroupDetailUiEffect.Navigation.ToSettle(it.id)) }
-            GroupDetailIntent.SettleOpened -> setState { copy(view = GroupView.Settle) }
+            GroupDetailIntent.SettleOpened -> setState { copy(view = GroupView.Settle, removeBlockedId = null) }
             GroupDetailIntent.SettleClosed -> setState { copy(view = GroupView.Overview) }
             GroupDetailIntent.ManageOpened -> setState { copy(view = GroupView.Manage) }
             GroupDetailIntent.ShareSummaryClicked -> uiState.value.detail?.let { d ->

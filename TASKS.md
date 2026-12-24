@@ -368,3 +368,7 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 
 ## First language (fix/first-language)
 - ✅ New installs open in Arabic (Arabic phone or Arab country) or English (everyone else); existing installs keep their language. `FirstLanguageTest`. App only. ⚠️ Not tried on a device. No screen changed (no Figma frame).
+
+## Remove name-only members (fix/remove-name-only)
+- ✅ The owner sees a remove button next to "Invite". No history → deleted; settled → leaves the list, name stays on old expenses; open balance → asked to settle first.
+- ✅ `20261224140000_remove_name_only.sql` + test. 👤 needs `supabase db push`. 🔲 Canvas GroupManage + Figma: the X next to "Invite". ⚠️ Not tried on a device.

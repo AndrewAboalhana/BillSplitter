@@ -25,6 +25,8 @@ data class GroupDetailUiState(
     val ghostName: String = "",
     val confirmLeave: Boolean = false,
     val confirmRemoveMemberId: String? = null,
+    /** Name-only member who can't be removed yet: their balance is still open. */
+    val removeBlockedId: String? = null,
     val confirmDeleteExpenseId: String? = null,
     val confirmSettle: Transfer? = null,
     val view: GroupView = GroupView.Overview,
