@@ -363,4 +363,5 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ "I paid" → push → the other person confirms ("Got it") or refuses; the balance changes only on confirm. Ask again once a day, or take it back. Name-only members: recorded at once + WhatsApp text, owner is notified.
 - ✅ Server: `20261224120000_settle_claims.sql` + `rpc_test_settle_claims.sql`. 👤 needs `supabase db push` BEFORE this build is used. `send-push` already forwards the route.
 - ✅ `SettleTest`. Canvas: SettleAll*, SettlePaidSheet, SettleConfirm, SettleAllEmpty. 🔲 Figma frames (MCP call limit).
+- ✅ Rendered from the real code in AR/EN × dark/light and compared with the canvas; loading shimmer toned down in dark.
 - ⚠️ Not tried on two real devices (push tap, WhatsApp, back from the bank app).

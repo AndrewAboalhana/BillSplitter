@@ -101,12 +101,13 @@ fun Modifier.shimmer(): Modifier {
     val t = rememberInfiniteTransition(label = "shimmer")
     val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "x")
     val base = AppColors.Bg3
+    val sweep = Color.White.copy(alpha = if (AppColors.isDark) 0.07f else 0.55f)
     return this.drawWithContent {
         drawRect(base)
         val w = size.width
         drawRect(
             Brush.linearGradient(
-                listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
+                listOf(Color.Transparent, sweep, Color.Transparent),
                 start = Offset(w * x - w * 0.4f, 0f), end = Offset(w * x, size.height),
             ),
         )
