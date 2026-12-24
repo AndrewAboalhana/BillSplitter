@@ -49,7 +49,7 @@ class GroupsRepositoryImpl(
         val owned = if (me == null) emptySet() else runCatching {
             client.get("group_members?select=group_id&user_id=eq.$me&role=eq.owner").rows().map { it.str("group_id") }.toSet()
         }.getOrDefault(emptySet())
-        (runCatching { client.get("groups?select=id,name,currency,icon,group_members(count),expenses(count)&order=created_at.desc") }
+        (runCatching { client.get("groups?select=id,name,currency,icon,group_members(count),expenses(count)&group_members.removed_at=is.null&order=created_at.desc") }
             // Backend without the icon column yet (migration not applied) → load without it instead of failing.
             .getOrElse { client.get("groups?select=id,name,currency,group_members(count)&order=created_at.desc") }).rows().map { g ->
             GroupSummary(
@@ -73,7 +73,9 @@ class GroupsRepositoryImpl(
     override suspend fun getGroup(id: String): Result<GroupDetail> = call {
         val me = sessions.session.value?.userId ?: throw BackendException("unauthorized", 401)
         val info = client.get("groups?select=id,name,currency,settle_due_date&id=eq.$id").rows().firstOrNull() ?: throw BackendException("not_found")
-        val roles = client.get("group_members?select=id,user_id,role&group_id=eq.$id").rows()
+        val roles = runCatching { client.get("group_members?select=id,user_id,role,removed_at&group_id=eq.$id") }
+            .getOrElse { client.get("group_members?select=id,user_id,role&group_id=eq.$id") }.rows() // before the remove_name_only migration
+        val removed = roles.filter { it.optStr("removed_at") != null }.map { it.str("id") }.toSet()
         val owners = roles.filter { it.str("role") == "owner" }.map { it.str("id") }.toSet()
         val balances = client.rpc("get_group_balances", buildJsonObject { put("p_group", id) }).rows()
         val profileRows = runCatching { client.rpc("group_member_usernames", buildJsonObject { put("p_group", id) }).rows() }.getOrDefault(emptyList())
@@ -131,7 +133,8 @@ class GroupsRepositoryImpl(
         }
         GroupDetail(
             id = info.str("id"), name = info.str("name"), currency = info.str("currency").ifBlank { "EGP" },
-            members = members, expenses = expenses, settlements = settlements,
+            // Removed members only lend their name to old expenses, unless a later change left them with a balance.
+            members = members.filterNot { it.id in removed && it.balanceCents == 0L }, expenses = expenses, settlements = settlements,
             myMemberId = myMember.id, iAmOwner = myMember.isOwner,
             dueDate = info.optStr("settle_due_date"),
             writable = runCatching { client.rpc("group_writable", buildJsonObject { put("p_group", id) }).jsonPrimitive.booleanOrNull }.getOrNull() ?: true,

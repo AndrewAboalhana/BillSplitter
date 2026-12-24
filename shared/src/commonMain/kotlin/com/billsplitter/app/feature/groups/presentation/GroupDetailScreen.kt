@@ -386,9 +386,11 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                                 com.billsplitter.app.core.ui.AppIconView(AppIcon.Users, size = 14.dp, tint = AppColors.OnAction)
                                 Text(tr("ادعيه", "Invite"), style = MaterialTheme.typography.labelSmall.copy(color = AppColors.OnAction, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 12.sp))
                             }
-                        } else if (d.iAmOwner && !m.isMe) {
-                            com.billsplitter.app.core.ui.AppIconView(AppIcon.Close, size = 16.dp, tint = AppColors.OnPeach, modifier = Modifier.clip(androidx.compose.foundation.shape.CircleShape).clickable { onIntent(GroupDetailIntent.RemoveMemberClicked(m.id)) })
                         }
+                        if (d.iAmOwner && !m.isMe) Box(
+                            Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).clickable(onClickLabel = tr("شيل من الجروب", "Remove from the group")) { onIntent(GroupDetailIntent.RemoveMemberClicked(m.id)) },
+                            contentAlignment = androidx.compose.ui.Alignment.Center,
+                        ) { com.billsplitter.app.core.ui.AppIconView(AppIcon.Close, size = 16.dp, tint = AppColors.OnPeach) }
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -560,8 +562,16 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
         { onIntent(GroupDetailIntent.LeaveConfirmed) }, { onIntent(GroupDetailIntent.DialogDismissed) }, danger = true,
     )
     if (uiState.confirmRemoveMemberId != null) ConfirmDialog(
-        tr("تشيل العضو ده؟", "Remove this member?"), tr("لو عليه مصاريف هيفضل ظاهر كاسم بس، ولو مفيش هيتمسح.", "If they have expenses they stay as a name only; otherwise they're deleted."), tr("شيله", "Remove"),
+        tr("تشيل العضو ده؟", "Remove this member?"), if (d?.members?.firstOrNull { it.id == uiState.confirmRemoveMemberId }?.balanceCents == 0L) tr("هيتشال من الجروب، واسمه هيفضل على المصاريف القديمة بس.", "They leave the group. Their name stays only on past expenses.")
+        else tr("حسابه لسه مفتوح، فاسمه هيفضل في الجروب لحد ما يتسوّى.", "Their balance is still open, so the name stays in the group until it's settled."), tr("شيله", "Remove"),
         { onIntent(GroupDetailIntent.RemoveMemberConfirmed) }, { onIntent(GroupDetailIntent.DialogDismissed) }, danger = true,
+    )
+    val blocked = uiState.removeBlockedId?.let { id -> d?.members?.firstOrNull { it.id == id } }
+    if (blocked != null && d != null) ConfirmDialog(
+        tr("حساب ${blocked.name} لسه مفتوح", "${blocked.name} isn't settled yet"),
+        if (blocked.balanceCents > 0) tr("ليه ${money(blocked.balanceCents, d.currency)}. سوّيها الأول وبعدها تقدر تشيله.", "They're owed ${money(blocked.balanceCents, d.currency)}. Settle it first, then you can remove them.")
+        else tr("عليه ${money(-blocked.balanceCents, d.currency)}. سوّيها الأول وبعدها تقدر تشيله.", "They owe ${money(-blocked.balanceCents, d.currency)}. Settle it first, then you can remove them."),
+        tr("سوّي الحساب", "Settle up"), { onIntent(GroupDetailIntent.SettleOpened) }, { onIntent(GroupDetailIntent.DialogDismissed) },
     )
     if (uiState.confirmDeleteExpenseId != null) ConfirmDialog(
         tr("تمسح المصروف؟", "Delete the expense?"), tr("هيتعدّل حساب كل الأعضاء.", "Everyone's balance will be recalculated."), tr("امسح", "Delete"),
