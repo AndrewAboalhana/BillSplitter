@@ -14,6 +14,7 @@ import com.billsplitter.app.feature.groups.domain.usecase.CreateGroupUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.ListGroupsUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.OpenGroupUseCase
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
@@ -29,11 +30,19 @@ class GroupsViewModel(
     private val ensurePro: com.billsplitter.app.feature.pro.domain.usecase.EnsureProUseCase,
 ) : BaseViewModel<GroupsIntent, GroupsUiState, GroupsUiEffect>(GroupsUiState()) {
 
+    private var userId: String? = null
+
     init {
         viewModelScope.launch { observePro().collect { p -> setState { copy(isPro = p.isPro) } } }
         viewModelScope.launch {
-            observeUser().map { it?.id }.distinctUntilChanged().collect { id ->
-                if (id == null) setState { GroupsUiState() } else { setState { copy(signedIn = true) }; load() }
+            observeUser().map { it?.id }.distinctUntilChanged().collectLatest { id ->
+                userId = id
+                if (id == null) setState { GroupsUiState() } else {
+                    // Last known list first (same as Home); the fresh one replaces it quietly.
+                    val last = getOverview.cached(id)
+                    setState { copy(signedIn = true, loaded = last != null, groups = last.orEmpty().map { it.group }, balances = last.orEmpty().associate { it.group.id to it.myBalanceCents }) }
+                    load(silent = last != null)
+                }
             }
         }
     }
@@ -69,7 +78,8 @@ class GroupsViewModel(
             .onSuccess { list -> setState { copy(isLoading = false, loaded = true, groups = list, errorMessage = null) } }
             .onFailure { e -> setState { copy(isLoading = false, errorMessage = if (silent) errorMessage else e.toUserMessage()) } }
         // Second pass for the balance chips; the list is already on screen while this loads.
-        getOverview().onSuccess { list -> setState { copy(balances = list.associate { it.group.id to it.myBalanceCents }) } }
+        val id = userId ?: return
+        getOverview(id).onSuccess { list -> setState { copy(balances = list.associate { it.group.id to it.myBalanceCents }) } }
     }
 
     private fun create() {
