@@ -365,3 +365,6 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ `SettleTest`. Canvas: SettleAll*, SettlePaidSheet, SettleConfirm, SettleAllEmpty. 🔲 Figma frames (MCP call limit).
 - ✅ Rendered from the real code in AR/EN × dark/light and compared with the canvas; loading shimmer toned down in dark.
 - ⚠️ Not tried on two real devices (push tap, WhatsApp, back from the bank app).
+
+## First language (fix/first-language)
+- ✅ New installs open in Arabic (Arabic phone or Arab country) or English (everyone else); existing installs keep their language. `FirstLanguageTest`. App only. ⚠️ Not tried on a device. No screen changed (no Figma frame).

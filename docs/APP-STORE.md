@@ -92,7 +92,7 @@ HOW TO TEST
 1. No account needed: open the app, continue as a guest, and enter items by hand or scan the attached sample receipt from the photo library.
 2. Before the first scan a consent screen names the AI providers that receive the photo (Google Gemini; OpenAI or Anthropic if it is unavailable). Nothing is sent before "Agree". Consent can be withdrawn in Settings. Receipt photos are not stored.
 3. Sign in with the demo account to see groups, balances and settling up.
-4. The app opens in Arabic. English: Account tab > Language.
+4. The app opens in English, or in Arabic on phones set to Arabic or an Arab country. Change it in Account tab > Language.
 
 SUBSCRIPTION
 Split Pro (split_pro_monthly, split_pro_yearly): Account tab > Split Pro. It needs an account because what it unlocks (unlimited shared groups, saved friends, memories) is stored on the account. Restore purchases is at the top of that screen.
