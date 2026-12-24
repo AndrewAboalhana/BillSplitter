@@ -35,7 +35,7 @@ Split Pro (اشتراك اختياري)
 
 الخصوصية
 • المسح بيبدأ بس بعد موافقتك. صورة الفاتورة بتتبعت لخدمة ذكاء اصطناعي علشان تتقري، ومش بنحفظها.
-• من غير إعلانات. وتقدر تمسح حسابك من جوه التطبيق.
+• مش بنبيع بياناتك. وتقدر تمسح حسابك من جوه التطبيق.
 
 شروط الاستخدام: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 سياسة الخصوصية: https://andrewaboalhana.github.io/BillSplitter/privacy-policy.html
@@ -72,7 +72,7 @@ The subscription is monthly or yearly and renews automatically until cancelled a
 
 Privacy
 • Scanning starts only after you agree. The receipt photo is sent to an AI service to be read, and we don't keep it.
-• No ads. You can delete your account inside the app.
+• We don't sell your data. You can delete your account inside the app.
 
 Terms of use: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Privacy policy: https://andrewaboalhana.github.io/BillSplitter/privacy-policy.html
@@ -120,7 +120,7 @@ Tracking: **No**. Every type below: linked to the user = yes, purpose = App Func
 
 ## 4. Age rating
 All violence / sexual / drugs / gambling questions: none. **User-generated content: yes** (names, photos, group names). Messaging or chat: no.
-Unrestricted web access: no. Advertising: no. Answer the social questions as what the app is: no feed, no public discovery; people meet by invitation or link.
+Unrestricted web access: no. Advertising: **yes** (shops may pay for a place in "Split deals"; no ad network). Answer the social questions as what the app is: no feed, no public discovery; people meet by invitation or link.
 
 ## 5. Subscriptions
 Both products: price, Arabic + English name and description, review screenshot (paywall image), status **Ready to Submit**, and **added to the version** under "In-App Purchases and Subscriptions" (the first ones must be submitted together with a version).
