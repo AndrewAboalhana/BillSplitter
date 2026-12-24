@@ -10,6 +10,8 @@ import Shared
 
 final class SocialBridge: NSObject, IosSocialHandler, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
     private var appleCallback: IosSocialCallback?
+    /// true while deleting an account: the callback wants the authorization code, not the ID token.
+    private var wantsCode = false
 
     func isAvailable(provider: String) -> Bool {
         switch provider {
@@ -31,8 +33,20 @@ final class SocialBridge: NSObject, IosSocialHandler, ASAuthorizationControllerD
         }
     }
 
+    func appleAuthorizationCode(callback: IosSocialCallback) {
+        DispatchQueue.main.async {
+            self.wantsCode = true
+            self.appleCallback = callback
+            let controller = ASAuthorizationController(authorizationRequests: [ASAuthorizationAppleIDProvider().createRequest()])
+            controller.delegate = self
+            controller.presentationContextProvider = self
+            controller.performRequests()
+        }
+    }
+
     // MARK: Apple
     private func apple(_ hashedNonce: String, _ callback: IosSocialCallback) {
+        wantsCode = false
         let request = ASAuthorizationAppleIDProvider().createRequest()
         request.requestedScopes = [.fullName, .email]
         request.nonce = hashedNonce
@@ -45,6 +59,13 @@ final class SocialBridge: NSObject, IosSocialHandler, ASAuthorizationControllerD
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
         let cb = appleCallback; appleCallback = nil
+        if wantsCode {
+            wantsCode = false
+            let data = (authorization.credential as? ASAuthorizationAppleIDCredential)?.authorizationCode
+            let code = data.flatMap { String(data: $0, encoding: .utf8) }
+            cb?.onResult(idToken: code, name: nil, error: code == nil ? "no_code" : nil)
+            return
+        }
         guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential,
               let data = cred.identityToken, let token = String(data: data, encoding: .utf8) else {
             cb?.onResult(idToken: nil, name: nil, error: "no_token"); return

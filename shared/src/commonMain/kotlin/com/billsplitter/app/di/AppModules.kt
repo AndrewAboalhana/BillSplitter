@@ -120,7 +120,7 @@ val coreModule = module {
 }
 
 val authModule = module {
-    single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
+    single<AuthRepository> { AuthRepositoryImpl(get(), get(), get()) }
     factory { ObserveAuthUserUseCase(get()) }
     factory { com.billsplitter.app.feature.auth.domain.usecase.HasSessionUseCase(get()) }
     factory { com.billsplitter.app.feature.auth.domain.usecase.EnsureGuestSessionUseCase(get()) }

@@ -24,6 +24,7 @@ import kotlinx.serialization.json.JsonObject
 class AuthRepositoryImpl(
     private val client: SupabaseClient,
     private val sessions: SessionStore,
+    private val appleCode: com.billsplitter.app.core.auth.AppleAuthCode,
 ) : AuthRepository {
 
     // Derived from the session store, so a sign-out caused by a failed token refresh also flips the UI.
@@ -63,9 +64,26 @@ class AuthRepositoryImpl(
     }
 
     override suspend fun deleteAccount(): Result<Unit> = call {
-        client.callFunction("delete-account", JsonObject(emptyMap()))
+        try {
+            client.callFunction("delete-account", body("apple_mode", if (appleCode.available) "ask" else "none"))
+        } catch (e: com.billsplitter.app.core.backend.BackendException) {
+            // The account uses Sign in with Apple: the server needs a fresh code to revoke Apple's tokens first.
+            if (e.code != "apple_code_required") throw e
+            val code = try {
+                appleCode.request()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (c: com.billsplitter.app.core.auth.SocialCancelled) {
+                throw c // changed their mind: nothing was deleted
+            } catch (_: Exception) {
+                null // Apple's sheet is broken: that must not trap someone in an account
+            }
+            client.callFunction("delete-account", if (code != null) body("apple_code", code) else body("apple_mode", "skip"))
+        }
         sessions.clear()
     }
+
+    private fun body(key: String, value: String) = JsonObject(mapOf(key to kotlinx.serialization.json.JsonPrimitive(value)))
 
     private inline fun <T> call(block: () -> T): Result<T> = try {
         Result.success(block())

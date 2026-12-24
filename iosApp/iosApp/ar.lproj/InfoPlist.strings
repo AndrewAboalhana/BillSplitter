@@ -1,0 +1,3 @@
+/* Permission prompts in Arabic. */
+"NSCameraUsageDescription" = "بنستخدم الكاميرا علشان تصوّر الفاتورة ونطلّع منها الأصناف.";
+"NSPhotoLibraryUsageDescription" = "بنستخدم الصور علشان تختار صورة الفاتورة ونطلّع منها الأصناف، أو صورة للبروفايل بتاعك.";

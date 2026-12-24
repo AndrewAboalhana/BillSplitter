@@ -23,4 +23,5 @@ actual val platformModule: Module = module {
     single { PlatformClipboard() }
     single { PlatformApps() }
     single { PlatformBilling() }
+    single<com.billsplitter.app.core.auth.AppleAuthCode> { com.billsplitter.app.core.auth.IosAppleAuthCode }
 }

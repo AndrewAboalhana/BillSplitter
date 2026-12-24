@@ -20,23 +20,28 @@ export function jwsPayload<T = Record<string, unknown>>(jws: string): T | null {
   } catch { return null; }
 }
 
-async function apiToken(): Promise<string> {
-  const keyId = Deno.env.get("APPLE_IAP_KEY_ID"), issuer = Deno.env.get("APPLE_IAP_ISSUER_ID");
-  const p8 = Deno.env.get("APPLE_IAP_KEY_P8"), bid = Deno.env.get("APPLE_BUNDLE_ID");
-  if (!keyId || !issuer || !p8 || !bid) throw new Error("apple_not_configured");
-  const now = Math.floor(Date.now() / 1000);
-  const head = b64url(JSON.stringify({ alg: "ES256", kid: keyId, typ: "JWT" }));
-  const claim = b64url(JSON.stringify({ iss: issuer, iat: now, exp: now + 1200, aud: "appstoreconnect-v1", bid }));
-  const der = Uint8Array.from(atob(p8.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+/** ES256 JWT signed with an Apple .p8 key. [badKey] = error thrown when the secret isn't the full text of a .p8 file. */
+export async function appleJwt(kid: string, claims: Record<string, unknown>, p8: string, badKey: string): Promise<string> {
+  const head = b64url(JSON.stringify({ alg: "ES256", kid, typ: "JWT" }));
+  const claim = b64url(JSON.stringify(claims));
   let key: CryptoKey;
   try {
+    const der = Uint8Array.from(atob(p8.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
     key = await crypto.subtle.importKey("pkcs8", der, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   } catch {
-    throw new Error("apple_bad_p8"); // APPLE_IAP_KEY_P8 isn't the full text of the In-App Purchase .p8 file
+    throw new Error(badKey);
   }
   // WebCrypto ECDSA returns r||s (IEEE P1363), which is exactly the JWS ES256 format.
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`${head}.${claim}`));
   return `${head}.${claim}.${b64url(sig)}`;
+}
+
+function apiToken(): Promise<string> {
+  const keyId = Deno.env.get("APPLE_IAP_KEY_ID"), issuer = Deno.env.get("APPLE_IAP_ISSUER_ID");
+  const p8 = Deno.env.get("APPLE_IAP_KEY_P8"), bid = Deno.env.get("APPLE_BUNDLE_ID");
+  if (!keyId || !issuer || !p8 || !bid) throw new Error("apple_not_configured");
+  const now = Math.floor(Date.now() / 1000);
+  return appleJwt(keyId, { iss: issuer, iat: now, exp: now + 1200, aud: "appstoreconnect-v1", bid }, p8, "apple_bad_p8");
 }
 
 const HOSTS = ["https://api.storekit.itunes.apple.com", "https://api.storekit-sandbox.itunes.apple.com"];

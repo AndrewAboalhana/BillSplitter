@@ -164,11 +164,17 @@ private fun PaywallContent(uiState: ProUiState, snackbar: SnackbarHostState, onI
                         Modifier.fillMaxWidth().height(54.dp),
                         enabled = !uiState.purchasing && p != null,
                     )
-                    if (p?.trialDays != null) Note(tr("بعد التجربة ${p.price} / ${p.plan.periodAr()}", "After the trial: ${p.price} / ${p.plan.periodEn()}"))
-                    Note(tr("تقدر تلغي في أي وقت من المتجر.", "You can cancel anytime from the store."))
-                    LegalLinks()
+                    // App Review 3.1.2: the price, the period and that it renews by itself must be plain to see.
+                    if (p != null) Text(
+                        if (p.trialDays != null) tr("${p.trialDays} أيام ببلاش، وبعدها ${p.price} كل ${p.plan.periodAr()}", "${p.trialDays} days free, then ${p.price} per ${p.plan.periodEn()}")
+                        else tr("${p.price} كل ${p.plan.periodAr()}", "${p.price} per ${p.plan.periodEn()}"),
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.OnHero, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                    )
+                    Note(tr("بيتجدد لوحده لحد ما تلغيه. الغيه في أي وقت من المتجر، قبل ميعاد التجديد بـ 24 ساعة على الأقل.", "Renews automatically until you cancel. Cancel anytime in the store, at least 24 hours before it renews."))
                 }
             }
+            LegalLinks()
         }
         // Same toast as every other screen (ToastPill uses theme tokens → right in dark and light).
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 16.dp, start = 20.dp, end = 20.dp)) { data ->

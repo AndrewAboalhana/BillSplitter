@@ -201,7 +201,9 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
     if (uiState.showDeleteConfirm) {
         ConfirmDialog(
             tr("تمسح حسابك نهائياً؟", "Delete your account permanently?"),
-            tr("حسابك هيتمسح ومينفعش يرجع. مصاريفك في الجروبات هتفضل ظاهرة لأصحابك باسمك عشان الحسابات تفضل مظبوطة.", "Your account will be deleted and can't be recovered. Your expenses in groups stay visible to your friends under your name so the balances stay correct."),
+            tr("حسابك هيتمسح ومينفعش يرجع. مصاريفك في الجروبات هتفضل ظاهرة لأصحابك باسمك عشان الحسابات تفضل مظبوطة.", "Your account will be deleted and can't be recovered. Your expenses in groups stay visible to your friends under your name so the balances stay correct.") +
+                // Deleting the account does not stop store billing (App Review 5.1.1(v)).
+                if (uiState.isPro) tr("\n\nاشتراك Pro مش بيقف لوحده: الغيه من المتجر الأول عشان متتخصمش.", "\n\nThis doesn't cancel your Pro subscription: cancel it in the store first so you aren't charged again.") else "",
             tr("امسح حسابي", "Delete my account"),
             { onIntent(SettingsIntent.DeleteAccountConfirmed) }, { onIntent(SettingsIntent.DialogDismissed) }, danger = true,
         )

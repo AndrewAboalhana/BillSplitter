@@ -174,6 +174,7 @@ class ProfileViewModel(
     private fun code(e: Throwable) = (e as? BackendException)?.code.orEmpty()
 
     private fun message(e: Throwable): String = when (code(e)) {
+        "name_not_allowed" -> tr("الاسم ده فيه كلمة مش مسموحة، جرّب غيره", "That name contains a word that isn't allowed, try another")
         "username_taken" -> tr("الاسم ده محجوز، جرّب غيره", "That username is taken")
         "bad_username" -> tr("من ٣ لـ ٢٠ حرف إنجليزي أو أرقام أو _", "3–20 letters, digits or _")
         "bad_name" -> tr("اكتب اسمك", "Enter your name")

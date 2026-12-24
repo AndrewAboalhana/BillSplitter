@@ -1,0 +1,3 @@
+/* Permission prompts in English. The Arabic ones are in ar.lproj; project.yml holds the fallback. */
+"NSCameraUsageDescription" = "Split uses the camera to photograph your receipt and read its items.";
+"NSPhotoLibraryUsageDescription" = "Split lets you pick a receipt photo to read its items, or a photo for your profile.";
