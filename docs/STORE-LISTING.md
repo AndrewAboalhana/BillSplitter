@@ -47,7 +47,7 @@ Split Pro (اشتراك اختياري)
 
 الخصوصية
 • المسح بيبدأ بس بعد موافقتك. صورة الفاتورة بتتبعت لخدمة ذكاء اصطناعي (Google Gemini) علشان تتقري، ومش بنحفظها.
-• من غير إعلانات، ومش بنبيع بياناتك.
+• مش بنبيع بياناتك.
 • تقدر تمسح حسابك من جوه التطبيق.
 
 عندك اقتراح أو مشكلة؟ ابعتلنا من «ابعتلنا رأيك» في الإعدادات.
@@ -93,7 +93,7 @@ Monthly or yearly subscription through Google Play, with a free trial for new su
 
 Privacy
 • Scanning starts only after you agree. The receipt photo is sent to an AI service (Google Gemini) to read it and is not stored.
-• No ads. We don't sell your data.
+• We don't sell your data.
 • Delete your account from inside the app.
 ```
 
@@ -117,7 +117,7 @@ Use the same Arabic screenshots for the English listing, or leave English withou
 ## 3. App content (Policy → App content)
 
 **Privacy policy:** URL above.
-**Ads:** No, the app has no ads.
+**Ads:** Yes once a shop pays for a "Split deals" place (change the Play Console answer before the first paid offer).
 **App access:** Some functionality is restricted → add a reviewer account:
 - Email/password of a test account you create (never your own), with a group that already has a few expenses.
 - Note: "Groups and Pro need sign-in. Receipt scanning works for guests too (3/day). To test Pro, the subscription is available through Google Play billing."
