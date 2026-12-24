@@ -209,11 +209,15 @@ fun AppRoot() {
                     onNavigateToScan = { navigator.navigate(Route.Scan) },
                     onNavigateToSettings = { navigator.openTab(Route.Settings) },
                     onNavigateToGroups = { navigator.openTab(Route.Groups) },
+                    onNavigateToSettle = { navigator.navigate(Route.SettleAll) },
                     onNavigateToGroup = { navigator.navigate(Route.GroupDetail) },
                     onNavigateToNotifications = { navigator.navigate(Route.Notifications) },
                     onNavigateToRecap = { guard(recapSession.period.value?.flag ?: com.billsplitter.app.feature.update.domain.model.Flags.RECAP_YEAR) { navigator.navigate(Route.Recap) } },
                 )
-                Route.Notifications -> com.billsplitter.app.feature.notifications.presentation.NotificationsScreen(onNavigateBack = navigator::back, onNavigateToGroup = { navigator.navigate(Route.GroupDetail) }, onNavigateToRoute = { k -> routeForKey(k)?.let { navigator.openTab(it) } })
+                Route.Notifications -> com.billsplitter.app.feature.notifications.presentation.NotificationsScreen(onNavigateBack = navigator::back, onNavigateToGroup = { navigator.navigate(Route.GroupDetail) }, onNavigateToRoute = { k ->
+                    routeForKey(k)?.let { if (it == Route.SettleAll) navigator.navigate(it) else navigator.openTab(it) }
+                })
+                Route.SettleAll -> com.billsplitter.app.feature.settle.presentation.SettleScreen(onNavigateBack = navigator::back)
                 Route.Scan -> ScanScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToPeople = {
@@ -272,6 +276,7 @@ fun AppRoot() {
                 Route.GroupDetail -> GroupDetailScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
+                    onNavigateToSettle = { pendingGroup.focusSettle(it); navigator.navigate(Route.SettleAll) },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                     onNavigateToReceiptStudio = { guard(com.billsplitter.app.feature.update.domain.model.Flags.RECEIPT_STUDIO) { navigator.navigate(Route.ReceiptStudio) } },
                     onNavigateToProfile = { u -> guard(com.billsplitter.app.feature.update.domain.model.Flags.PROFILES) { pendingInvite.openProfile(u) } },
@@ -330,5 +335,6 @@ internal fun routeForKey(key: String): Route? = when (key) {
     "groups" -> Route.Groups
     "history" -> Route.History
     "settings" -> Route.Settings
+    com.billsplitter.app.core.deeplink.PendingGroupOpen.SETTLE -> Route.SettleAll
     else -> Route.entries.firstOrNull { it.name.equals(key, ignoreCase = true) }
 }

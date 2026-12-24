@@ -38,6 +38,8 @@ class NotificationsRepositoryImpl(
                     "settlement" -> NotificationKind.Settlement
                     "due_soon" -> NotificationKind.DueSoon
                     "reminder" -> NotificationKind.Reminder
+                    "payment_claim" -> NotificationKind.PaymentClaim
+                    "payment_rejected" -> NotificationKind.PaymentRejected
                     "announcement" -> NotificationKind.Announcement
                     else -> NotificationKind.ExpenseAdded
                 },

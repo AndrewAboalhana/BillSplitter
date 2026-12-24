@@ -23,4 +23,18 @@ class PendingGroupOpen {
     val route: StateFlow<String?> = _route.asStateFlow()
     fun offerRoute(r: String?) { if (!r.isNullOrBlank()) _route.value = r }
     fun consumeRoute() { _route.value = null }
+
+    /** Group whose card comes first on the "Settle up" screen (payment claim / reminder push). */
+    private val _settleFocus = MutableStateFlow<String?>(null)
+    val settleFocus: StateFlow<String?> = _settleFocus.asStateFlow()
+    fun focusSettle(id: String?) { if (!id.isNullOrBlank()) _settleFocus.value = id }
+    fun consumeSettleFocus() { _settleFocus.value = null }
+
+    /** A push was tapped. "settle" pushes carry a group too, but open the settle-up screen, not the group. */
+    fun offerTap(groupId: String?, route: String?) {
+        offerRoute(route)
+        if (route == SETTLE) focusSettle(groupId) else offer(groupId)
+    }
+
+    companion object { const val SETTLE = "settle" }
 }

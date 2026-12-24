@@ -47,6 +47,7 @@ import com.billsplitter.app.feature.auth.domain.usecase.SignUpUseCase
 import com.billsplitter.app.feature.auth.presentation.AuthViewModel
 import com.billsplitter.app.feature.groups.data.GroupsRepositoryImpl
 import com.billsplitter.app.feature.notifications.presentation.NotificationsViewModel
+import com.billsplitter.app.feature.settle.presentation.SettleViewModel
 import com.billsplitter.app.feature.groups.domain.repository.GroupsRepository
 import com.billsplitter.app.feature.groups.domain.usecase.AddExpenseUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.AddGhostMemberUseCase
@@ -143,6 +144,14 @@ val groupsModule = module {
     factory { com.billsplitter.app.feature.notifications.domain.usecase.MarkNotificationsReadUseCase(get()) }
     factory { OpenGroupUseCase(get()) }
     factory { com.billsplitter.app.feature.groups.domain.usecase.GetGroupsOverviewUseCase(get(), get()) }
+    single<com.billsplitter.app.feature.settle.domain.repository.SettleRepository> { com.billsplitter.app.feature.settle.data.SettleRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.settle.domain.usecase.BuildSettleLinesUseCase(get()) }
+    factory { com.billsplitter.app.feature.settle.domain.usecase.GetSettleOverviewUseCase(get()) }
+    factory { com.billsplitter.app.feature.settle.domain.usecase.ClaimPaymentUseCase(get()) }
+    factory { com.billsplitter.app.feature.settle.domain.usecase.RespondClaimUseCase(get()) }
+    factory { com.billsplitter.app.feature.settle.domain.usecase.CancelClaimUseCase(get()) }
+    factory { com.billsplitter.app.feature.settle.domain.usecase.NudgeClaimUseCase(get()) }
+    factory { com.billsplitter.app.feature.settle.domain.usecase.MarkReceivedUseCase(get()) }
     single<com.billsplitter.app.feature.groups.domain.repository.GroupsOverviewCache> { com.billsplitter.app.feature.groups.data.GroupsOverviewCacheImpl(get()) }
     factory { com.billsplitter.app.feature.groups.domain.usecase.SendRemindersUseCase(get()) }
     factory { ObserveActiveGroupIdUseCase(get()) }
@@ -239,6 +248,7 @@ val historyModule = module {
 
 val presentationModule = module {
     viewModelOf(::HomeViewModel)
+    viewModelOf(::SettleViewModel)
     viewModelOf(::NotificationsViewModel)
     viewModelOf(::PeopleViewModel)
     viewModelOf(::AssignViewModel)

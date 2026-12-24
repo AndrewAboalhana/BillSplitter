@@ -357,3 +357,10 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ The Groups tab opens with the same saved list too.
 - ✅ A balance that failed to load shows "—", not "Settled up".
 - ✅ Canvas: `HomeLoading`. 🔲 Figma frame (MCP call limit). App only: no migration. ⚠️ Not tried on a device.
+
+## Settle up across all groups (feat/settle-all)
+- ✅ Home "Settle up" opens one screen: a card per group with the people I pay / who pay me (net per group), photo rings (coral owes, teal is owed).
+- ✅ "I paid" → push → the other person confirms ("Got it") or refuses; the balance changes only on confirm. Ask again once a day, or take it back. Name-only members: recorded at once + WhatsApp text, owner is notified.
+- ✅ Server: `20261224120000_settle_claims.sql` + `rpc_test_settle_claims.sql`. 👤 needs `supabase db push` BEFORE this build is used. `send-push` already forwards the route.
+- ✅ `SettleTest`. Canvas: SettleAll*, SettlePaidSheet, SettleConfirm, SettleAllEmpty. 🔲 Figma frames (MCP call limit).
+- ⚠️ Not tried on two real devices (push tap, WhatsApp, back from the bank app).

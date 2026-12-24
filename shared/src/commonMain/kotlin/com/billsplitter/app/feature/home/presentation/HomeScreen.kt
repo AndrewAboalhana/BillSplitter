@@ -93,6 +93,7 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToGroups: () -> Unit,
     onNavigateToGroup: () -> Unit,
+    onNavigateToSettle: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToRecap: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
@@ -104,6 +105,7 @@ fun HomeScreen(
             HomeUiEffect.Navigation.ToSettings -> onNavigateToSettings()
             HomeUiEffect.Navigation.ToGroups -> onNavigateToGroups()
             HomeUiEffect.Navigation.ToGroup -> onNavigateToGroup()
+            HomeUiEffect.Navigation.ToSettle -> onNavigateToSettle()
             HomeUiEffect.Navigation.ToNotifications -> onNavigateToNotifications()
             HomeUiEffect.Navigation.ToRecap -> onNavigateToRecap()
         }
