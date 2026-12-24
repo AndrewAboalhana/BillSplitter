@@ -17,6 +17,8 @@ interface GroupsRepository {
 
     suspend fun listGroups(): Result<List<GroupSummary>>
     suspend fun getGroup(id: String): Result<GroupDetail>
+    /** Only my balance in the group, in cents. One request, where [getGroup] needs about six. */
+    suspend fun getMyBalance(id: String): Result<Long>
     suspend fun createGroup(name: String, icon: String = "sparkle"): Result<String>
     suspend fun addGhostMember(groupId: String, name: String): Result<String>
     /** Returns the plain invite code (shown once). [ghostMemberId] makes it a "claim this name" invite. */

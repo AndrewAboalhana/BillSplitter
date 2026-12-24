@@ -350,3 +350,9 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ `docs/APP-STORE.md`: listing AR/EN, review notes, privacy answers, checklist.
 - ✅ Canvas: paywall, sign-in, consent, delete dialog (`SettingsDelete`) updated. 🔲 Same frames in Figma (MCP call limit hit again 2026-12-23).
 - ✅ App Store images: 9 iPhone 6.9" frames + paywall review image (rendered from the canvas design, not device captures).
+
+## Home first load (fix/home-loading)
+- ✅ Returning users no longer see the "no groups" Home while data loads: last known groups + balances (per account, cleared on sign-out) show at once and refresh behind; first time on a phone shows placeholders.
+- ✅ Balances load side by side with one request per group (was about six, one after another). `GroupsOverviewTest`.
+- ✅ A balance that failed to load shows "—", not "Settled up".
+- ✅ Canvas: `HomeLoading`. 🔲 Figma frame (MCP call limit). App only: no migration. ⚠️ Not tried on a device.
