@@ -5,6 +5,7 @@
  *   a soft lime halo, three forest dots bouncing in sequence, and the label.
  * - [Modifier.shimmer] + [SkeletonBox]: grey placeholder blocks with a light sweep, for screens whose layout is known
  *   while data loads (group detail, lists) — content appears in place instead of jumping.
+ * - [GroupTilesSkeleton]: Home groups row placeholder.
  * - [GroupDetailSkeleton]: hero + member strip + expense rows placeholder for the group screen.
  * - [ScanOrbit]: scanning-screen centrepiece — rotating lime arc, a scan line sweeping over the logo, breathing discs.
  * - [Modifier.pressScale]: buttons/cards shrink to 96% while pressed (spring back).
@@ -100,12 +101,13 @@ fun Modifier.shimmer(): Modifier {
     val t = rememberInfiniteTransition(label = "shimmer")
     val x by t.animateFloat(-1f, 2f, infiniteRepeatable(tween(1300, easing = LinearEasing)), label = "x")
     val base = AppColors.Bg3
+    val sweep = Color.White.copy(alpha = if (AppColors.isDark) 0.07f else 0.55f)
     return this.drawWithContent {
         drawRect(base)
         val w = size.width
         drawRect(
             Brush.linearGradient(
-                listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
+                listOf(Color.Transparent, sweep, Color.Transparent),
                 start = Offset(w * x - w * 0.4f, 0f), end = Offset(w * x, size.height),
             ),
         )
@@ -116,6 +118,17 @@ fun Modifier.shimmer(): Modifier {
 fun SkeletonBox(width: Dp? = null, height: Dp, radius: Dp = 12.dp, modifier: Modifier = Modifier) {
     val m = if (width != null) modifier.width(width) else modifier.fillMaxWidth()
     Box(m.height(height).clip(RoundedCornerShape(radius)).shimmer())
+}
+
+/** Home "Your groups" placeholder: section title and three tiles. */
+@Composable
+fun GroupTilesSkeleton() {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        SkeletonBox(96.dp, 18.dp, 9.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            repeat(3) { SkeletonBox(height = 108.dp, radius = 20.dp, modifier = Modifier.weight(1f)) }
+        }
+    }
 }
 
 /** Group screen placeholder: hero card, member strip, three expense rows. */

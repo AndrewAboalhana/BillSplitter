@@ -93,6 +93,7 @@ fun HomeScreen(
     onNavigateToSettings: () -> Unit,
     onNavigateToGroups: () -> Unit,
     onNavigateToGroup: () -> Unit,
+    onNavigateToSettle: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToRecap: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
@@ -104,6 +105,7 @@ fun HomeScreen(
             HomeUiEffect.Navigation.ToSettings -> onNavigateToSettings()
             HomeUiEffect.Navigation.ToGroups -> onNavigateToGroups()
             HomeUiEffect.Navigation.ToGroup -> onNavigateToGroup()
+            HomeUiEffect.Navigation.ToSettle -> onNavigateToSettle()
             HomeUiEffect.Navigation.ToNotifications -> onNavigateToNotifications()
             HomeUiEffect.Navigation.ToRecap -> onNavigateToRecap()
         }
@@ -141,10 +143,14 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
         uiState.recapCards.forEach { card -> com.billsplitter.app.feature.recap.presentation.RecapHomeCard(card) { onIntent(HomeIntent.RecapClicked(card)) } }
 
         // 2. Hero
-        if (uiState.hasBalances) BalanceHero(uiState, onIntent) else ScanHero(badge.text, onIntent)
+        when {
+            uiState.hasBalances -> BalanceHero(uiState, onIntent)
+            !uiState.groupsDone -> com.billsplitter.app.core.ui.SkeletonBox(height = 230.dp, radius = 28.dp)
+            else -> ScanHero(badge.text, onIntent)
+        }
 
         // 3. Scan card (balance users still need a one-tap scan)
-        if (uiState.hasBalances) ScanCard(badge.text) { onIntent(HomeIntent.NewBillClicked) }
+        if (uiState.hasBalances || !uiState.groupsDone) ScanCard(badge.text) { onIntent(HomeIntent.NewBillClicked) }
 
         // 4. Groups
         if (uiState.groups.isNotEmpty()) {
@@ -154,6 +160,8 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
                 repeat(3 - uiState.groups.size.coerceAtMost(3)) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
             }
         }
+
+        if (!uiState.groupsDone) com.billsplitter.app.core.ui.GroupTilesSkeleton()
 
         // 4b. Upcoming offers
         if (uiState.offersEnabled && uiState.offers.isNotEmpty()) {
@@ -180,7 +188,7 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
                     )
                 }
             }
-        } else if (!uiState.hasBalances) {
+        } else if (uiState.groupsDone && !uiState.hasBalances) {
             Text(tr("إزاي بتشتغل؟", "How does it work?"), style = MaterialTheme.typography.titleMedium)
             SplitCard(gap = 14.dp) {
                 HowRow(AppIcon.Camera, tr("صوّر الفاتورة", "Snap the receipt"), tr("بنقرا الأصناف والأسعار لوحدنا", "We read the items and prices for you"))
@@ -287,7 +295,7 @@ private fun GroupTile(g: GroupOverview, index: Int, modifier: Modifier, onClick:
         com.billsplitter.app.core.ui.GroupIconTile(com.billsplitter.app.core.ui.GroupIcon.of(g.group.icon), size = 34.dp, iconSize = 18.dp)
         Text(g.group.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
         Text(
-            when { bal > 0 -> "+ ${bal.formatCents()}"; bal < 0 -> "− ${(-bal).formatCents()}"; else -> tr("متسوّي", "Settled up") },
+            when { g.myBalanceCents == null -> "—"; bal > 0 -> "+ ${bal.formatCents()}"; bal < 0 -> "− ${(-bal).formatCents()}"; else -> tr("متسوّي", "Settled up") },
             style = MaterialTheme.typography.bodySmall.copy(
                 color = when { bal > 0 -> AppColors.Green; bal < 0 -> AppColors.Red; else -> AppColors.Text2 },
                 fontWeight = if (bal != 0L) FontWeight.SemiBold else FontWeight.Normal,

@@ -125,6 +125,8 @@ private fun Section(label: String, items: List<AppNotification>, now: Long, onIn
                 NotificationKind.ExpenseAdded -> AppIcon.Receipt to (AppColors.Mint to AppColors.OnMint)
                 NotificationKind.Settlement -> AppIcon.Check to (AppColors.Bg3 to AppColors.Text2)
                 NotificationKind.DueSoon, NotificationKind.Reminder -> AppIcon.Bell to (AppColors.Peach to AppColors.OnPeach)
+                NotificationKind.PaymentClaim -> AppIcon.Check to (AppColors.Action to AppColors.OnAction)
+                NotificationKind.PaymentRejected -> AppIcon.Alert to (AppColors.Peach to AppColors.OnPeach)
                 NotificationKind.Announcement -> AppIcon.Sparkle to (AppColors.Action to AppColors.OnAction)
             }
             Row(

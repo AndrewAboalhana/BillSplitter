@@ -10,6 +10,8 @@ sealed interface GroupDetailUiEffect {
         data class ToProfile(val username: String) : Navigation
         data object NavigateBack : Navigation
         data object ToAddExpense : Navigation
+        /** All-groups "Settle up" with this group first: say "I paid" / answer a claim. */
+        data class ToSettle(val groupId: String) : Navigation
         data object ToPro : Navigation
         data object ToReceiptStudio : Navigation
     }

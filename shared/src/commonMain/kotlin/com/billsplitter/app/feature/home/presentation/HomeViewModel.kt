@@ -2,7 +2,8 @@
  * HomeViewModel — feeds the Home screen.
  *
  * Observes local bill history (recent bills) and the auth user (greeting name). Whenever a user is signed in it loads
- * the groups overview (my balance per group) so the hero can show total owed / owe. Guests just see the scan hero.
+ * the groups overview (my balance per group) so the hero can show total owed / owe: the last known one at once, then the
+ * fresh one. Guests just see the scan hero.
  * It also loads upcoming partner offers (public) for the "قريباً مع Split" carousel and the bell dot.
  * Group tiles call [OpenGroupUseCase] before navigating, so GroupDetail reads the right group from the repository.
  *
@@ -38,13 +39,23 @@ class HomeViewModel(
     private val recapSession: com.billsplitter.app.feature.recap.domain.RecapSession,
 ) : BaseViewModel<HomeIntent, HomeUiState, HomeUiEffect>(HomeUiState()) {
 
+    private var userId: String? = null
+    private var groupsJob: kotlinx.coroutines.Job? = null
+    /** Asked to refresh while a load was running: run once more after it, so a new expense is never missed. */
+    private var reloadGroups = false
+
     init {
         loadOffers()
         viewModelScope.launch { observeHistory().collect { list -> setState { copy(recent = list.take(3)) } } }
         viewModelScope.launch {
             observeUser().collect { user ->
-                setState { copy(userName = user?.displayName?.takeIf { it.isNotBlank() }, groups = if (user == null) emptyList() else groups, recapCards = emptyList()) }
-                if (user != null) loadGroups() else setState { copy(groupsDone = true) }
+                groupsJob?.cancel(); reloadGroups = false
+                userId = user?.id
+                if (user == null) getGroupsOverview.forget()
+                // Last known balances first, so a returning user never sees the "no groups" Home while loading.
+                val last = user?.let { getGroupsOverview.cached(it.id) }
+                setState { copy(userName = user?.displayName?.takeIf { it.isNotBlank() }, groups = last.orEmpty(), recapCards = emptyList(), groupsDone = user == null || last != null) }
+                if (user != null) loadGroups()
             }
         }
     }
@@ -56,13 +67,10 @@ class HomeViewModel(
             HomeIntent.SettingsClicked -> sendEffect(HomeUiEffect.Navigation.ToSettings)
             HomeIntent.GroupsClicked -> sendEffect(HomeUiEffect.Navigation.ToGroups)
             is HomeIntent.GroupClicked -> { openGroup(intent.id); sendEffect(HomeUiEffect.Navigation.ToGroup) }
-            HomeIntent.SettleUpClicked -> {
-                val target = uiState.value.groups.firstOrNull { (it.myBalanceCents ?: 0L) != 0L } ?: uiState.value.groups.firstOrNull()
-                if (target != null) { openGroup(target.group.id); sendEffect(HomeUiEffect.Navigation.ToGroup) } else sendEffect(HomeUiEffect.Navigation.ToGroups)
-            }
+            HomeIntent.SettleUpClicked -> sendEffect(HomeUiEffect.Navigation.ToSettle)
             is HomeIntent.OfferClicked -> { setState { copy(openOffer = intent.offer) }; viewModelScope.launch { trackOfferClick(intent.offer.id) } }
             HomeIntent.OfferDismissed -> setState { copy(openOffer = null) }
-            HomeIntent.Refresh -> { if (uiState.value.userName != null) loadGroups(); loadOffers() }
+            HomeIntent.Refresh -> { loadGroups(); loadOffers() }
             is HomeIntent.RecapClicked -> { recapSession.period.value = intent.card.period; sendEffect(HomeUiEffect.Navigation.ToRecap) }
             HomeIntent.NotificationsClicked -> sendEffect(HomeUiEffect.Navigation.ToNotifications)
         }
@@ -93,11 +101,16 @@ class HomeViewModel(
     }
 
     private fun loadGroups() {
-        viewModelScope.launch {
-            getGroupsOverview().onSuccess { list -> setState { copy(groups = list) } }
-            loadRecap()
-            getNotifications().onSuccess { list -> setState { copy(unreadCount = list.count { !it.read }) } }
-            setState { copy(groupsDone = true) }
+        val id = userId ?: return
+        if (groupsJob?.isActive == true) { reloadGroups = true; return }
+        groupsJob = viewModelScope.launch {
+            do {
+                reloadGroups = false
+                getGroupsOverview(id).onSuccess { list -> setState { copy(groups = list) } }
+                setState { copy(groupsDone = true) } // the bell dot and recap card may arrive later
+                loadRecap()
+                getNotifications().onSuccess { list -> setState { copy(unreadCount = list.count { !it.read }) } }
+            } while (reloadGroups)
         }
     }
 }

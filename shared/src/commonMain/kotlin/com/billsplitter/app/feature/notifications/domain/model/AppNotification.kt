@@ -10,7 +10,7 @@
  */
 package com.billsplitter.app.feature.notifications.domain.model
 
-enum class NotificationKind { ExpenseAdded, Settlement, DueSoon, Reminder, Announcement }
+enum class NotificationKind { ExpenseAdded, Settlement, DueSoon, Reminder, Announcement, PaymentClaim, PaymentRejected }
 
 data class AppNotification(
     val id: String,

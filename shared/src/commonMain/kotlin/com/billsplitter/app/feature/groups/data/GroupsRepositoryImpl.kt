@@ -64,6 +64,12 @@ class GroupsRepositoryImpl(
         }
     }
 
+    override suspend fun getMyBalance(id: String): Result<Long> = call {
+        val me = sessions.session.value?.userId ?: throw BackendException("unauthorized", 401)
+        val mine = client.rpc("get_group_balances", buildJsonObject { put("p_group", id) }).rows().firstOrNull { it.str("user_id") == me } ?: throw BackendException("forbidden")
+        mine["balance_cents"]?.jsonPrimitive?.longOrNull ?: 0L
+    }
+
     override suspend fun getGroup(id: String): Result<GroupDetail> = call {
         val me = sessions.session.value?.userId ?: throw BackendException("unauthorized", 401)
         val info = client.get("groups?select=id,name,currency,settle_due_date&id=eq.$id").rows().firstOrNull() ?: throw BackendException("not_found")

@@ -34,8 +34,7 @@ fun onIosPushToken(token: String) {
 /** Swift (notification tap): open the group, or a screen for announcements (same data keys as Android). */
 fun handlePushTap(groupId: String?, route: String?) {
     val pending = KoinPlatform.getKoin().get<com.billsplitter.app.core.deeplink.PendingGroupOpen>()
-    pending.offerRoute(route)
-    pending.offer(groupId)
+    pending.offerTap(groupId, route)
 }
 
 fun MainViewController(): UIViewController = ComposeUIViewController { AppRoot() }

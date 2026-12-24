@@ -38,11 +38,12 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ItemSplitFlowTest {
-    private class FakeGroups : GroupsRepository {
+    internal class FakeGroups : GroupsRepository {
         var saved: Map<String, Long>? = null
         var savedCents = 0L
         override val activeGroupId = MutableStateFlow<String?>("g")
         override fun openGroup(id: String) = Unit
+        override suspend fun getMyBalance(id: String) = Result.success(0L)
         override suspend fun getGroup(id: String) = Result.success(
             GroupDetail("g", "G", "EGP", listOf("a", "b", "c").map { Member(it, "N$it", isGhost = it != "a", isMe = it == "a", isOwner = it == "a", balanceCents = 0) }, emptyList(), emptyList(), "a", true),
         )

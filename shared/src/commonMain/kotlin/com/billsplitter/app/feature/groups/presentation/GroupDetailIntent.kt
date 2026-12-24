@@ -33,6 +33,7 @@ sealed interface GroupDetailIntent {
     data object LeaveConfirmed : GroupDetailIntent
     data object DialogDismissed : GroupDetailIntent
     data object SettleOpened : GroupDetailIntent
+    data object TellPaidClicked : GroupDetailIntent
     data object SettleClosed : GroupDetailIntent
     data class ReminderClicked(val transfer: Transfer) : GroupDetailIntent
     data object DueDateClicked : GroupDetailIntent

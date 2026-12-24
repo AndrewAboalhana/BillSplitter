@@ -102,6 +102,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun GroupDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToAddExpense: () -> Unit,
+    onNavigateToSettle: (String) -> Unit,
     onNavigateToPro: () -> Unit,
     onNavigateToReceiptStudio: () -> Unit,
     onNavigateToProfile: (String) -> Unit = {},
@@ -120,6 +121,7 @@ fun GroupDetailScreen(
             is GroupDetailUiEffect.Navigation.ToProfile -> onNavigateToProfile(effect.username)
             GroupDetailUiEffect.Navigation.NavigateBack -> onNavigateBack()
             GroupDetailUiEffect.Navigation.ToAddExpense -> onNavigateToAddExpense()
+            is GroupDetailUiEffect.Navigation.ToSettle -> onNavigateToSettle(effect.groupId)
             GroupDetailUiEffect.Navigation.ToPro -> onNavigateToPro()
             GroupDetailUiEffect.Navigation.ToReceiptStudio -> onNavigateToReceiptStudio()
             is GroupDetailUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
@@ -172,14 +174,6 @@ private fun ActionRow(icon: AppIcon, label: String, color: androidx.compose.ui.g
     ) {
         com.billsplitter.app.core.ui.AppIconView(icon, size = 18.dp, tint = color)
         Text(label, style = MaterialTheme.typography.bodyMedium.copy(color = color, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, fontSize = 14.sp))
-    }
-}
-
-/** 40dp initial avatar with a fixed tint (settle cards: payer peach, receiver mint). */
-@Composable
-private fun TintAvatar(name: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color) {
-    Box(Modifier.size(40.dp).clip(androidx.compose.foundation.shape.CircleShape).background(bg), contentAlignment = androidx.compose.ui.Alignment.Center) {
-        Text(name.trim().take(1).ifBlank { "؟" }, style = MaterialTheme.typography.titleMedium.copy(color = fg))
     }
 }
 
@@ -295,9 +289,9 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                TintAvatar(from?.name.orEmpty(), AppColors.Peach, AppColors.OnPeach)
+                                com.billsplitter.app.feature.profile.presentation.AvatarImage(from?.avatarUrl, from?.name.orEmpty(), 40.dp, AppColors.Peach, AppColors.OnPeach)
                                 com.billsplitter.app.core.ui.AppIconView(AppIcon.ChevronLeft, size = 18.dp, tint = AppColors.Text2)
-                                TintAvatar(to?.name.orEmpty(), AppColors.Mint, AppColors.OnMint)
+                                com.billsplitter.app.feature.profile.presentation.AvatarImage(to?.avatarUrl, to?.name.orEmpty(), 40.dp, AppColors.Mint, AppColors.OnMint)
                                 Text(title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium), modifier = Modifier.weight(1f))
                                 Text(t.amountCents.formatCents(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold))
                             }
@@ -309,6 +303,11 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                         }
                     }
                 }
+                // Not the owner: tell the other person and let them confirm (all-groups screen).
+                if (!d.iAmOwner && (myTransfer != null || owedToMe != null)) com.billsplitter.app.core.ui.PillButton(
+                    if (myTransfer != null) tr("بلّغ إني دفعت", "I paid, let them know") else tr("وصلني", "Got it"),
+                    { onIntent(GroupDetailIntent.TellPaidClicked) }, Modifier.fillMaxWidth(), icon = if (myTransfer != null) AppIcon.Bell else AppIcon.Check,
+                )
                 // InstaPay row for my own transfer when the receiver saved an address.
                 val payTo = myTransfer?.let { t -> d.members.firstOrNull { it.id == t.toId } }
                 if (myTransfer != null && payTo?.instapayAddress != null) {
@@ -323,7 +322,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     }
                 }
                 Text(
-                    if (d.iAmOwner) tr("الدفع بيتم برا التطبيق. سجّله هنا بعد ما تتأكد إنه اتدفع.", "Payment happens outside the app. Record it here once you've confirmed it was paid.") else tr("الدفع بيتم برا التطبيق. صاحب الجروب هو اللي بيسجّل إن التسوية تمت.", "Payment happens outside the app. The group owner records that the settlement is done."),
+                    if (d.iAmOwner) tr("الدفع بيتم برا التطبيق. سجّله هنا بعد ما تتأكد إنه اتدفع.", "Payment happens outside the app. Record it here once you've confirmed it was paid.") else tr("الدفع بيتم برا التطبيق. الحساب بيتقفل لما اللي ليه الفلوس يأكد إنها وصلت.", "Payment happens outside the app. The debt closes once the person who is owed confirms."),
                     style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2), textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth(),
                 )
             }

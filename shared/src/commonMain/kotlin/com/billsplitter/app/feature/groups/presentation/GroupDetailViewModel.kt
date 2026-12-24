@@ -107,6 +107,7 @@ class GroupDetailViewModel(
             GroupDetailIntent.DialogDismissed -> setState {
                 copy(confirmLeave = false, confirmRemoveMemberId = null, confirmDeleteExpenseId = null, confirmSettle = null, showDueDialog = false, dueCalendar = false)
             }
+            GroupDetailIntent.TellPaidClicked -> uiState.value.detail?.let { sendEffect(GroupDetailUiEffect.Navigation.ToSettle(it.id)) }
             GroupDetailIntent.SettleOpened -> setState { copy(view = GroupView.Settle) }
             GroupDetailIntent.SettleClosed -> setState { copy(view = GroupView.Overview) }
             GroupDetailIntent.ManageOpened -> setState { copy(view = GroupView.Manage) }

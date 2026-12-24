@@ -36,7 +36,7 @@ data class HomeUiState(
     val recapCards: List<com.billsplitter.app.feature.recap.domain.model.RecapCard> = emptyList(),
     /** Unread feed rows → coral dot on the bell. */
     val unreadCount: Int = 0,
-    /** First load finished (user known, groups + offers fetched or failed). Splash waits on this so Home never jumps. */
+    /** Groups are known: guest, last saved list, or fetched / failed. Until then Home shows placeholders, never the "no groups" cards. */
     val groupsDone: Boolean = false,
     val offersDone: Boolean = false,
 ) : BaseUiState {
@@ -45,5 +45,6 @@ data class HomeUiState(
     val netCents: Long get() = owedCents - oweCents
     /** Show the balance hero only when the user is in at least one group; otherwise the scan hero leads. */
     val hasBalances: Boolean get() = groups.isNotEmpty()
+    /** Splash waits on this so Home doesn't jump. */
     val ready: Boolean get() = groupsDone && offersDone
 }

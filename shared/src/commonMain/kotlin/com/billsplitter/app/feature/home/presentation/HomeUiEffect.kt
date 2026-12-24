@@ -13,6 +13,8 @@ sealed interface HomeUiEffect {
         data object ToSettings : Navigation
         data object ToGroups : Navigation
         data object ToGroup : Navigation
+        /** "Settle up": every open balance, group by group. */
+        data object ToSettle : Navigation
         data object ToNotifications : Navigation
         data object ToRecap : Navigation
     }
