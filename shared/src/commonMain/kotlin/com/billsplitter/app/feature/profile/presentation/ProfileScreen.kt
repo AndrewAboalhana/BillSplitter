@@ -81,6 +81,7 @@ fun ProfileScreen(
     onNavigateBack: () -> Unit,
     onNavigateToEdit: () -> Unit,
     onNavigateToPro: () -> Unit,
+    onNavigateToAnalysis: () -> Unit,
     onNavigateToPublicProfile: (String) -> Unit,
     viewModel: ProfileViewModel = koinViewModel(),
 ) {
@@ -95,6 +96,7 @@ fun ProfileScreen(
         when (effect) {
             ProfileUiEffect.Navigation.NavigateBack -> onNavigateBack()
             ProfileUiEffect.Navigation.ToEdit -> onNavigateToEdit()
+            ProfileUiEffect.Navigation.ToAnalysis -> onNavigateToAnalysis()
             ProfileUiEffect.Navigation.ToPro -> onNavigateToPro()
             is ProfileUiEffect.Navigation.ToPublicProfile -> onNavigateToPublicProfile(effect.username)
             is ProfileUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
@@ -159,6 +161,10 @@ private fun FreeProfileContent(uiState: ProfileUiState, snackbar: SnackbarHostSt
                     )
                 }
                 SplitCard(gap = 0.dp, padding = 16.dp) {
+                    if (uiState.analysisEnabled) {
+                        SettingsRow(AppIcon.TrendUp, tr("تحليلك", "Your insights"), tr("صرفت كام، وليه، وراح فين", "How much, why, and where it went")) { onIntent(ProfileIntent.AnalysisClicked) }
+                        RowDivider()
+                    }
                     SettingsRow(AppIcon.Calc, tr("لينك الدفع", "Payment link"), p.instapay.ifBlank { tr("ضيف إنستاباي علشان صحابك يدفعولك", "Add InstaPay so friends can pay you") }) { onIntent(ProfileIntent.PayLinkClicked) }
                     RowDivider()
                     SettingsRow(AppIcon.Share, tr("شارك لينك بروفايلك", "Share your profile link"), p.username?.let { com.billsplitter.app.core.deeplink.ProfileLinks.display(it) } ?: tr("اختار @username الأول", "Pick a @username first")) { onIntent(ProfileIntent.ShareLinkClicked) }
@@ -237,6 +243,7 @@ private fun ProProfileBody(p: MyProfile, ui: ProfileUiState, snackbar: SnackbarH
             }
             if (ui.searchEnabled) FindFriendField(ui.search, onIntent)
             MonthCard(p)
+            if (ui.analysisEnabled) SplitCard(padding = 8.dp) { SettingsRow(AppIcon.TrendUp, tr("تحليلك", "Your insights"), tr("صرفت كام، وليه، وراح فين", "How much, why, and where it went")) { onIntent(ProfileIntent.AnalysisClicked) } }
             StreakCard(p.stats.streak)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("شاراتك", "Your badges"), Modifier.weight(1f), color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)

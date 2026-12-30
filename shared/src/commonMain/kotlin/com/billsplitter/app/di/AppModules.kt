@@ -10,6 +10,9 @@ import com.billsplitter.app.core.app.AppInfo
 import com.billsplitter.app.feature.pro.presentation.ProViewModel
 import com.billsplitter.app.feature.receipt.presentation.MemoriesViewModel
 import com.billsplitter.app.feature.recap.presentation.RecapViewModel
+import com.billsplitter.app.feature.analysis.presentation.AnalysisViewModel
+import com.billsplitter.app.feature.groupsummary.presentation.GroupSummaryViewModel
+import com.billsplitter.app.feature.groupsummary.presentation.MemberSummaryViewModel
 import com.billsplitter.app.feature.receipt.presentation.ReceiptStudioViewModel
 import com.billsplitter.app.core.navigation.AppNavigator
 import com.billsplitter.app.core.network.createHttpClient
@@ -175,6 +178,7 @@ val groupsModule = module {
     factory { AddExpenseUseCase(get(), get()) }
     factory { com.billsplitter.app.feature.groups.domain.usecase.MembersToBillPeopleUseCase() }
     factory { com.billsplitter.app.feature.groups.domain.usecase.BuildItemSplitUseCase(get()) }
+    factory { com.billsplitter.app.feature.groups.domain.usecase.BuildExpensePartsUseCase(get()) }
     viewModelOf(::GroupsViewModel)
     viewModelOf(::GroupDetailViewModel)
     factory { com.billsplitter.app.feature.groups.domain.usecase.PrepareItemDraftUseCase(get()) }
@@ -300,6 +304,22 @@ val receiptModule = module {
     viewModelOf(::ReceiptStudioViewModel)
 }
 
+/** «ملخص الجروب» + «تحليلك». */
+val insightsModule = module {
+    single { com.billsplitter.app.feature.groupsummary.domain.GroupSummarySession() }
+    single<com.billsplitter.app.feature.groupsummary.domain.repository.GroupSummaryRepository> { com.billsplitter.app.feature.groupsummary.data.GroupSummaryRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.groupsummary.domain.usecase.GetGroupSummaryUseCase(get()) }
+    factory { com.billsplitter.app.feature.groupsummary.domain.usecase.GetMemberSummaryUseCase(get()) }
+    factory { com.billsplitter.app.feature.groupsummary.domain.usecase.NextPayerUseCase() }
+    viewModelOf(::GroupSummaryViewModel)
+    viewModelOf(::MemberSummaryViewModel)
+    single<com.billsplitter.app.feature.analysis.domain.repository.AnalysisRepository> { com.billsplitter.app.feature.analysis.data.AnalysisRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.analysis.domain.usecase.GetAnalysisUseCase(get()) }
+    factory { com.billsplitter.app.feature.analysis.domain.usecase.ForecastUseCase() }
+    factory { com.billsplitter.app.feature.analysis.domain.usecase.ExplainSpendingUseCase() }
+    viewModelOf(::AnalysisViewModel)
+}
+
 /** «قسمتك»: yearly + monthly recap. */
 val recapModule = module {
     single { com.billsplitter.app.feature.recap.domain.RecapSession() }
@@ -320,7 +340,7 @@ val updateModule = module {
     viewModelOf(::UpdateViewModel)
 }
 
-val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, proModule, receiptModule, recapModule, updateModule)
+val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, proModule, receiptModule, recapModule, insightsModule, updateModule)
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
 fun KoinApplication.installAppModules(backend: BackendConfig, appInfo: AppInfo = AppInfo()) {

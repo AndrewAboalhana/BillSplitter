@@ -372,3 +372,14 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 ## Remove name-only members (fix/remove-name-only)
 - ✅ The owner sees a remove button next to "Invite". No history → deleted; settled → leaves the list, name stays on old expenses; open balance → asked to settle first.
 - ✅ `20261224140000_remove_name_only.sql` + test. 👤 needs `supabase db push`. 🔲 Canvas GroupManage + Figma: the X next to "Invite". ⚠️ Not tried on a device.
+
+## Group summary «ملخص الجروب» + insights «تحليلك» (branch `feat/analysis`, not merged)
+- ✅ Bills keep their items: `HistoryEntry.items` + service / VAT / "me" per person (phone + `bill_history` payload, cap 8 → 32 KB, saved without items if the server refuses the size). Group by-items expenses store what each share is made of in `expense_items` (`set_expense_items`, called after `create_expense`, best effort). Older bills and expenses have no items and can't be backfilled. The scan prompt and scan function are unchanged; receipt images are still never stored.
+- ✅ Migration `20261230180000_analysis.sql` + `rpc_test_analysis.sql` (run on a local Postgres with every earlier migration): `get_group_summary`, `get_member_summary`, `get_analysis('month'|'quarter'|'year')`; keyword categories in `spend_category()`; Pro parts (categories, price rise, service + VAT) stripped server-side for Free.
+- ✅ App: `feature/groupsummary` (group + member screens, free), `feature/analysis` (hero + chart + forecast, in your groups, why it moved, categories, price rise, service + VAT). Entry points: a row in the group screen, a row in the profile. AR/EN, light/dark.
+- ✅ Two flags, `group_summary` and `analysis`: both ship at 0 % rollout. Added to the dashboard's flag list.
+- Rules: no conclusion from thin data (forecast needs 5 bills and 5 days, "why" needs 3 bills on both sides); EGP only; a solo bill counts only when "ده أنا" is marked or my name is on it; what I paid out of pocket is known for groups only.
+- Differences from the approved mockup: "times" instead of "outings" (rent and fuel are in there too), "paid extra" instead of "you get back" in the groups card (settle-ups aren't in it), price card headline is generic, dates under the expenses.
+- ✅ `InsightsTest` run with the Kotlin 2.4.21 compiler. ⚠️ NOT verified: full Android / iOS build (Google Maven is unreachable from the dev sandbox and GitHub Actions is blocked by billing), the screens on a device, `ItemSplitFlowTest` after its constructor change.
+- 👤 `supabase db push` BEFORE shipping a build from this branch; rebuild/upload the dashboard; add yourself to both allow-lists.
+- ⛔ Before opening the flags or releasing: update the privacy policy + store data forms (bill items are now stored) and decide on an off switch. Parked on Andrew's request.

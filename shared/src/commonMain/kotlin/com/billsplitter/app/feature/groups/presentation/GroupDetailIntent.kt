@@ -11,6 +11,7 @@ sealed interface GroupDetailIntent {
     data class MemberProfileClicked(val username: String) : GroupDetailIntent
     data object Refresh : GroupDetailIntent
     data object RetryClicked : GroupDetailIntent
+    data object SummaryClicked : GroupDetailIntent
     data object AddExpenseClicked : GroupDetailIntent
     data object UpgradeClicked : GroupDetailIntent
     data object ShareReceiptClicked : GroupDetailIntent

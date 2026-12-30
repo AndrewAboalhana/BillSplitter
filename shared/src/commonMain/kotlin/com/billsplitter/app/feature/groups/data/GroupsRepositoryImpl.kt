@@ -8,6 +8,7 @@ package com.billsplitter.app.feature.groups.data
 import com.billsplitter.app.core.backend.BackendException
 import com.billsplitter.app.core.backend.SessionStore
 import com.billsplitter.app.core.backend.SupabaseClient
+import com.billsplitter.app.feature.groups.domain.ExpensePart
 import com.billsplitter.app.feature.groups.domain.model.GroupDetail
 import com.billsplitter.app.feature.groups.domain.model.GroupExpense
 import com.billsplitter.app.feature.groups.domain.model.GroupSettlement
@@ -202,12 +203,12 @@ class GroupsRepositoryImpl(
     }
 
     override suspend fun createExpense(
-        groupId: String, title: String, amountCents: Long, payers: Map<String, Long>, splits: Map<String, Long>,
+        groupId: String, title: String, amountCents: Long, payers: Map<String, Long>, splits: Map<String, Long>, parts: List<ExpensePart>,
     ): Result<Unit> = call {
         val splitsJson = buildJsonArray {
             splits.forEach { (member, share) -> add(buildJsonObject { put("member_id", member); put("share_cents", share) }) }
         }
-        if (payers.size == 1) {
+        val created = if (payers.size == 1) {
             client.rpc("create_expense", buildJsonObject {
                 put("p_group", groupId); put("p_title", title); put("p_amount_cents", amountCents)
                 put("p_paid_by", payers.keys.first()); put("p_splits", splitsJson)
@@ -221,6 +222,20 @@ class GroupsRepositoryImpl(
                 put("p_splits", splitsJson)
             })
         }
+        val id = (created as? JsonPrimitive)?.contentOrNull
+        if (id != null && parts.isNotEmpty()) try {
+            client.rpc("set_expense_items", buildJsonObject {
+                put("p_expense", id)
+                put("p_items", buildJsonArray {
+                    parts.forEach { p ->
+                        add(buildJsonObject {
+                            put("member_id", p.memberId); put("kind", p.kind.key); put("name", p.name); put("units", p.units)
+                            put("unit_cents", p.unitCents); put("amount_cents", p.amountCents)
+                        })
+                    }
+                })
+            })
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { /* the expense itself is saved */ }
         Unit
     }
 

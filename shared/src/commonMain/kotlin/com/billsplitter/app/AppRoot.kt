@@ -276,6 +276,8 @@ fun AppRoot() {
                 Route.GroupDetail -> GroupDetailScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
+                    summaryEnabled = remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.GROUP_SUMMARY),
+                    onNavigateToSummary = { guard(com.billsplitter.app.feature.update.domain.model.Flags.GROUP_SUMMARY) { navigator.navigate(Route.GroupSummary) } },
                     onNavigateToSettle = { pendingGroup.focusSettle(it); navigator.navigate(Route.SettleAll) },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                     onNavigateToReceiptStudio = { guard(com.billsplitter.app.feature.update.domain.model.Flags.RECEIPT_STUDIO) { navigator.navigate(Route.ReceiptStudio) } },
@@ -301,6 +303,7 @@ fun AppRoot() {
                 Route.Profile -> com.billsplitter.app.feature.profile.presentation.ProfileScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToEdit = { navigator.navigate(Route.ProfileEdit) },
+                    onNavigateToAnalysis = { guard(com.billsplitter.app.feature.update.domain.model.Flags.ANALYSIS) { navigator.navigate(Route.Analysis) } },
                     onNavigateToPublicProfile = { u -> guard(com.billsplitter.app.feature.update.domain.model.Flags.PROFILES) { pendingInvite.openProfile(u) } },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
@@ -313,6 +316,15 @@ fun AppRoot() {
                     onNavigateBack = { pendingInvite.consumeProfile(); navigator.back() },
                     onNavigateToGroup = { pendingInvite.consumeProfile(); navigator.replace(Route.GroupDetail) },
                     onNavigateToMyProfile = { pendingInvite.consumeProfile(); navigator.replace(Route.Profile) },
+                )
+                Route.GroupSummary -> com.billsplitter.app.feature.groupsummary.presentation.GroupSummaryScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToMember = { navigator.navigate(Route.MemberSummary) },
+                )
+                Route.MemberSummary -> com.billsplitter.app.feature.groupsummary.presentation.MemberSummaryScreen(onNavigateBack = navigator::back)
+                Route.Analysis -> com.billsplitter.app.feature.analysis.presentation.AnalysisScreen(
+                    onNavigateBack = navigator::back,
+                    onNavigateToPro = { navigator.navigate(Route.Pro) },
                 )
                 Route.Recap -> com.billsplitter.app.feature.recap.presentation.RecapScreen(
                     onNavigateBack = navigator::back,

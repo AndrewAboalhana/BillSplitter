@@ -29,6 +29,8 @@ data class ProfileUiState(
     val isUploadingAvatar: Boolean = false,
     // remote config
     val searchEnabled: Boolean = true,
+    /** «تحليلك» is on for this account. */
+    val analysisEnabled: Boolean = false,
     val shareCardEnabled: Boolean = true,
     // find a friend by @username
     val search: String = "",

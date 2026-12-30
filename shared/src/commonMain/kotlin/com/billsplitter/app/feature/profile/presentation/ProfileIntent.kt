@@ -11,6 +11,7 @@ import com.billsplitter.app.feature.profile.domain.model.ProfileTitle
 sealed interface ProfileIntent {
     data object Load : ProfileIntent
     data object BackClicked : ProfileIntent
+    data object AnalysisClicked : ProfileIntent
     data object EditClicked : ProfileIntent
     data object UpsellClicked : ProfileIntent
     data object ShareCardClicked : ProfileIntent

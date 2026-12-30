@@ -86,6 +86,8 @@ fun StepScaffold(
     modifier: Modifier = Modifier,
     title: String? = null,
     subtitle: String? = null,
+    /** Small centred line under the top-bar title (e.g. the group's name). */
+    titleCaption: String? = null,
     tab: AppTab? = null,
     step: Int? = null,
     onSettings: (() -> Unit)? = null,
@@ -128,7 +130,10 @@ fun StepScaffold(
                                     Modifier.size(44.dp).clip(CircleShape).background(AppColors.Card).clickable(onClick = headerBack),
                                     contentAlignment = Alignment.Center,
                                 ) { AppIconView(AppIcon.ChevronLeft, Modifier.graphicsLayer(scaleX = -1f), size = 20.dp) }
-                                Text(title.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
+                                Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                                    Text(title.orEmpty(), style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth())
+                                    if (titleCaption != null) Text(titleCaption, style = MaterialTheme.typography.bodySmall.copy(color = AppColors.Text2, fontSize = 12.sp), textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.fillMaxWidth())
+                                }
                                 if (topAction != null) topAction() else Box(Modifier.size(44.dp))
                             }
                             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium.copy(color = AppColors.Text2))

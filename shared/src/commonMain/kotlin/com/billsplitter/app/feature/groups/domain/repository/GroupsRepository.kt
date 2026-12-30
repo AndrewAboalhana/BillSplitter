@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.feature.groups.domain.repository
 
+import com.billsplitter.app.feature.groups.domain.ExpensePart
 import com.billsplitter.app.feature.groups.domain.model.GroupDetail
 import com.billsplitter.app.feature.groups.domain.model.GroupSummary
 import com.billsplitter.app.feature.groups.domain.model.InvitePreview
@@ -31,7 +32,8 @@ interface GroupsRepository {
     /** Reminder notifications (push) to [memberId], or to everyone who owes when null. Returns how many were sent. */
     suspend fun sendReminders(groupId: String, memberId: String?): Result<Int>
     suspend fun removeMember(groupId: String, memberId: String): Result<Boolean>
-    suspend fun createExpense(groupId: String, title: String, amountCents: Long, payers: Map<String, Long>, splits: Map<String, Long>): Result<Unit>
+    /** [parts] = what the shares are made of (by-items expenses); best effort, the expense is saved without them too. */
+    suspend fun createExpense(groupId: String, title: String, amountCents: Long, payers: Map<String, Long>, splits: Map<String, Long>, parts: List<ExpensePart> = emptyList()): Result<Unit>
     suspend fun deleteExpense(expenseId: String): Result<Unit>
     suspend fun setGroupDueDate(groupId: String, isoDate: String?): Result<Unit>
     suspend fun setInstapayAddress(address: String): Result<Unit>

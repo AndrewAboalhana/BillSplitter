@@ -56,3 +56,6 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
 - [ ] 👤 Key with **Sign in with Apple** → Supabase secrets `APPLE_SIWA_KEY_ID`, `APPLE_SIWA_KEY_P8`; deploy `delete-account`.
 - [ ] TestFlight: delete an account made with Apple → Apple sheet appears once, account is deleted, Split is gone from iPhone Settings › Apple Account › Sign in with Apple.
 - [ ] TestFlight: Apple logo shows on the Apple button; camera/photos prompts follow the phone language; paywall text under the button.
+
+## Group summary + insights (feat/analysis)
+- [ ] TestFlight: chart on «تحليلك» (day 1 on the right in Arabic, left in English), amounts with the currency after them, both themes.

@@ -7,8 +7,10 @@ package com.billsplitter.app.feature.history.domain.usecase
 
 import com.billsplitter.app.feature.bill.domain.model.Bill
 import com.billsplitter.app.feature.bill.domain.usecase.CalculateSharesUseCase
+import com.billsplitter.app.feature.bill.domain.usecase.ItemShareUseCase
 import com.billsplitter.app.feature.history.domain.HistoryRepository
 import com.billsplitter.app.feature.history.domain.model.HistoryEntry
+import com.billsplitter.app.feature.history.domain.model.HistoryItem
 import com.billsplitter.app.feature.history.domain.model.HistoryPerson
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
@@ -31,6 +33,7 @@ class ClearHistoryUseCase(private val repository: HistoryRepository) {
 class SaveBillToHistoryUseCase(
     private val repository: HistoryRepository,
     private val calculateShares: CalculateSharesUseCase,
+    private val itemShare: ItemShareUseCase = ItemShareUseCase(),
 ) {
     @OptIn(ExperimentalTime::class)
     operator fun invoke(bill: Bill) {
@@ -44,9 +47,12 @@ class SaveBillToHistoryUseCase(
                 currency = bill.currency,
                 total = calculateShares.totals(bill).total,
                 itemCount = bill.items.size,
-                people = shares.map { HistoryPerson(it.person.name, it.total) },
+                people = shares.map { HistoryPerson(it.person.name, it.total, it.service, it.vat, it.person.isMe) },
                 merchant = bill.merchant,
                 includesMe = bill.people.any { it.isMe },
+                items = bill.items.filter { it.price > 0.0 }.map { item ->
+                    HistoryItem(item.name.trim().take(80), item.price, item.qty, shares.map { itemShare(bill, item, it.person.id) })
+                },
             ),
         )
     }

@@ -38,13 +38,14 @@ class ProfileViewModel(
     init {
         viewModelScope.launch { pro.state.collect { s -> setState { copy(isPro = s.isPro || profile?.isPro == true) } } }
         // Dashboard switches for the profile extras (search, story card).
-        viewModelScope.launch { remote().collect { setState { copy(searchEnabled = remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.PROFILE_SEARCH), shareCardEnabled = remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.SHARE_CARD)) } } }
+        viewModelScope.launch { remote().collect { setState { copy(analysisEnabled = remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.ANALYSIS), searchEnabled = remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.PROFILE_SEARCH), shareCardEnabled = remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.SHARE_CARD)) } } }
     }
 
     override fun onIntent(intent: ProfileIntent) {
         when (intent) {
             ProfileIntent.Load -> load()
             ProfileIntent.BackClicked -> sendEffect(ProfileUiEffect.Navigation.NavigateBack)
+            ProfileIntent.AnalysisClicked -> sendEffect(ProfileUiEffect.Navigation.ToAnalysis)
             ProfileIntent.EditClicked -> { fillEditor(); sendEffect(ProfileUiEffect.Navigation.ToEdit) }
             ProfileIntent.UpsellClicked -> sendEffect(ProfileUiEffect.Navigation.ToPro)
             ProfileIntent.ShareCardClicked -> if (uiState.value.shareCardEnabled) withUsername { setState { copy(showShareCard = true) } }

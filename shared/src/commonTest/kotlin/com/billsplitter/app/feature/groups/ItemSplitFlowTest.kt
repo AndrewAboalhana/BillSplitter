@@ -47,7 +47,7 @@ class ItemSplitFlowTest {
         override suspend fun getGroup(id: String) = Result.success(
             GroupDetail("g", "G", "EGP", listOf("a", "b", "c").map { Member(it, "N$it", isGhost = it != "a", isMe = it == "a", isOwner = it == "a", balanceCents = 0) }, emptyList(), emptyList(), "a", true),
         )
-        override suspend fun createExpense(groupId: String, title: String, amountCents: Long, payers: Map<String, Long>, splits: Map<String, Long>): Result<Unit> {
+        override suspend fun createExpense(groupId: String, title: String, amountCents: Long, payers: Map<String, Long>, splits: Map<String, Long>, parts: List<com.billsplitter.app.feature.groups.domain.ExpensePart>): Result<Unit> {
             saved = splits; savedCents = amountCents; return Result.success(Unit)
         }
         override suspend fun listGroups() = Result.success(emptyList<GroupSummary>())
@@ -81,7 +81,7 @@ class ItemSplitFlowTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         form = AddExpenseViewModel(
             ObserveActiveGroupIdUseCase(groups), GetGroupDetailUseCase(groups), AddExpenseUseCase(groups, SplitEquallyUseCase()), session, ResetBillUseCase(bills),
-            ObserveBillUseCase(bills), RestoreBillUseCase(bills), prepare, build, ItemNamesByMemberUseCase(), shares,
+            ObserveBillUseCase(bills), RestoreBillUseCase(bills), prepare, build, ItemNamesByMemberUseCase(), shares, com.billsplitter.app.feature.groups.domain.usecase.BuildExpensePartsUseCase(shares),
         )
         items = AssignViewModel(
             ObserveBillUseCase(bills), ToggleAssignmentUseCase(bills), AssignAllToEveryoneUseCase(bills), ToggleUnitAssignmentUseCase(bills), ResetUnitsUseCase(bills), shares,

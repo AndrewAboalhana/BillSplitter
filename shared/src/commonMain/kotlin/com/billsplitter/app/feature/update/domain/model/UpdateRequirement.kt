@@ -62,4 +62,7 @@ object Flags {
     /** «قسمتك», one switch each: both ship at 0 % rollout; the server also refuses the RPC while its switch is off. */
     const val RECAP_YEAR = "recap_year"
     const val RECAP_MONTH = "recap_month"
+    /** «تحليلك» (the server refuses its RPC while off) and «ملخص الجروب»; both ship at 0 % rollout. */
+    const val ANALYSIS = "analysis"
+    const val GROUP_SUMMARY = "group_summary"
 }

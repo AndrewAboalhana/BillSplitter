@@ -13,6 +13,11 @@ data class SplitPerson(val id: String, val name: String, val isMe: Boolean = fal
 /** Result of splitting a receipt by items: [splits] are cents per member id and add up to [totalCents]. */
 data class ItemSplit(val totalCents: Long, val splits: Map<String, Long>)
 
+enum class ExpensePartKind(val key: String) { Item("item"), Service("service"), Vat("vat"), Other("other") }
+
+/** One line of what a member's share is made of. [units] 0.5 = half of one unit. Per member the lines add up to the share. */
+data class ExpensePart(val memberId: String, val kind: ExpensePartKind, val name: String, val units: Double, val unitCents: Long, val amountCents: Long)
+
 /** In-memory hand-off between the group "new expense" form and the receipt scanner / item assignment. */
 class GroupScanSession {
     /** True while the scanner was opened from a group expense (so "next" returns to the form). */

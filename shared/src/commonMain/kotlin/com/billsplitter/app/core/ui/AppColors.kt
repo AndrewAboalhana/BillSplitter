@@ -71,6 +71,15 @@ object AppColors {
     val Purple get() = pick(0xFF5B4A9E, 0xFFB7A8E6)
     val PurpleDeep get() = Accent
 
+    /** Category colours in «تحليلك», biggest first (lime can't be seen on white, so light starts with forest). */
+    val Chart get() = if (isDark) listOf(Color(0xFFC6F24E), Color(0xFF4CC39F), Color(0xFFC9B8FF), Color(0xFFFF9A70)) else listOf(Color(0xFF0F3D2E), Color(0xFF2FA384), Color(0xFF9A86E8), Color(0xFFFF7A45))
+    val ChartRest get() = pick(0xFFB4BDB3, 0xFF5E7167)
+    /** Secondary ink, comparison line and base line on the hero. */
+    val HeroInk2 get() = Color(0xFFB5CFC3)
+    val HeroOwe get() = Color(0xFFFFB59F)
+    val HeroLine get() = Color(0xFF7FA596)
+    val HeroAxis get() = Color(0xFF2C5A47)
+
     val GoldGradient: Brush get() = SolidColor(Action)
     val LogoInk get() = Color(0xFF0F3D2E)
 

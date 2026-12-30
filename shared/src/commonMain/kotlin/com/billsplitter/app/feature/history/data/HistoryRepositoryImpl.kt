@@ -11,6 +11,7 @@ package com.billsplitter.app.feature.history.data
 import com.billsplitter.app.core.platform.KeyValueStore
 import com.billsplitter.app.feature.history.domain.HistoryRepository
 import com.billsplitter.app.feature.history.domain.model.HistoryEntry
+import com.billsplitter.app.feature.history.domain.model.HistoryItem
 import com.billsplitter.app.feature.history.domain.model.HistoryPerson
 import com.billsplitter.app.feature.auth.domain.model.AuthUser
 import kotlinx.coroutines.CoroutineScope
@@ -27,16 +28,21 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-private data class PersonDto(val name: String, val total: Double)
+private data class PersonDto(val name: String, val total: Double, val service: Double = 0.0, val vat: Double = 0.0, val me: Boolean = false)
+
+/** Read by the server's get_analysis: [by] follows the order of the people. */
+@Serializable
+private data class ItemDto(val name: String, val price: Double, val qty: Int = 1, val by: List<Double> = emptyList())
 
 @Serializable
 private data class EntryDto(
     val id: Long, val createdAtMs: Long, val currency: String, val total: Double, val itemCount: Int, val people: List<PersonDto>,
     val merchant: String = "", // added later; old saved entries decode with "" (default)
     val includesMe: Boolean = false,
+    val items: List<ItemDto> = emptyList(),
 )
 
-/** Local-only history in the key-value store (JSON). Bill photos are never stored, only names and totals. Capped at 100 entries. */
+/** Local-only history in the key-value store (JSON). Bill photos are never stored, only names, items and totals. Capped at 100 entries. */
 class HistoryRepositoryImpl(
     private val store: KeyValueStore,
     private val user: StateFlow<AuthUser?>,
@@ -80,13 +86,16 @@ class HistoryRepositoryImpl(
     private suspend fun push(e: HistoryEntry) {
         val c = client ?: return
         if (user.value == null) return
-        runCatching {
-            c.rpc("save_bill_history", kotlinx.serialization.json.buildJsonObject {
-                put("p_local_id", kotlinx.serialization.json.JsonPrimitive(e.id))
-                put("p_created_ms", kotlinx.serialization.json.JsonPrimitive(e.createdAtMs))
-                put("p_payload", json.encodeToJsonElement(EntryDto.serializer(), e.toDto()))
-            })
-        }
+        // A huge receipt (or a server that still has the old size cap) is saved without its items rather than not at all.
+        upload(c, e).onFailure { if ((it as? com.billsplitter.app.core.backend.BackendException)?.code == "too_large") upload(c, e.copy(items = emptyList())) }
+    }
+
+    private suspend fun upload(c: com.billsplitter.app.core.backend.SupabaseClient, e: HistoryEntry) = runCatching {
+        c.rpc("save_bill_history", kotlinx.serialization.json.buildJsonObject {
+            put("p_local_id", kotlinx.serialization.json.JsonPrimitive(e.id))
+            put("p_created_ms", kotlinx.serialization.json.JsonPrimitive(e.createdAtMs))
+            put("p_payload", json.encodeToJsonElement(EntryDto.serializer(), e.toDto()))
+        })
     }
 
     private fun remoteDelete(id: Long?) {
@@ -135,8 +144,8 @@ class HistoryRepositoryImpl(
         store.putString(key, json.encodeToString(dtos))
     }
 
-    private fun EntryDto.toEntry() = HistoryEntry(id, createdAtMs, currency, total, itemCount, people.map { HistoryPerson(it.name, it.total) }, merchant, includesMe)
-    private fun HistoryEntry.toDto() = EntryDto(id, createdAtMs, currency, total, itemCount, people.map { PersonDto(it.name, it.total) }, merchant, includesMe)
+    private fun EntryDto.toEntry() = HistoryEntry(id, createdAtMs, currency, total, itemCount, people.map { HistoryPerson(it.name, it.total, it.service, it.vat, it.me) }, merchant, includesMe, items.map { HistoryItem(it.name, it.price, it.qty, it.by) })
+    private fun HistoryEntry.toDto() = EntryDto(id, createdAtMs, currency, total, itemCount, people.map { PersonDto(it.name, it.total, it.service, it.vat, it.isMe) }, merchant, includesMe, items.map { ItemDto(it.name, it.price, it.qty, it.by) })
 
     private companion object { const val KEY = "bill_history_v1"; const val MAX = 100 }
 }
