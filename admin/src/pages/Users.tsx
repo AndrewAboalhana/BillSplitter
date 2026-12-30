@@ -72,6 +72,10 @@ function UserPanel({ id, onChanged }: { id: string; onChanged: () => void }) {
       {d.error ? <ErrorBox error={d.error} /> : !d.data ? <Loading /> : <>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}><Avatar name={d.data.profile.display_name} size={52} />
           <div style={{ display: "flex", flexDirection: "column", minWidth: 0 }}><span style={{ fontSize: 20, fontWeight: 700 }}>{d.data.profile.display_name}</span><span style={{ fontSize: 13, color: C.text2, overflowWrap: "anywhere" }}>{d.data.email}</span></div></div>
+        <button title="انسخ الـ id" onClick={() => navigator.clipboard.writeText(id).then(() => setMsg("الـ id اتنسخ"), () => setMsg("مقدرتش أنسخ، علّم على الـ id وانسخه"))}
+          style={{ ...box, border: 0, cursor: "pointer", textAlign: "start", color: "inherit", fontFamily: "inherit" }}>
+          <div style={{ fontSize: 12, color: C.text2 }}>User id · دوس علشان تنسخه</div>
+          <div dir="ltr" style={{ fontSize: 12, marginTop: 4, fontFamily: "monospace", overflowWrap: "anywhere", userSelect: "text" }}>{id}</div></button>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10 }}>
           <div style={box}><div style={{ fontSize: 12, color: C.text2 }}>انضم</div><div style={{ fontSize: 15, marginTop: 4 }}>{date(d.data.profile.created_at)}</div></div>
           <div style={box}><div style={{ fontSize: 12, color: C.text2 }}>النسخة</div><div style={{ fontSize: 15, marginTop: 4 }}>{plat(d.data.profile.platform)}{d.data.profile.app_version ? ` · ${d.data.profile.app_version}` : ""}</div></div>
