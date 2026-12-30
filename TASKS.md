@@ -383,3 +383,5 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ✅ `InsightsTest` run with the Kotlin 2.4.21 compiler. ⚠️ NOT verified: full Android / iOS build (Google Maven is unreachable from the dev sandbox and GitHub Actions is blocked by billing), the screens on a device, `ItemSplitFlowTest` after its constructor change.
 - 👤 `supabase db push` BEFORE shipping a build from this branch; rebuild/upload the dashboard; add yourself to both allow-lists.
 - ⛔ Before opening the flags or releasing: update the privacy policy + store data forms (bill items are now stored) and decide on an off switch. Parked on Andrew's request.
+- ✅ Canvas page «ملخص الجروب + تحليلك»: GroupSummary / MemberSummary / Insights × (AR, EN) × (dark, light), wording matches the app.
+- 🔲 Figma frames for the same 12 boards (Figma MCP call limit), then list the node ids here.
