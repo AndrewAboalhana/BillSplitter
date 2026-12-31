@@ -6,4 +6,4 @@ targets:
     platform: iOS
     sources: [ { path: ../shots/ios/ShotsApp.swift }, { path: ../shots/ios/art }, { path: ../shots/ios/tints.json }, { path: HomeWidget/HomeWidgetViews.swift }, { path: HomeWidget/Assets.xcassets }, { path: HomeWidget/Fonts }, { path: HomeShared } ]
     info: { path: shots-Info.plist, properties: { UILaunchScreen: {}, UIAppFonts: [SplitReadex-Regular.ttf, SplitReadex-Medium.ttf, SplitReadex-SemiBold.ttf] } }
-    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: x.shots, SWIFT_VERSION: "5.0" } }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: x.shots, SWIFT_VERSION: "5.0", ASSETCATALOG_COMPILER_APPICON_NAME: "" } }
