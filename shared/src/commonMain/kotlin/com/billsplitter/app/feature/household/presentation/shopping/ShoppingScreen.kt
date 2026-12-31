@@ -46,9 +46,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.billsplitter.app.core.base.CollectEffects
+import com.billsplitter.app.core.i18n.I18n
 import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.core.platform.PlatformBackHandler
 import com.billsplitter.app.core.platform.compressToJpeg
+import com.billsplitter.app.core.platform.rememberSpeechInput
 import com.billsplitter.app.core.ui.AppColors
 import com.billsplitter.app.core.ui.AppIcon
 import com.billsplitter.app.core.ui.AppIconView
@@ -84,7 +86,10 @@ import com.billsplitter.app.feature.household.presentation.RoundButton
 import com.billsplitter.app.feature.household.presentation.TileGrid
 import com.billsplitter.app.feature.household.presentation.strong
 import com.billsplitter.app.feature.household.presentation.sub
+import com.billsplitter.app.feature.settings.domain.model.AppLanguage
+import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.dialogs.FileKitType
+import io.github.vinceglb.filekit.dialogs.compose.rememberCameraPickerLauncher
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.readBytes
 import kotlinx.coroutines.Dispatchers
@@ -103,16 +108,21 @@ fun ShoppingScreen(onNavigateBack: () -> Unit, onSelectTab: (HomeTab) -> Unit) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val tabsState by tabs.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val picker = rememberFilePickerLauncher(type = FileKitType.Image) { file ->
+    val onPhoto: (PlatformFile?) -> Unit = { file ->
         if (file != null) scope.launch {
             // small on purpose: it is a tile picture, and the server refuses big ones
             withContext(Dispatchers.Default) { runCatching { compressToJpeg(file.readBytes(), maxSide = 256, quality = 70) }.getOrNull() }?.let { viewModel.onIntent(ShoppingIntent.PhotoPicked(it)) }
         }
     }
+    val picker = rememberFilePickerLauncher(type = FileKitType.Image) { onPhoto(it) }
+    val camera = rememberCameraPickerLauncher { onPhoto(it) }
+    val listen = rememberSpeechInput(I18n.lang == AppLanguage.Ar) { viewModel.onIntent(ShoppingIntent.Heard(it)) }
     CollectEffects(viewModel.effect) { effect ->
         when (effect) {
             ShoppingUiEffect.Navigation.NavigateBack -> onNavigateBack()
+            ShoppingUiEffect.Ui.TakePhoto -> camera.launch()
             ShoppingUiEffect.Ui.PickPhoto -> picker.launch()
+            ShoppingUiEffect.Ui.Listen -> listen?.invoke()
         }
     }
     LifecycleResumeEffect(Unit) {
@@ -122,7 +132,7 @@ fun ShoppingScreen(onNavigateBack: () -> Unit, onSelectTab: (HomeTab) -> Unit) {
     }
     PlatformBackHandler(enabled = true) { viewModel.onIntent(ShoppingIntent.BackClicked) }
     ShoppingContent(uiState, tabsState.info ?: HomeTabsInfo(shopping = true, bills = false), onSelectTab, viewModel::onIntent)
-    ShoppingSheets(uiState, viewModel::onIntent)
+    ShoppingSheets(if (listen == null) uiState.copy(voiceEnabled = false) else uiState, viewModel::onIntent)
 }
 
 @Composable

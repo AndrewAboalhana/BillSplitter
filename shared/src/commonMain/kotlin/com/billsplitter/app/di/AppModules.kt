@@ -93,6 +93,7 @@ import com.billsplitter.app.feature.summary.presentation.SummaryViewModel
 import com.billsplitter.app.feature.household.presentation.HomeTabsViewModel
 import com.billsplitter.app.feature.household.presentation.shopping.ShoppingViewModel
 import com.billsplitter.app.feature.household.presentation.bills.HomeBillsViewModel
+import com.billsplitter.app.feature.household.presentation.settings.HomeSettingsViewModel
 import org.koin.core.module.dsl.viewModelOf
 import com.billsplitter.app.feature.profile.presentation.ProfileViewModel
 import com.billsplitter.app.feature.profile.presentation.PublicProfileViewModel
@@ -335,6 +336,7 @@ val householdModule = module {
     viewModelOf(::HomeTabsViewModel)
     viewModelOf(::ShoppingViewModel)
     viewModelOf(::HomeBillsViewModel)
+    viewModelOf(::HomeSettingsViewModel)
     factory { com.billsplitter.app.feature.household.domain.usecase.SuggestSwapsUseCase() }
     factory { com.billsplitter.app.feature.household.domain.usecase.HandleHomeActionUseCase(get(), get(), get()) }
 }

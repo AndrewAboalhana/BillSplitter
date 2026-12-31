@@ -15,6 +15,7 @@ import com.billsplitter.app.feature.household.domain.usecase.*
 import com.billsplitter.app.feature.household.presentation.*
 import com.billsplitter.app.feature.household.presentation.bills.*
 import com.billsplitter.app.feature.household.presentation.shopping.*
+import com.billsplitter.app.feature.household.presentation.settings.*
 import com.billsplitter.app.feature.settings.domain.model.AppLanguage
 import java.io.File
 fun shot(n: String, w: Int = 562, h: Int = 1218, c: @Composable () -> Unit) = try {
@@ -40,7 +41,7 @@ fun main(args: Array<String>) {
         val L = ShoppingList(true, true, few, people = ppl, name = n("بيتنا", "Our home"), memberCount = 4)
         val tabs = HomeTabsInfo(true, true, 3, 1)
         val usual = UsualItemsUseCase()(cat, L)
-        val g = ShoppingUiState(isLoading = false, catalog = cat, list = L, shelf = usual, urgentEnabled = true, suggestEnabled = true)
+        val g = ShoppingUiState(isLoading = false, catalog = cat, list = L, shelf = usual, urgentEnabled = true, suggestEnabled = true, voiceEnabled = true)
         val gm = g.copy(list = L.copy(items = many))
         val words = ShoppingWords(cat.items); val parse = ParseShoppingTextUseCase()
         @Composable fun S(s: ShoppingUiState) = ShoppingContent(s, tabs, {}) {}
@@ -61,6 +62,7 @@ fun main(args: Array<String>) {
         shot("$k-s12") { S(g.copy(list = L.copy(isHome = false))) }
         shot("$k-s13") { val q = n("نص كيلو جبنة رومي وبيض", "2 kg tomatoes, eggs"); S(g.copy(query = q, sentence = parse(q, words), shelf = emptyList(), toast = HomeToast(1, n("سألنا ماما", "Asked Mum"), n("الرد هيوصلك هنا", "The answer will show up here"), Face("mm", "M", "x")))) }
         shot("$k-s14") { S(g.copy(list = L.copy(due = listOf("milk", "rice"), trips = listOf(ShopTrip("t", "k", false, listOf(ShopPlace.Grocery)))))) }
+        shot("$k-p1") { HomeSettingsContent(HomeSettingsUiState(false, prefs = HomePrefs(items = false), homes = listOf(HomeOverview("g", L.name, "EGP", 0, emptyList(), null, false, null)), shoppingOn = true, billsOn = true, urgentOn = true, suggestOn = true)) {} }
         val mem = listOf(HomeMember("m1", "me", ppl[0].name, "x", true), HomeMember("m3", "k", ppl[2].name, null, false), HomeMember("m4", "s", ppl[3].name, "x", false), HomeMember("m2", "mm", ppl[1].name, "x", false))
         fun b(id: String, kind: String, c: Long?, d: Int, who: List<String>, sh: Boolean = false, paid: List<BillPayment> = emptyList(), us: Boolean = false, cl: String? = null, prev: Long? = null) = HomeBill(id, kind, cat.bill(kind)!!.name, c, "2027-01-0${(d + 1).coerceIn(1, 9)}", true, sh, us, true, "mm", cl, 1, prev, false, who, paid, d)
         val B = HomeBills(true, true, "EGP", "2026-12-31", listOf(b("1", "elec", 56000, 1, listOf("m1", "m3"), prev = 54000), b("2", "net", 42000, 2, listOf("m3")), b("3", "school", 120000, 5, listOf("m1", "m4"), true, listOf(BillPayment("m4", 60000))), b("4", "door", 20000, 6, listOf("m2")), b("5", "inst", 150000, 12, listOf("m1"), us = true)), listOf(PaidBill("gas", cat.bill("gas")!!.name, 38000, listOf("m3"))), mem)

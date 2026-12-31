@@ -122,7 +122,14 @@ private fun ColumnScope.DetailsSheet(s: ShoppingUiState, x: ShopSheet.Details, o
 private fun WriteSheet(s: ShoppingUiState, x: ShopSheet.Write, onIntent: (ShoppingIntent) -> Unit) {
     Text(tr("اكتبها زي ما بتقولها", "Write it as you say it"), style = h1())
     HomeField(x.text, { onIntent(ShoppingIntent.WriteChanged(it)) }, tr("هات نص كيلو جبنة رومي وربع لانشون وكرتونة بيض…", "Half a kilo of Roumy cheese, a tray of eggs…"), Modifier.fillMaxWidth().padding(top = 14.dp), minLines = 3, size = 18, label = tr("الليستة", "The list"))
-    Text(tr("جرّب مثال", "Try an example"), style = strong(13).copy(color = AppColors.Select), modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onIntent(ShoppingIntent.ExampleClicked) }.padding(horizontal = 4.dp, vertical = 12.dp))
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(tr("جرّب مثال", "Try an example"), style = strong(13).copy(color = AppColors.Select), modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { onIntent(ShoppingIntent.ExampleClicked) }.padding(horizontal = 4.dp, vertical = 12.dp))
+        Spacer(Modifier.weight(1f))
+        if (s.voiceEnabled) Row(
+            Modifier.height(44.dp).clip(CircleShape).background(AppColors.Action).clickable(role = Role.Button) { onIntent(ShoppingIntent.MicClicked) }.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) { AppIconView(AppIcon.Mic, size = 18.dp, tint = AppColors.OnAction); Text(tr("قولها", "Say it"), style = strong(14).copy(color = AppColors.OnAction)) }
+    }
     if (x.found.isEmpty()) return
     Text(tr("فهمت ${thingsLabel(x.found.size)}", "Got ${thingsLabel(x.found.size)}"), style = sub(), modifier = Modifier.padding(start = 4.dp, bottom = 6.dp))
     HomeCard(h = 14.dp, v = 2.dp) {
@@ -145,11 +152,14 @@ private fun WriteSheet(s: ShoppingUiState, x: ShopSheet.Write, onIntent: (Shoppi
 @Composable
 private fun ColumnScope.NewItemSheet(s: ShoppingUiState, x: ShopSheet.NewItem, onIntent: (ShoppingIntent) -> Unit) {
     Text(tr("صنف جديد", "New item"), style = h1())
-    Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp).clip(RoundedCornerShape(38.dp)).clickable(role = Role.Button) { onIntent(ShoppingIntent.PhotoClicked) }) {
+    Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp).clip(RoundedCornerShape(38.dp)).clickable(role = Role.Button) { onIntent(ShoppingIntent.CameraClicked) }) {
         PictureTile(s.picture("").copy(photo = x.photo), 136.dp)
         Box(Modifier.align(Alignment.BottomEnd).size(48.dp).clip(CircleShape).background(AppColors.Action).border(3.dp, AppColors.Bg, CircleShape), contentAlignment = Alignment.Center) { AppIconView(AppIcon.Camera, size = 22.dp, tint = AppColors.OnAction) }
     }
-    Text(if (x.photo == null) tr("دوس واختار صورة", "Tap to choose a photo") else tr("دوس وغيّر الصورة", "Tap to change the photo"), style = sub(), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 16.dp))
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        HomeChip(if (x.photo == null) tr("صوّره", "Take a photo") else tr("صوّره تاني", "Retake")) { onIntent(ShoppingIntent.CameraClicked) }
+        HomeChip(tr("من الصور", "From photos")) { onIntent(ShoppingIntent.GalleryClicked) }
+    }
     HomeField(x.name, { onIntent(ShoppingIntent.NewItemNamed(it)) }, tr("الاسم", "Name"), Modifier.fillMaxWidth())
     Text(tr("بنجيبه منين؟", "Where do you buy it?"), style = sub(), modifier = Modifier.padding(start = 4.dp, top = 14.dp, bottom = 8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { ShopPlace.entries.forEach { p -> HomeChip(p.label(), x.place == p) { onIntent(ShoppingIntent.NewItemPlaced(p)) } } }

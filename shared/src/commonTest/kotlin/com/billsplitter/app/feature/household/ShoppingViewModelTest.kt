@@ -14,6 +14,7 @@ import com.billsplitter.app.feature.household.domain.model.AddResult
 import com.billsplitter.app.feature.household.domain.model.CatalogItem
 import com.billsplitter.app.feature.household.domain.model.HomeCatalog
 import com.billsplitter.app.feature.household.domain.model.HomeOverview
+import com.billsplitter.app.feature.household.domain.model.HomePrefs
 import com.billsplitter.app.feature.household.domain.model.HomePerson
 import com.billsplitter.app.feature.household.domain.model.Measure
 import com.billsplitter.app.feature.household.domain.model.ShopDraft
@@ -68,6 +69,8 @@ class ShoppingViewModelTest {
         private suspend fun <T> call(name: String, block: () -> T): Result<T> { delay(200); calls += name; return if (fail) Result.failure(Exception("x")) else Result.success(block()) }
         private fun edit(id: String, f: (ShopItem) -> ShopItem) = lists.values.forEach { l -> l.replaceAll { if (it.id == id) f(it) else it } }
         override suspend fun setHome(groupId: String, on: Boolean) = call("home") {}
+        override suspend fun prefs() = call("prefs") { HomePrefs() }
+        override suspend fun setPrefs(prefs: HomePrefs) = call("set prefs") {}
         override suspend fun overview() = call("overview") { emptyList<HomeOverview>() }
         override suspend fun list(groupId: String): Result<ShoppingList> { delay(200); return Result.success(ShoppingList(true, true, lists.getValue(groupId).toList(), trips = listOfNotNull(trip), people = listOf(HomePerson("me", "A", null, true)))) }
         override suspend fun photos(groupId: String, keys: List<String>) = call("photos") { emptyMap<String, ByteArray>() }

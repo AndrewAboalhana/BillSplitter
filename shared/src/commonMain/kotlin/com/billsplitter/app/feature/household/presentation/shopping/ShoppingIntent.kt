@@ -47,7 +47,11 @@ internal sealed interface ShoppingIntent {
     data object NewItemClicked : ShoppingIntent
     data class NewItemNamed(val name: String) : ShoppingIntent
     data class NewItemPlaced(val place: ShopPlace) : ShoppingIntent
-    data object PhotoClicked : ShoppingIntent
+    data object CameraClicked : ShoppingIntent
+    data object GalleryClicked : ShoppingIntent
+    data object MicClicked : ShoppingIntent
+    /** What the phone heard. */
+    data class Heard(val text: String) : ShoppingIntent
     data class PhotoPicked(val jpeg: ByteArray) : ShoppingIntent
     data object NewItemSaved : ShoppingIntent
 

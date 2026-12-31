@@ -74,6 +74,9 @@ fun SettingsScreen(
     onNavigateToAuth: () -> Unit,
     onNavigateToPro: () -> Unit,
     onNavigateToMemories: () -> Unit,
+    /** «بيتنا» is open for this user. */
+    homeEnabled: Boolean = false,
+    onNavigateToHome: () -> Unit = {},
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -87,6 +90,7 @@ fun SettingsScreen(
             SettingsUiEffect.Navigation.ToAuth -> onNavigateToAuth()
             SettingsUiEffect.Navigation.ToPro -> onNavigateToPro()
             SettingsUiEffect.Navigation.ToMemories -> onNavigateToMemories()
+            SettingsUiEffect.Navigation.ToHome -> onNavigateToHome()
             SettingsUiEffect.Navigation.ToProfile -> onNavigateToProfile()
             is SettingsUiEffect.Ui.ShowMessage -> scope.launch { snackbar.showSnackbar(effect.message) }
             is SettingsUiEffect.Ui.OpenUrl -> runCatching { uriHandler.openUri(effect.url) }
@@ -94,7 +98,7 @@ fun SettingsScreen(
     }
 
     androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.onIntent(SettingsIntent.Shown) }
-    SettingsContent(uiState, snackbar, viewModel::onIntent)
+    SettingsContent(uiState, snackbar, homeEnabled, viewModel::onIntent)
 }
 
 /** Language names stay in their own language so users can always find theirs. */
@@ -145,7 +149,7 @@ private fun InstapayDialog(uiState: SettingsUiState, onIntent: (SettingsIntent) 
 }
 
 @Composable
-private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostState, onIntent: (SettingsIntent) -> Unit) {
+private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostState, homeEnabled: Boolean = false, onIntent: (SettingsIntent) -> Unit) {
     StepScaffold(snackbar = snackbar, title = if (uiState.user == null) tr("حسابي", "Account") else null, tab = com.billsplitter.app.core.ui.AppTab.Settings) {
         when {
             uiState.isLoading -> LoadingBlock(tr("جاري حذف الحساب...", "Deleting account..."))
@@ -170,6 +174,13 @@ private fun SettingsContent(uiState: SettingsUiState, snackbar: SnackbarHostStat
                     com.billsplitter.app.core.ui.AppIcon.Calc, tr("عنوان إنستاباي", "InstaPay address"),
                     uiState.instapaySaved.ifBlank { tr("ضيف عنوانك علشان صحابك يدفعولك", "Add yours so friends can pay you") },
                 ) { editInstapay = true }
+                com.billsplitter.app.core.ui.RowDivider()
+            }
+            if (uiState.user != null && homeEnabled) {
+                com.billsplitter.app.core.ui.SettingsRow(
+                    com.billsplitter.app.core.ui.AppIcon.Home, tr("بيتنا", "Home"), tr("إيه اللي يبعتلك إشعار", "What sends you a notification"),
+                    com.billsplitter.app.core.ui.LocalFeatureTag.current(com.billsplitter.app.feature.update.domain.model.Flags.HOME_SHOPPING),
+                ) { onIntent(SettingsIntent.HomeClicked) }
                 com.billsplitter.app.core.ui.RowDivider()
             }
             if (uiState.aiConsentGiven) {
