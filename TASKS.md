@@ -394,6 +394,7 @@ Approved design: prototype https://claude.ai/artifact/Ktrmh2bu5jjrvH7ojdgnFb (pr
 - ✅ **App, no screens yet**: catalogue of 294 items + 12 bill kinds with pictures (`composeResources/files/home_catalog.json`, built by `tools/home-catalog/build.py`; own drawings + Fluent Emoji, MIT), amounts, reading a written list on the phone, search, swaps, repositories, Koin. `HouseholdTest` run with the Kotlin compiler.
 - 🔲 **Next**: screens (list, amount sheet, details, write, own item, by place, going out, shopping, can't find, cost; bills, add, people, details, remind, pay), Home card, group tabs. Then voice, the AI fallback (`home_ai`, key `ai_items_per_day` is ready, no function yet), notification switches screen, widgets (Glance, then SwiftUI).
 - Pharmacy items are never named in a notification, locked or not (the server can't know the phone's state); the approved mockup named them on an unlocked phone.
-- ⚠️ NOT verified: full Android / iOS build (Google Maven unreachable here, GitHub Actions blocked by billing), buttons on a real phone, pg_cron on Supabase.
+- ✅ GitHub Actions works again (31 Dec): Android build + unit tests, SQL, Edge Functions and dashboard are green for this branch, including the insights code above.
+- ⚠️ NOT verified: buttons on a real phone, pg_cron on Supabase.
 - 👤 `supabase db push`, deploy `send-push`, rebuild/upload the dashboard, add the testers' ids to both flags. ⛔ Before opening: privacy policy (shopping habits and home bills are stored).
 - 🔲 Canvas boards + Figma frames for all of the above (Figma MCP call limit).
