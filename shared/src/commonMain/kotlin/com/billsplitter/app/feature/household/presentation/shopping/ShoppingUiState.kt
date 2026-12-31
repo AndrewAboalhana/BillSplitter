@@ -6,6 +6,7 @@
 package com.billsplitter.app.feature.household.presentation.shopping
 
 import com.billsplitter.app.core.base.BaseUiState
+import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.feature.household.domain.model.CatalogItem
 import com.billsplitter.app.feature.household.domain.model.HomeCatalog
 import com.billsplitter.app.feature.household.domain.model.HomePerson
@@ -69,3 +70,6 @@ internal data class ShoppingUiState(
 }
 
 internal fun HomePerson.face() = Face(userId, name, avatarUrl)
+
+/** "حاجة واحدة", "حاجتين", "3 حاجات", "12 حاجة". */
+internal fun thingsLabel(n: Int): String = when { n == 1 -> tr("حاجة واحدة", "1 thing"); n == 2 -> tr("حاجتين", "2 things"); n <= 10 -> tr("$n حاجات", "$n things"); else -> tr("$n حاجة", "$n things") }
