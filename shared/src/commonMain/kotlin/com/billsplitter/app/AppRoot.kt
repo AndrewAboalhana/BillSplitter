@@ -296,6 +296,8 @@ fun AppRoot() {
                     onNavigateBack = navigator::back,
                     onNavigateToAuth = { navigator.navigate(Route.Auth) },
                     onNavigateToPro = { navigator.navigate(Route.Pro) },
+                    homeEnabled = remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.HOME_SHOPPING) || remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.HOME_BILLS),
+                    onNavigateToHome = { navigator.navigate(Route.HomeSettings) },
                     onNavigateToMemories = { guard(com.billsplitter.app.feature.update.domain.model.Flags.MEMORIES) { navigator.navigate(Route.Memories) } },
                 )
                 Route.Auth -> AuthScreen(onDone = navigator::back, onNavigateBack = navigator::back)
@@ -317,6 +319,7 @@ fun AppRoot() {
                     onNavigateToReceiptStudio = { guard(com.billsplitter.app.feature.update.domain.model.Flags.RECEIPT_STUDIO) { navigator.navigate(Route.ReceiptStudio) } },
                     onNavigateToProfile = { u -> guard(com.billsplitter.app.feature.update.domain.model.Flags.PROFILES) { pendingInvite.openProfile(u) } },
                 )
+                Route.HomeSettings -> com.billsplitter.app.feature.household.presentation.settings.HomeSettingsScreen(onNavigateBack = navigator::back)
                 Route.HomeShopping -> com.billsplitter.app.feature.household.presentation.shopping.ShoppingScreen(onNavigateBack = navigator::back, onSelectTab = openHomeTab)
                 Route.HomeBills -> com.billsplitter.app.feature.household.presentation.bills.HomeBillsScreen(onNavigateBack = navigator::back, onSelectTab = openHomeTab)
                 Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) }, onNavigateToAssign = { navigator.navigate(Route.Assign) })

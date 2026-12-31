@@ -8,6 +8,7 @@ package com.billsplitter.app.feature.household.data
 import com.billsplitter.app.core.backend.SupabaseClient
 import com.billsplitter.app.feature.household.domain.model.AddResult
 import com.billsplitter.app.feature.household.domain.model.HomeOverview
+import com.billsplitter.app.feature.household.domain.model.HomePrefs
 import com.billsplitter.app.feature.household.domain.model.ShopDraft
 import com.billsplitter.app.feature.household.domain.model.ShopPlace
 import com.billsplitter.app.feature.household.domain.model.ShoppingList
@@ -54,6 +55,12 @@ class ShoppingRepositoryImpl(private val client: SupabaseClient) : ShoppingRepos
     override fun forget() { _homes.value = null }
 
     override suspend fun setHome(groupId: String, on: Boolean): Result<Unit> = remote { call("set_home_group") { put("p_group", groupId); put("p_on", on) }; Unit }
+    override suspend fun prefs(): Result<HomePrefs> = remote {
+        val o = call("get_home_prefs") as? JsonObject ?: error("bad_prefs")
+        fun on(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull != "false"
+        HomePrefs(on("urgent"), on("items"), on("bills"), on("suggest"))
+    }
+    override suspend fun setPrefs(prefs: HomePrefs): Result<Unit> = remote { call("set_home_prefs") { put("p_urgent", prefs.urgent); put("p_items", prefs.items); put("p_bills", prefs.bills); put("p_suggest", prefs.suggest) }; Unit }
     override suspend fun overview(): Result<List<HomeOverview>> = remote { parseHomeOverview(call("get_home_overview") as? JsonArray ?: error("bad_overview")).also { _homes.value = it } }
     override suspend fun list(groupId: String): Result<ShoppingList> = remote { parseShopping(call("get_shopping") { put("p_group", groupId) } as? JsonObject ?: error("bad_list"), client.avatar()).also { l ->
         // the tab badge and the Home card follow without another request

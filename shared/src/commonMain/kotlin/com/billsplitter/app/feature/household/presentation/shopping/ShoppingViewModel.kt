@@ -93,7 +93,7 @@ internal class ShoppingViewModel(
             ShoppingIntent.Hidden -> { shown = false; flushSoon(0) }
             ShoppingIntent.Refresh -> {
                 shown = true
-                setState { copy(urgentEnabled = remoteConfig.isOn(Flags.HOME_URGENT), suggestEnabled = remoteConfig.isOn(Flags.HOME_SUGGEST)) }
+                setState { copy(urgentEnabled = remoteConfig.isOn(Flags.HOME_URGENT), suggestEnabled = remoteConfig.isOn(Flags.HOME_SUGGEST), voiceEnabled = remoteConfig.isOn(Flags.HOME_VOICE)) }
                 if (groupId != null) load()
                 begin()
             }
@@ -128,7 +128,10 @@ internal class ShoppingViewModel(
             ShoppingIntent.NewItemClicked -> setState { copy(sheet = ShopSheet.NewItem(query.trim().take(40))) }
             is ShoppingIntent.NewItemNamed -> sheet<ShopSheet.NewItem> { copy(name = intent.name.take(40)) }
             is ShoppingIntent.NewItemPlaced -> sheet<ShopSheet.NewItem> { copy(place = intent.place) }
-            ShoppingIntent.PhotoClicked -> sendEffect(ShoppingUiEffect.Ui.PickPhoto)
+            ShoppingIntent.CameraClicked -> sendEffect(ShoppingUiEffect.Ui.TakePhoto)
+            ShoppingIntent.GalleryClicked -> sendEffect(ShoppingUiEffect.Ui.PickPhoto)
+            ShoppingIntent.MicClicked -> sendEffect(ShoppingUiEffect.Ui.Listen)
+            is ShoppingIntent.Heard -> written(listOf((state.sheet as? ShopSheet.Write)?.text.orEmpty().trim(), intent.text.trim()).filter { it.isNotEmpty() }.joinToString("\n"))
             is ShoppingIntent.PhotoPicked -> sheet<ShopSheet.NewItem> { copy(photo = intent.jpeg) }
             ShoppingIntent.NewItemSaved -> saveNewItem()
 

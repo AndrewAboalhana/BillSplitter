@@ -208,7 +208,9 @@ begin
   update admin_settings set value = '0' where key = 'home_push_per_day';
   update shop_items set reminded_on = null, reminds = 0, created_at = now() - interval '2 days' where group_id = g and got_at is null;
   assert (home_tick() ->> 'remind')::int = 0, 'daily cap';
+  assert get_home_prefs() = '{"urgent":true,"items":true,"bills":true,"suggest":true}', 'all on until changed';
   perform set_home_prefs(false, false, true, true);
+  assert get_home_prefs() = '{"urgent":false,"items":false,"bills":true,"suggest":true}', 'kept';
   assert not home_notify(mum, g, 'home_shopping', 'urgent', 'shop_urgent', 'x', 'x', '', '', '{}', 'urgent') and home_notify(mum, g, 'home_bills', 'bills', 'bill_due', 'x', 'x', '', '', '{}', 'activity'), 'my switches';
   assert not home_notify(x, g, 'home_shopping', 'urgent', 'shop_urgent', 'x', 'x', '', '', '{}', 'urgent'), 'not to someone the feature is closed for';
   update admin_settings set value = to_jsonb(hr) where key = 'quiet_from'; update admin_settings set value = to_jsonb((hr + 1) % 24) where key = 'quiet_to';

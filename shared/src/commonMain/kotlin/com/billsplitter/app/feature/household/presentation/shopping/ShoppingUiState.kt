@@ -52,6 +52,7 @@ internal data class ShoppingUiState(
     val isBusy: Boolean = false,
     val urgentEnabled: Boolean = false,
     val suggestEnabled: Boolean = false,
+    val voiceEnabled: Boolean = false,
     /** "Probably run out" card closed for now. */
     val dueHidden: Boolean = false,
 ) : BaseUiState {

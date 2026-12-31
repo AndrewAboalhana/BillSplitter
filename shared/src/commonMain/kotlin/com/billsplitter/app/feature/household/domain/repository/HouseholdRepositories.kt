@@ -10,6 +10,7 @@ import com.billsplitter.app.feature.household.domain.model.HomeBillDraft
 import com.billsplitter.app.feature.household.domain.model.HomeBills
 import com.billsplitter.app.feature.household.domain.model.HomeCatalog
 import com.billsplitter.app.feature.household.domain.model.HomeOverview
+import com.billsplitter.app.feature.household.domain.model.HomePrefs
 import com.billsplitter.app.feature.household.domain.model.NudgeTime
 import com.billsplitter.app.feature.household.domain.model.PayResult
 import com.billsplitter.app.feature.household.domain.model.ShopDraft
@@ -28,6 +29,8 @@ interface ShoppingRepository {
     /** Another account must not see them. */
     fun forget()
     suspend fun setHome(groupId: String, on: Boolean): Result<Unit>
+    suspend fun prefs(): Result<HomePrefs>
+    suspend fun setPrefs(prefs: HomePrefs): Result<Unit>
     suspend fun overview(): Result<List<HomeOverview>>
     suspend fun list(groupId: String): Result<ShoppingList>
     /** Item key → JPEG bytes. */

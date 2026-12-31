@@ -145,6 +145,7 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231150200_home_bills.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231150300_home_jobs.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231170000_shop_ask.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231180000_home_prefs_read.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_home.sql
   admin-dashboard:
     runs-on: ubuntu-latest

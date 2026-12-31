@@ -56,6 +56,7 @@ class SettingsViewModel(
             SettingsIntent.Shown -> if (uiState.value.user != null) loadAvatar()
             SettingsIntent.SignInClicked -> sendEffect(SettingsUiEffect.Navigation.ToAuth)
             SettingsIntent.ProClicked -> sendEffect(SettingsUiEffect.Navigation.ToPro)
+            SettingsIntent.HomeClicked -> sendEffect(SettingsUiEffect.Navigation.ToHome)
             SettingsIntent.MemoriesClicked -> sendEffect(SettingsUiEffect.Navigation.ToMemories)
             SettingsIntent.SignOutClicked -> setState { copy(showSignOutConfirm = true) }
             SettingsIntent.SignOutConfirmed -> {

@@ -62,4 +62,6 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
 
 ## «بيتنا» (feat/analysis)
 - [ ] 👤 App ID › enable **Time Sensitive Notifications**, regenerate the profile, then add `com.apple.developer.usernotifications.time-sensitive: true` to `project.yml` (adding it earlier breaks signing). Until then an urgent push arrives as a normal one.
+- [ ] "Say it" (voice): Android uses the system speech screen. On iPhone the button is hidden; the keyboard microphone types into the same field. Our own would need SFSpeechRecognizer + microphone permission (check Egyptian Arabic first).
+- [ ] TestFlight: photo of a new item from the camera and from the library.
 - [ ] Notification buttons: register `UNNotificationCategory` for `claim_decline`, `claim_bill_open`, `open`, `add`, `add_due_have_due` in `PushBridge.swift` and call `HandleHomeActionUseCase`; until then a tap opens the group.

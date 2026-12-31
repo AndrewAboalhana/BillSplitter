@@ -60,8 +60,8 @@ targets:
             CFBundleURLSchemes: [billsplitter]
           - CFBundleURLName: com.aa.split.google
             CFBundleURLSchemes: [$(GOOGLE_IOS_REVERSED_CLIENT_ID)]
-        NSCameraUsageDescription: "Split uses the camera to photograph your receipt and read its items."
-        NSPhotoLibraryUsageDescription: "Split lets you pick a receipt photo to read its items, or a photo for your profile."   # translations: {en,ar}.lproj/InfoPlist.strings
+        NSCameraUsageDescription: "Split uses the camera to photograph your receipt and read its items, or an item for your shopping list."
+        NSPhotoLibraryUsageDescription: "Split lets you pick a receipt photo to read its items, or a photo for your profile or shopping list."   # translations: {en,ar}.lproj/InfoPlist.strings
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID)

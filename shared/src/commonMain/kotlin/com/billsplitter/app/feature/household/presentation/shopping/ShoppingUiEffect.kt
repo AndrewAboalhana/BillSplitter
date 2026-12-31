@@ -10,6 +10,8 @@ internal sealed interface ShoppingUiEffect {
         data object NavigateBack : Navigation
     }
     sealed interface Ui : ShoppingUiEffect {
+        data object TakePhoto : Ui
         data object PickPhoto : Ui
+        data object Listen : Ui
     }
 }
