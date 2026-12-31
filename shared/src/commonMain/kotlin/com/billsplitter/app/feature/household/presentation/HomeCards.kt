@@ -45,7 +45,7 @@ import com.billsplitter.app.feature.update.domain.model.Flags
 internal fun HomeGroupCards(home: HomeOverview, catalog: HomeCatalog, shopping: Boolean, bills: Boolean, onOpen: (HomeTab, HomeStart?) -> Unit) {
     fun picture(key: String) = catalog[key]?.let { Picture(it.art, it.tint) } ?: Picture(catalog["crackers"]?.art.orEmpty(), "#E2AE6C")
     if (shopping) HomeCard(v = 16.dp) {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { onOpen(HomeTab.Shopping, null) }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(HomeTab.Shopping, null) }, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Title(tr("هات معاك", "Shopping list"), Flags.HOME_SHOPPING)
                 Text(
@@ -66,7 +66,7 @@ internal fun HomeGroupCards(home: HomeOverview, catalog: HomeCatalog, shopping: 
     }
     val b = home.bill
     if (bills && b != null) HomeCard(v = 6.dp) {
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button) { onOpen(HomeTab.Bills, null) }.padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(HomeTab.Bills, null) }.padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { Title(tr("فواتير البيت", "Home bills"), Flags.HOME_BILLS) }; AppIconView(AppIcon.ChevronLeft, size = 18.dp)
         }
         val k = catalog.bill(b.kind); val name = if (k != null && (b.name == k.nameAr || b.name == k.nameEn)) k.name else b.name

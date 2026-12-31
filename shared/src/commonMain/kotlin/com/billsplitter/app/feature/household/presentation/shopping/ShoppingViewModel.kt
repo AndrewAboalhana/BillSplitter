@@ -80,6 +80,9 @@ internal class ShoppingViewModel(
     }
 
     private fun open(id: String?) {
+        // a tap just before leaving still belongs to the group it was made in
+        val old = groupId; val left = pending.values.toList()
+        if (old != null && left.isNotEmpty()) viewModelScope.launch { queue.withLock { repository.add(old, left) } }
         groupId = id; server = null; pending.clear(); removed.clear(); got.clear(); flushJob?.cancel()
         setState { ShoppingUiState(catalog = catalog) }
         if (id != null && shown) load()
@@ -364,6 +367,3 @@ internal class ShoppingViewModel(
 
     private companion object { const val NEW = "new:"; const val WAIT = 900L; const val URGENT_WAIT = 4_000L; const val TOAST = 4_500L; const val MINUTES = 10 }
 }
-
-/** "حاجة واحدة", "حاجتين", "3 حاجات", "12 حاجة". */
-internal fun thingsLabel(n: Int): String = when { n == 1 -> tr("حاجة واحدة", "1 thing"); n == 2 -> tr("حاجتين", "2 things"); n <= 10 -> tr("$n حاجات", "$n things"); else -> tr("$n حاجة", "$n things") }

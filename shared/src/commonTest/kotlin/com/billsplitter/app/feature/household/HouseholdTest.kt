@@ -129,7 +129,8 @@ class HouseholdTest {
           "customs":[{"key":"c:9","name":"لوتس","place":"attar","photo_ver":2}],"trips":[{"id":"t","user_id":"u","me":true,"places":["grocery","veg"]}],"usual":["milk"],"due":[],"words":{"لوتس":"c:9"},"people":[{"user_id":"u","name":"A","avatar_ver":0,"me":true}]}""") as JsonObject) { _, _ -> "x" }
         assertEquals(listOf("milk"), l.open.map { it.key }); assertEquals(.25, l.items[0].quantity.amount); assertNull(l.onList("eggs"))
         assertEquals(listOf(ShopPlace.Grocery, ShopPlace.Greengrocer), l.myTrip?.places); assertTrue(l.own.single().isOwn); assertEquals("c:9", l.words["لوتس"]); assertNull(l.people[0].avatarUrl)
-        val o = parseHomeOverview(Json.parseToJsonElement("""[{"group_id":"g","name":"Home","currency":"EGP","count":2,"items":["milk"],"trip":null,"bill":{"id":"b","kind":"elec","name":"x","cents":5,"due":"2027-01-01","cycle":2,"today":"2026-12-31","only_us":false,"mine":true}}]""") as JsonArray).single()
+        val o = parseHomeOverview(Json.parseToJsonElement("""[{"group_id":"g","name":"Home","currency":"EGP","count":2,"items":["milk"],"trip":null,"bill":{"id":"b","kind":"elec","name":"x","cents":5,"due":"2027-01-01","cycle":2,"today":"2026-12-31","only_us":false,"mine":true,"shared":true,"paid":1,"people":[{"name":"A","me":true},{"name":"K","me":false}],"claimed":null},"soon":3}]""") as JsonArray).single()
+        assertEquals(3, o.billsSoon); assertEquals(listOf(true, false), o.bill?.people?.map { it.isMe }); assertEquals(1, o.bill?.paidCount); assertNull(o.bill?.claimedBy)
         assertEquals(1, o.bill?.daysLeft); assertNull(o.shopperName)
     }
 }
