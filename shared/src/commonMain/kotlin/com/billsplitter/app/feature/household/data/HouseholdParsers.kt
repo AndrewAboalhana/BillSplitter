@@ -6,6 +6,7 @@
 package com.billsplitter.app.feature.household.data
 
 import com.billsplitter.app.feature.household.domain.model.BillPayment
+import com.billsplitter.app.feature.household.domain.model.daysBetween
 import com.billsplitter.app.feature.household.domain.model.CatalogItem
 import com.billsplitter.app.feature.household.domain.model.HomeBill
 import com.billsplitter.app.feature.household.domain.model.HomeBills
@@ -13,7 +14,9 @@ import com.billsplitter.app.feature.household.domain.model.HomeMember
 import com.billsplitter.app.feature.household.domain.model.HomeOverview
 import com.billsplitter.app.feature.household.domain.model.HomePerson
 import com.billsplitter.app.feature.household.domain.model.Measure
+import com.billsplitter.app.feature.household.domain.model.BillPerson
 import com.billsplitter.app.feature.household.domain.model.NextBill
+import com.billsplitter.app.feature.household.domain.model.SwapOffer
 import com.billsplitter.app.feature.household.domain.model.PaidBill
 import com.billsplitter.app.feature.household.domain.model.QtyUnit
 import com.billsplitter.app.feature.household.domain.model.Quantity
@@ -43,14 +46,15 @@ internal fun parseShopping(o: JsonObject, avatar: AvatarUrl): ShoppingList = Sho
     items = o.rows("items").map { i ->
         ShopItem(
             i.str("id"), i.str("key"), i.str("ar"), i.str("en"), ShopPlace.of(i.str("place")), Quantity(i.str("qty").toDoubleOrNull() ?: 1.0, QtyUnit.of(i.str("unit"))),
-            i.str("note"), i.bool("urgent"), i.bool("weekly"), i.opt("by"), i.opt("claimed"), i.bool("got"),
+            i.str("note"), i.bool("urgent"), i.bool("weekly"), i.opt("by"), i.opt("claimed"), i.bool("got"), i.opt("trip"),
+            (i["ask"] as? JsonObject)?.let { SwapOffer(it.str("key"), it.str("ar"), it.str("en")) }, i.opt("ask_by"),
         )
     },
     own = o.rows("customs").map { c -> CatalogItem(c.str("key"), c.str("name"), c.str("name"), Measure.Pieces, ShopPlace.of(c.str("place")), section = null, photoVersion = c.int("photo_ver")) },
     trips = o.rows("trips").map { t -> ShopTrip(t.str("id"), t.str("user_id"), t.bool("me"), t.strings("places").map { ShopPlace.of(it) }) },
     usual = o.strings("usual"), due = o.strings("due"),
     words = (o["words"] as? JsonObject).orEmpty().mapNotNull { (w, k: JsonElement) -> (k as? JsonPrimitive)?.contentOrNull?.let { w to it } }.toMap(),
-    people = o.rows("people").map { p -> HomePerson(p.str("user_id"), p.str("name"), p.int("avatar_ver").takeIf { it > 0 }?.let { avatar(p.str("user_id"), it) }, p.bool("me")) },
+    people = o.rows("people").map { p -> HomePerson(p.str("user_id"), p.str("name"), p.int("avatar_ver").takeIf { it > 0 }?.let { avatar(p.str("user_id"), it) }, p.bool("me")) }, name = o.str("name"), currency = o.str("currency").ifBlank { "EGP" }, memberCount = o.int("members"),
 )
 
 internal fun parseHomeBills(o: JsonObject, avatar: AvatarUrl): HomeBills {
@@ -68,20 +72,13 @@ internal fun parseHomeBills(o: JsonObject, avatar: AvatarUrl): HomeBills {
     )
 }
 
+private fun JsonObject.person() = BillPerson(str("name"), bool("me"))
+
 internal fun parseHomeOverview(a: JsonArray): List<HomeOverview> = a.mapNotNull { it as? JsonObject }.map { o ->
     val trip = o["trip"] as? JsonObject; val bill = o["bill"] as? JsonObject
     HomeOverview(
         o.str("group_id"), o.str("name"), o.str("currency").ifBlank { "EGP" }, o.int("count"), o.strings("items"), trip?.str("name"), trip?.bool("me") == true,
-        bill?.let { NextBill(it.str("id"), it.str("kind"), it.str("name"), it.cents("cents"), daysBetween(it.str("today"), it.str("due")), it.int("cycle"), it.bool("mine"), it.bool("only_us")) },
+        bill?.let { NextBill(it.str("id"), it.str("kind"), it.str("name"), it.cents("cents"), daysBetween(it.str("today"), it.str("due")), it.int("cycle"), it.bool("mine"), it.bool("only_us"), it.bool("shared"), it.rows("people").map { p -> p.person() }, it.int("paid"), (it["claimed"] as? JsonObject)?.person()) },
+        o.int("soon"),
     )
-}
-
-/** Whole days from ISO day [a] to [b]. */
-internal fun daysBetween(a: String, b: String): Int = (epochDay(b) - epochDay(a)).toInt()
-
-internal fun epochDay(iso: String): Long {
-    val y0 = iso.substring(0, 4).toLong(); val m = iso.substring(5, 7).toLong(); val d = iso.substring(8, 10).toLong()
-    val y = if (m <= 2) y0 - 1 else y0; val era = y / 400; val yoe = y - era * 400
-    val doy = (153 * (if (m > 2) m - 3 else m + 9) + 2) / 5 + d - 1
-    return era * 146097 + (yoe * 365 + yoe / 4 - yoe / 100 + doy) - 719468
 }

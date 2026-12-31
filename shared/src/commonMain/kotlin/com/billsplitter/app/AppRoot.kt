@@ -155,6 +155,16 @@ fun AppRoot() {
             openGroupUseCase(id)
             navigator.navigate(Route.GroupDetail)
         }
+        // «بيتنا» push tap → that tab of the group.
+        val pushHome by pendingGroup.home.collectAsStateWithLifecycle()
+        LaunchedEffect(pushHome) {
+            val (id, key) = pushHome ?: return@LaunchedEffect
+            pendingGroup.consumeHome(); openGroupUseCase(id)
+            val shop = key == com.billsplitter.app.core.deeplink.PendingGroupOpen.HOME_SHOP
+            val target = if (shop) Route.HomeShopping else Route.HomeBills
+            if (!remote.isOn(if (shop) com.billsplitter.app.feature.update.domain.model.Flags.HOME_SHOPPING else com.billsplitter.app.feature.update.domain.model.Flags.HOME_BILLS)) navigator.navigate(Route.GroupDetail)
+            else if (navigator.current == Route.HomeShopping || navigator.current == Route.HomeBills || navigator.current == Route.GroupDetail) navigator.replace(target) else navigator.navigate(target)
+        }
         // Announcement push tap → the screen the campaign points at.
         val pushRoute by pendingGroup.route.collectAsStateWithLifecycle()
         LaunchedEffect(pushRoute) {
@@ -192,6 +202,14 @@ fun AppRoot() {
             val target = when (tab) { AppTab.Home -> Route.Home; AppTab.Groups -> Route.Groups; AppTab.History -> Route.History; AppTab.Settings -> Route.Settings }
             navigator.openTab(target)
         }
+        // The three tabs of a home group swap in place, so back always leaves the group.
+        val openHomeTab: (com.billsplitter.app.feature.household.presentation.HomeTab) -> Unit = { tab ->
+            when (tab) {
+                com.billsplitter.app.feature.household.presentation.HomeTab.Expenses -> navigator.replace(Route.GroupDetail)
+                com.billsplitter.app.feature.household.presentation.HomeTab.Shopping -> guard(com.billsplitter.app.feature.update.domain.model.Flags.HOME_SHOPPING) { navigator.replace(Route.HomeShopping) }
+                com.billsplitter.app.feature.household.presentation.HomeTab.Bills -> guard(com.billsplitter.app.feature.update.domain.model.Flags.HOME_BILLS) { navigator.replace(Route.HomeBills) }
+            }
+        }
         val startScan = { resetBill(); navigator.navigate(Route.Scan) }
         CompositionLocalProvider(com.billsplitter.app.core.ui.LocalFeatureTag provides featureTag, LocalAccountBadge provides badge, LocalSettingsAction provides openSettings, LocalTabAction provides openTab, com.billsplitter.app.core.ui.LocalScanAction provides startScan) {
             // Screen transitions: push = new screen slides in from the leading side (RTL-aware via layout direction)
@@ -224,6 +242,9 @@ fun AppRoot() {
                     onNavigateToSettle = { navigator.navigate(Route.SettleAll) },
                     onNavigateToGroup = { navigator.navigate(Route.GroupDetail) },
                     onNavigateToNotifications = { navigator.navigate(Route.Notifications) },
+                    onNavigateToHomeTab = { tab ->
+                        if (tab == com.billsplitter.app.feature.household.presentation.HomeTab.Bills) guard(com.billsplitter.app.feature.update.domain.model.Flags.HOME_BILLS) { navigator.navigate(Route.HomeBills) } else guard(com.billsplitter.app.feature.update.domain.model.Flags.HOME_SHOPPING) { navigator.navigate(Route.HomeShopping) }
+                    },
                     onNavigateToRecap = { guard(recapSession.period.value?.flag ?: com.billsplitter.app.feature.update.domain.model.Flags.RECAP_YEAR) { navigator.navigate(Route.Recap) } },
                 )
                 Route.Notifications -> com.billsplitter.app.feature.notifications.presentation.NotificationsScreen(onNavigateBack = navigator::back, onNavigateToGroup = { navigator.navigate(Route.GroupDetail) }, onNavigateToRoute = { k ->
@@ -288,6 +309,7 @@ fun AppRoot() {
                 Route.GroupDetail -> GroupDetailScreen(
                     onNavigateBack = navigator::back,
                     onNavigateToAddExpense = { navigator.navigate(Route.AddExpense) },
+                    homeTabs = { com.billsplitter.app.feature.household.presentation.HomeTabsHost(openHomeTab) },
                     summaryEnabled = remote.isOn(com.billsplitter.app.feature.update.domain.model.Flags.GROUP_SUMMARY),
                     onNavigateToSummary = { guard(com.billsplitter.app.feature.update.domain.model.Flags.GROUP_SUMMARY) { navigator.navigate(Route.GroupSummary) } },
                     onNavigateToSettle = { pendingGroup.focusSettle(it); navigator.navigate(Route.SettleAll) },
@@ -295,6 +317,8 @@ fun AppRoot() {
                     onNavigateToReceiptStudio = { guard(com.billsplitter.app.feature.update.domain.model.Flags.RECEIPT_STUDIO) { navigator.navigate(Route.ReceiptStudio) } },
                     onNavigateToProfile = { u -> guard(com.billsplitter.app.feature.update.domain.model.Flags.PROFILES) { pendingInvite.openProfile(u) } },
                 )
+                Route.HomeShopping -> com.billsplitter.app.feature.household.presentation.shopping.ShoppingScreen(onNavigateBack = navigator::back, onSelectTab = openHomeTab)
+                Route.HomeBills -> com.billsplitter.app.feature.household.presentation.bills.HomeBillsScreen(onNavigateBack = navigator::back, onSelectTab = openHomeTab)
                 Route.AddExpense -> AddExpenseScreen(onNavigateBack = navigator::back, onNavigateToScan = { navigator.navigate(Route.Scan) }, onNavigateToAssign = { navigator.navigate(Route.Assign) })
                 Route.JoinGroup -> JoinGroupScreen(
                     onNavigateBack = navigator::back,

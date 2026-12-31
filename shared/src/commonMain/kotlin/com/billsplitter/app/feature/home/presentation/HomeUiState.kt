@@ -39,6 +39,14 @@ data class HomeUiState(
     /** Groups are known: guest, last saved list, or fetched / failed. Until then Home shows placeholders, never the "no groups" cards. */
     val groupsDone: Boolean = false,
     val offersDone: Boolean = false,
+    /** «بيتنا»: my home groups, the pictures, and which of the two features are on. */
+    val homes: List<com.billsplitter.app.feature.household.domain.model.HomeOverview>? = null,
+    val homeCatalog: com.billsplitter.app.feature.household.domain.model.HomeCatalog? = null,
+    val shoppingOn: Boolean = false,
+    val homeBillsOn: Boolean = false,
+    val homeSetupHidden: Boolean = false,
+    val homeSetupOpen: Boolean = false,
+    val homeSetupError: String? = null,
 ) : BaseUiState {
     val owedCents: Long get() = groups.sumOf { (it.myBalanceCents ?: 0L).coerceAtLeast(0L) }
     val oweCents: Long get() = groups.sumOf { -(it.myBalanceCents ?: 0L).coerceAtMost(0L) }

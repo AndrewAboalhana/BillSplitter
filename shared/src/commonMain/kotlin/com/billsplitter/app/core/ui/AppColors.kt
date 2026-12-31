@@ -81,6 +81,14 @@ object AppColors {
     val HeroAxis get() = Color(0xFF2C5A47)
 
     val GoldGradient: Brush get() = SolidColor(Action)
+    /** «بيتنا»: the strong button (ink on the ground), selection line, soft button, switch track, late text. */
+    val Strong get() = pick(0xFF10201A, 0xFFF1F3EC)
+    val OnStrong get() = pick(0xFFF6F5EF, 0xFF0B1511)
+    val Select get() = pick(0xFF14694F, 0xFFC6F24E)
+    val Soft get() = pick(0xFFE6EAE1, 0xFF1E3027)
+    val Track get() = pick(0x2910201A, 0x2EFFFFFF)
+    val SwitchOn get() = Color(0xFF2FA384)
+    val Hair get() = pick(0x1C10201A, 0x1AFFFFFF)
     val LogoInk get() = Color(0xFF0F3D2E)
 
     /** Pro profile ground (follows the theme; canvas "Profile — Pro" is the dark variant). */

@@ -15,6 +15,7 @@ import com.billsplitter.app.feature.household.domain.model.PayResult
 import com.billsplitter.app.feature.household.domain.model.ShopDraft
 import com.billsplitter.app.feature.household.domain.model.ShopPlace
 import com.billsplitter.app.feature.household.domain.model.ShoppingList
+import kotlinx.coroutines.flow.StateFlow
 
 interface HomeCatalogRepository {
     /** Read once from the app's files, then kept. */
@@ -22,6 +23,10 @@ interface HomeCatalogRepository {
 }
 
 interface ShoppingRepository {
+    /** My home groups as last loaded; null = not asked yet. */
+    val homes: StateFlow<List<HomeOverview>?>
+    /** Another account must not see them. */
+    fun forget()
     suspend fun setHome(groupId: String, on: Boolean): Result<Unit>
     suspend fun overview(): Result<List<HomeOverview>>
     suspend fun list(groupId: String): Result<ShoppingList>
@@ -35,6 +40,7 @@ interface ShoppingRepository {
     suspend fun decline(itemId: String): Result<Unit>
     /** [ask] = only propose it to whoever wanted the item. */
     suspend fun swap(itemId: String, with: ShopDraft, ask: Boolean): Result<Unit>
+    suspend fun answerSwap(itemId: String, yes: Boolean): Result<Unit>
     /** Returns the new item's key. */
     suspend fun saveOwn(groupId: String, name: String, place: ShopPlace, photo: ByteArray?, key: String?): Result<String>
     suspend fun learnWord(groupId: String, phrase: String, key: String): Result<Unit>

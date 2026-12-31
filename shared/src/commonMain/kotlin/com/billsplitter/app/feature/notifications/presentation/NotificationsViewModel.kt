@@ -33,6 +33,7 @@ class NotificationsViewModel(
             NotificationsIntent.OfferDismissed -> setState { copy(openOffer = null) }
             is NotificationsIntent.ItemClicked -> when {
                 intent.route == PendingGroupOpen.SETTLE -> { pendingGroup.focusSettle(intent.groupId); sendEffect(NotificationsUiEffect.Navigation.ToRoute(intent.route)) }
+                intent.groupId != null && (intent.route == PendingGroupOpen.HOME_SHOP || intent.route == PendingGroupOpen.HOME_BILLS) -> pendingGroup.offerTap(intent.groupId, intent.route)
                 intent.groupId != null -> { openGroup(intent.groupId); sendEffect(NotificationsUiEffect.Navigation.ToGroup) }
                 intent.route.isNotBlank() -> sendEffect(NotificationsUiEffect.Navigation.ToRoute(intent.route))
             }

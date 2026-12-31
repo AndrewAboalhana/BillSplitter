@@ -17,5 +17,6 @@ sealed interface HomeUiEffect {
         data object ToSettle : Navigation
         data object ToNotifications : Navigation
         data object ToRecap : Navigation
+        data class ToHomeTab(val tab: com.billsplitter.app.feature.household.presentation.HomeTab) : Navigation
     }
 }
