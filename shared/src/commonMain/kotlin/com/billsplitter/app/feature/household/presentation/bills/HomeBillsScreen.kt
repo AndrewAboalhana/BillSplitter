@@ -5,6 +5,8 @@
  */
 package com.billsplitter.app.feature.household.presentation.bills
 
+import com.billsplitter.app.feature.household.domain.model.whenLabel
+import com.billsplitter.app.feature.household.domain.model.peopleLine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -58,7 +60,7 @@ import com.billsplitter.app.feature.household.presentation.Picture
 import com.billsplitter.app.feature.household.presentation.PictureTile
 import com.billsplitter.app.feature.household.presentation.ProgressLine
 import com.billsplitter.app.feature.household.presentation.homeMoney
-import com.billsplitter.app.feature.household.presentation.joinNames
+import com.billsplitter.app.feature.household.domain.model.joinNames
 import com.billsplitter.app.feature.household.presentation.strong
 import com.billsplitter.app.feature.household.presentation.sub
 import org.koin.compose.viewmodel.koinViewModel
@@ -174,24 +176,5 @@ internal fun BillRow(picture: Picture, title: String, amount: String?, daysLeft:
             }
         }
         if (button != null) HomeChip(button, lime = lime, onClick = onButton)
-    }
-}
-
-/** "Today", "Tomorrow", "In 5 days", "3 days late". */
-internal fun whenLabel(d: Int): String = when {
-    d < -2 -> if (-d <= 10) tr("متأخرة ${-d} أيام", "${-d} days late") else tr("متأخرة ${-d} يوم", "${-d} days late")
-    d == -2 -> tr("متأخرة يومين", "2 days late"); d == -1 -> tr("كانت امبارح", "Was due yesterday"); d == 0 -> tr("النهارده", "Today"); d == 1 -> tr("بكرة", "Tomorrow"); d == 2 -> tr("بعد يومين", "In 2 days")
-    d <= 10 -> tr("بعد $d أيام", "In $d days"); else -> tr("بعد $d يوم", "In $d days")
-}
-
-/** Who it is on, in a few words. Me first. */
-internal fun peopleLine(people: List<BillPerson>, shared: Boolean, paid: Int, claimed: BillPerson?): String {
-    val names = people.sortedByDescending { it.isMe }.map { if (it.isMe) tr("إنت", "You") else it.name }
-    return when {
-        claimed != null -> if (claimed.isMe) tr("إنت هتدفعها", "You're paying it") else tr("${claimed.name} هيدفعها", "${claimed.name} is paying it")
-        people.size < 2 -> if (people.firstOrNull()?.isMe == true) tr("عليك", "Yours") else tr("على ", "") + names.firstOrNull().orEmpty()
-        shared -> tr("دفع $paid من ${people.size}", "$paid of ${people.size} paid")
-        names.size > 3 -> tr("أي حد من ${names.size}", "Any of ${names.size}")
-        else -> joinNames(names, or = true)
     }
 }

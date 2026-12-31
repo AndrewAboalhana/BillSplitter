@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.feature.household.presentation.bills
 
+import com.billsplitter.app.feature.household.domain.model.whenLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,7 +72,7 @@ import com.billsplitter.app.feature.household.presentation.TileGrid
 import com.billsplitter.app.feature.household.presentation.h1
 import com.billsplitter.app.feature.household.presentation.homeCurrency
 import com.billsplitter.app.feature.household.presentation.homeMoney
-import com.billsplitter.app.feature.household.presentation.joinNames
+import com.billsplitter.app.feature.household.domain.model.joinNames
 import com.billsplitter.app.feature.household.presentation.strong
 import com.billsplitter.app.feature.household.presentation.sub
 

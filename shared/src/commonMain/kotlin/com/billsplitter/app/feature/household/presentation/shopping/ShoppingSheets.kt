@@ -5,6 +5,7 @@
  */
 package com.billsplitter.app.feature.household.presentation.shopping
 
+import com.billsplitter.app.feature.household.domain.model.thingsLabel
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -152,7 +153,7 @@ private fun WriteSheet(s: ShoppingUiState, x: ShopSheet.Write, onIntent: (Shoppi
 @Composable
 private fun ColumnScope.NewItemSheet(s: ShoppingUiState, x: ShopSheet.NewItem, onIntent: (ShoppingIntent) -> Unit) {
     Text(tr("صنف جديد", "New item"), style = h1())
-    Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp).clip(RoundedCornerShape(38.dp)).clickable(role = Role.Button) { onIntent(ShoppingIntent.CameraClicked) }) {
+    Box(Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp).clickable(role = Role.Button) { onIntent(ShoppingIntent.CameraClicked) }) {
         PictureTile(s.picture("").copy(photo = x.photo), 136.dp)
         Box(Modifier.align(Alignment.BottomEnd).size(48.dp).clip(CircleShape).background(AppColors.Action).border(3.dp, AppColors.Bg, CircleShape), contentAlignment = Alignment.Center) { AppIconView(AppIcon.Camera, size = 22.dp, tint = AppColors.OnAction) }
     }

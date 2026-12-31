@@ -11,6 +11,7 @@ import com.billsplitter.app.feature.household.domain.model.HomeBills
 import com.billsplitter.app.feature.household.domain.model.HomeCatalog
 import com.billsplitter.app.feature.household.domain.model.HomeOverview
 import com.billsplitter.app.feature.household.domain.model.HomePrefs
+import com.billsplitter.app.feature.household.domain.model.HomeWidgetState
 import com.billsplitter.app.feature.household.domain.model.NudgeTime
 import com.billsplitter.app.feature.household.domain.model.PayResult
 import com.billsplitter.app.feature.household.domain.model.ShopDraft
@@ -60,4 +61,13 @@ interface HomeBillsRepository {
     /** [cycle] = the one on screen: an old screen can't pay the next month. */
     suspend fun pay(billId: String, cycle: Int, cents: Long, split: Boolean, memberId: String? = null): Result<PayResult>
     suspend fun nudge(billId: String, time: NudgeTime, polite: Boolean): Result<Unit>
+}
+
+/** What the widgets showed last, and how. Stays on this phone. */
+interface HomeWidgetStore {
+    fun read(): HomeWidgetState?
+    fun write(state: HomeWidgetState)
+    fun clear()
+    /** Amounts off the Home Screen: anyone can see it over a shoulder. */
+    var hideAmounts: Boolean
 }

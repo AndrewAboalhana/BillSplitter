@@ -10,6 +10,8 @@ import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel
 import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.feature.household.domain.model.HomePrefs
+import com.billsplitter.app.feature.household.domain.HomeWidgets
+import com.billsplitter.app.feature.household.domain.repository.HomeWidgetStore
 import com.billsplitter.app.feature.household.domain.repository.ShoppingRepository
 import com.billsplitter.app.feature.household.presentation.HomeToast
 import com.billsplitter.app.feature.update.domain.model.Flags
@@ -20,7 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-internal class HomeSettingsViewModel(private val repository: ShoppingRepository, private val remoteConfig: ObserveRemoteConfigUseCase) :
+internal class HomeSettingsViewModel(private val repository: ShoppingRepository, private val remoteConfig: ObserveRemoteConfigUseCase, private val widget: HomeWidgetStore, private val widgets: HomeWidgets?) :
     BaseViewModel<HomeSettingsIntent, HomeSettingsUiState, HomeSettingsUiEffect>(HomeSettingsUiState()) {
 
     private val queue = Mutex()
@@ -43,6 +45,7 @@ internal class HomeSettingsViewModel(private val repository: ShoppingRepository,
                     }
                 }
             }
+            HomeSettingsIntent.HideAmountsToggled -> { widget.hideAmounts = !widget.hideAmounts; setState { copy(hideAmounts = widget.hideAmounts) }; widgets?.sync() }
             is HomeSettingsIntent.StopClicked -> setState { copy(confirmStop = intent.home) }
             HomeSettingsIntent.StopConfirmed -> {
                 val home = uiState.value.confirmStop ?: return
@@ -57,7 +60,7 @@ internal class HomeSettingsViewModel(private val repository: ShoppingRepository,
     }
 
     private fun load() {
-        setState { copy(isLoading = prefs == null, errorMessage = null, shoppingOn = remoteConfig.isOn(Flags.HOME_SHOPPING), billsOn = remoteConfig.isOn(Flags.HOME_BILLS), urgentOn = remoteConfig.isOn(Flags.HOME_URGENT), suggestOn = remoteConfig.isOn(Flags.HOME_SUGGEST)) }
+        setState { copy(isLoading = prefs == null, errorMessage = null, shoppingOn = remoteConfig.isOn(Flags.HOME_SHOPPING), billsOn = remoteConfig.isOn(Flags.HOME_BILLS), urgentOn = remoteConfig.isOn(Flags.HOME_URGENT), suggestOn = remoteConfig.isOn(Flags.HOME_SUGGEST), widgetOn = widgets != null && remoteConfig.isOn(Flags.HOME_WIDGET), hideAmounts = widget.hideAmounts) }
         viewModelScope.launch {
             queue.withLock { repository.prefs().onSuccess { p -> saved = p; setState { copy(prefs = p, isLoading = false) } }.onFailure { e -> setState { copy(isLoading = false, errorMessage = if (prefs == null) e.toUserMessage() else null) } } }
             repository.overview()

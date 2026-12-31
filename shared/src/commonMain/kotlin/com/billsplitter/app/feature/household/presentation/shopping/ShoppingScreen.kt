@@ -7,6 +7,7 @@
  */
 package com.billsplitter.app.feature.household.presentation.shopping
 
+import com.billsplitter.app.feature.household.domain.model.thingsLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll

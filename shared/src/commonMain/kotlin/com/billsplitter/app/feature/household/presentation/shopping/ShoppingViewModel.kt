@@ -8,6 +8,7 @@
  */
 package com.billsplitter.app.feature.household.presentation.shopping
 
+import com.billsplitter.app.feature.household.domain.model.thingsLabel
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.base.BaseViewModel

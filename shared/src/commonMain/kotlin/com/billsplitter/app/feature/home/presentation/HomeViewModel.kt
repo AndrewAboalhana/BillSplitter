@@ -41,6 +41,7 @@ class HomeViewModel(
     private val recapSession: com.billsplitter.app.feature.recap.domain.RecapSession,
     private val shopping: com.billsplitter.app.feature.household.domain.repository.ShoppingRepository,
     private val homeCatalog: com.billsplitter.app.feature.household.domain.repository.HomeCatalogRepository,
+    private val homeWidget: com.billsplitter.app.feature.household.domain.usecase.HomeWidgetUseCase,
     private val homeSession: com.billsplitter.app.feature.household.domain.HomeSession,
     private val createGroup: com.billsplitter.app.feature.groups.domain.usecase.CreateGroupUseCase,
     private val store: com.billsplitter.app.core.platform.KeyValueStore,
@@ -60,7 +61,7 @@ class HomeViewModel(
                 groupsJob?.cancel(); reloadGroups = false
                 userId = user?.id
                 if (user == null) getGroupsOverview.forget()
-                shopping.forget()
+                shopping.forget(); if (user == null) homeWidget.forget()
                 // Last known balances first, so a returning user never sees the "no groups" Home while loading.
                 val last = user?.let { getGroupsOverview.cached(it.id) }
                 setState { copy(userName = user?.displayName?.takeIf { it.isNotBlank() }, groups = last.orEmpty(), recapCards = emptyList(), groupsDone = user == null || last != null) }

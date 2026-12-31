@@ -68,6 +68,10 @@ internal fun HomeSettingsContent(s: HomeSettingsUiState, onIntent: (HomeSettings
                 }
                 HomeCard(v = 2.dp) { rows.forEachIndexed { i, row -> if (i > 0) Line(); row() } }
                 Text(tr("بالليل كله بيوصل ساكت، ماعدا الضروري", "At night everything arrives silently, except urgent"), style = sub(), modifier = Modifier.padding(start = 4.dp, top = 8.dp))
+                if (s.widgetOn && s.billsOn) {
+                    Head(tr("الـ widget", "Widget"))
+                    HomeCard(v = 2.dp) { SwitchRow(tr("اخفي المبالغ", "Hide amounts"), s.hideAmounts, tr("الفواتير تبان من غير أرقام", "Bills show without numbers")) { onIntent(HomeSettingsIntent.HideAmountsToggled) } }
+                }
                 if (s.homes.isNotEmpty()) {
                     Head(tr("جروبات البيت", "Home groups"))
                     HomeCard(v = 4.dp) {

@@ -71,6 +71,3 @@ internal data class ShoppingUiState(
 }
 
 internal fun HomePerson.face() = Face(userId, name, avatarUrl)
-
-/** "حاجة واحدة", "حاجتين", "3 حاجات", "12 حاجة". */
-internal fun thingsLabel(n: Int): String = when { n == 1 -> tr("حاجة واحدة", "1 thing"); n == 2 -> tr("حاجتين", "2 things"); n <= 10 -> tr("$n حاجات", "$n things"); else -> tr("$n حاجة", "$n things") }

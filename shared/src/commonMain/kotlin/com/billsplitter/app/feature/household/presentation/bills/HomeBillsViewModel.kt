@@ -25,7 +25,7 @@ import com.billsplitter.app.feature.household.domain.repository.HomeCatalogRepos
 import com.billsplitter.app.feature.household.domain.repository.ShoppingRepository
 import com.billsplitter.app.feature.household.presentation.Face
 import com.billsplitter.app.feature.household.presentation.HomeToast
-import com.billsplitter.app.feature.household.presentation.joinNames
+import com.billsplitter.app.feature.household.domain.model.joinNames
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

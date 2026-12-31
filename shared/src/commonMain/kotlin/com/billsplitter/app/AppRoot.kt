@@ -95,10 +95,12 @@ fun AppRoot() {
             }
         }
 
+        val koin = org.koin.compose.getKoin()
+        val homeWidgets = remember { koin.getOrNull<com.billsplitter.app.feature.household.domain.HomeWidgets>() }
         // Back from the background → re-read the remote config (throttled in the VM).
         androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
             updateVm.onIntent(com.billsplitter.app.feature.update.presentation.UpdateIntent.Resumed)
-            onPauseOrDispose { }
+            onPauseOrDispose { homeWidgets?.sync() } // the widgets follow what was just changed
         }
         when (val r = update.requirement) {
             is com.billsplitter.app.feature.update.domain.model.UpdateRequirement.Maintenance -> {

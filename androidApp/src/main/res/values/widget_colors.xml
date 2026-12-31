@@ -1,0 +1,13 @@
+<!-- «بيتنا» widgets. Same values as AppColors. Created by Andrew Abo Alhana — AA -->
+<resources>
+    <color name="widget_card">#FFFFFF</color>
+    <color name="widget_ink">#10201A</color>
+    <color name="widget_sub">#5F6B64</color>
+    <color name="widget_soft">#ECEFE7</color>
+    <color name="widget_hair">#1C10201A</color>
+    <color name="widget_red">#B23F26</color>
+    <color name="widget_lime">#C6F24E</color>
+    <color name="widget_forest">#0F3D2E</color>
+    <color name="widget_on_forest">#EEF3EE</color>
+    <color name="widget_on_forest2">#B5CFC3</color>
+</resources>
