@@ -179,7 +179,7 @@ private fun InfoSheet(s: HomeBillsUiState, x: HomeBill, onIntent: (HomeBillsInte
     }
     Column(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(x.cents?.let { homeMoney(it, b.currency) } ?: tr("المبلغ لسه", "No amount yet"), style = strong(if (x.cents != null) 38 else 28).copy(lineHeight = strong(38).fontSize * 1.5f), textAlign = TextAlign.Center)
-        Text(whenLabel(x.daysLeft), style = strong(15).copy(color = if (x.daysLeft < 0) AppColors.Red else AppColors.Select))
+        Text(whenLabel(x.daysLeft), style = strong(15).copy(color = if (x.daysLeft < 0) AppColors.Red else AppColors.Select), modifier = Modifier.padding(vertical = 4.dp))
         if (x.prevCents != null) Text(tr("الشهر اللي فات ${homeMoney(x.prevCents, b.currency)}", "Last month ${homeMoney(x.prevCents, b.currency)}"), style = sub())
     }
     if (many) Row(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -198,7 +198,7 @@ private fun InfoSheet(s: HomeBillsUiState, x: HomeBill, onIntent: (HomeBillsInte
                 FaceView(m.face(), 38.dp); Text(m.shown(), style = strong().copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 Text(
                     when {
-                        paid -> if (m.isMe) tr("دفعت", "Paid") else tr("دفع", "Paid"); claims -> if (m.isMe) tr("هتدفعها", "Paying it") else tr("هيدفعها", "Paying it")
+                        paid -> tr("اتدفع", "Paid"); claims -> if (m.isMe) tr("هتدفعها", "Paying it") else tr("هيدفعها", "Paying it")
                         x.claimedBy != null -> tr("مش مطلوب", "Nothing to do"); x.shared || !many -> tr("لسه", "Not yet"); m.isMe -> tr("تقدر تدفعها", "Can pay it"); else -> tr("يقدر يدفعها", "Can pay it")
                     },
                     style = sub().copy(color = if (paid || claims) AppColors.Select else AppColors.Text2, fontWeight = if (paid || claims) FontWeight.SemiBold else FontWeight.Normal),
@@ -231,7 +231,7 @@ private fun RemindSheet(s: HomeBillsUiState, x: BillSheet.Remind, bill: HomeBill
         HomeCard(Modifier.padding(top = 8.dp), selected = x.polite == (i == 1), onClick = { onIntent(HomeBillsIntent.RemindTextPicked(i == 1)) }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PictureTile(s.picture(bill.kind), 44.dp)
-                Column(Modifier.weight(1f)) { Text("$name: $w", style = strong(15), maxLines = 1, overflow = TextOverflow.Ellipsis); Text(text, style = sub()) }
+                Column(Modifier.weight(1f)) { Text("$name: ${w.lowercase()}", style = strong(15), maxLines = 1, overflow = TextOverflow.Ellipsis); Text(text, style = sub()) }
             }
         }
     }

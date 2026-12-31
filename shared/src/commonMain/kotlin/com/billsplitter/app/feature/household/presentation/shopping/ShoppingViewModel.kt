@@ -80,6 +80,9 @@ internal class ShoppingViewModel(
     }
 
     private fun open(id: String?) {
+        // a tap just before leaving still belongs to the group it was made in
+        val old = groupId; val left = pending.values.toList()
+        if (old != null && left.isNotEmpty()) viewModelScope.launch { queue.withLock { repository.add(old, left) } }
         groupId = id; server = null; pending.clear(); removed.clear(); got.clear(); flushJob?.cancel()
         setState { ShoppingUiState(catalog = catalog) }
         if (id != null && shown) load()

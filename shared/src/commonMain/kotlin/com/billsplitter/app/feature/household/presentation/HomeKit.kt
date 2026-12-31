@@ -103,7 +103,9 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 internal fun homeCurrency(code: String): String = if (code == "EGP" || code.isBlank()) tr("ج.م", "EGP") else code
 internal fun homeMoney(cents: Long, code: String): String = "${cents.groupedCents()} ${homeCurrency(code)}"
 /** "إنت أو كريم" / "كريم وسارة". */
-internal fun joinNames(names: List<String>, or: Boolean = false): String = names.joinToString(if (or) tr(" أو ", " or ") else tr(" و", " and "))
+internal fun joinNames(names: List<String>, or: Boolean = false): String = (if (or) tr(" أو ", " or ") else tr(" و", " and ")).let { last ->
+    if (names.size < 3) names.joinToString(last) else tr(names.joinToString(last), names.dropLast(1).joinToString(", ") + last + names.last())
+}
 
 /* ───────── Pictures ───────── */
 
@@ -383,7 +385,7 @@ internal fun HomeField(value: String, onChange: (String) -> Unit, placeholder: S
         value, onChange, modifier.semantics { contentDescription = label }, singleLine = minLines == 1, minLines = minLines, maxLines = if (minLines == 1) 1 else 8,
         textStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = size.sp, lineHeight = (size * 1.65f).sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal), cursorBrush = SolidColor(AppColors.Select),
         decorationBox = { inner ->
-            Row(Modifier.clip(shape).background(AppColors.Card).border(1.dp, AppColors.Hair, shape).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.heightIn(min = 50.dp).clip(shape).background(AppColors.Card).border(1.dp, AppColors.Hair, shape).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (leading != null) AppIconView(leading, size = 20.dp, tint = AppColors.Text2)
                 Box(Modifier.weight(1f)) {
                     if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge.copy(fontSize = size.sp, lineHeight = (size * 1.65f).sp, color = AppColors.Text2))

@@ -158,10 +158,12 @@ internal fun BillRow(picture: Picture, title: String, amount: String?, daysLeft:
         Row(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button, onClick = onClick), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PictureTile(picture, 50.dp)
             Column(Modifier.weight(1f)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, style = strong(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Text(amount ?: tr("المبلغ لسه", "No amount yet"), style = sub(), maxLines = 1)
-                }
+                // one text, so a long name wraps with its amount instead of losing letters
+                val small = sub()
+                Text(
+                    buildAnnotatedString { append(title); append("  "); withStyle(SpanStyle(color = small.color, fontSize = small.fontSize, fontWeight = small.fontWeight)) { append((amount ?: tr("المبلغ لسه", "No amount yet")).replace(' ', '\u00A0')) } },
+                    style = strong(), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
                 Text(
                     buildAnnotatedString {
                         withStyle(SpanStyle(color = if (daysLeft < 0) AppColors.Red else if (daysLeft < 2) AppColors.Text else AppColors.Text2, fontWeight = if (daysLeft < 2) FontWeight.SemiBold else FontWeight.Normal)) { append(whenLabel(daysLeft)) }
