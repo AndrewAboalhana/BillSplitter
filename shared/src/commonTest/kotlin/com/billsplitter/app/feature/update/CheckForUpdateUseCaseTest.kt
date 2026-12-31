@@ -37,4 +37,12 @@ class CheckForUpdateUseCaseTest {
     @Test fun unknownPlatformNeverBlocks() = runTest {
         assertEquals(UpdateRequirement.None, CheckForUpdateUseCase(repo(Result.success(cfg)), AppInfo())())
     }
+
+    @Test fun labelDisappearsAfterItsLastDay() {
+        val c = AppConfig(1, 1, "", "", "", labels = mapOf("a" to com.billsplitter.app.feature.update.domain.model.FeatureLabel(com.billsplitter.app.feature.update.domain.model.FeatureLabelKind.New, "2027-01-31"), "b" to com.billsplitter.app.feature.update.domain.model.FeatureLabel(com.billsplitter.app.feature.update.domain.model.FeatureLabelKind.Beta)))
+        assertEquals(com.billsplitter.app.feature.update.domain.model.FeatureLabelKind.New, c.label("a", "2027-01-31"))
+        assertEquals(null, c.label("a", "2027-02-01"))
+        assertEquals(com.billsplitter.app.feature.update.domain.model.FeatureLabelKind.Beta, c.label("b", "2030-01-01"))
+        assertEquals(null, c.label("c", "2026-12-31"))
+    }
 }

@@ -61,6 +61,7 @@ class GroupDetailViewModel(
             is GroupDetailIntent.MemberProfileClicked -> sendEffect(GroupDetailUiEffect.Navigation.ToProfile(intent.username))
             GroupDetailIntent.Refresh -> viewModelScope.launch { load(silent = uiState.value.detail != null) }
             GroupDetailIntent.RetryClicked -> viewModelScope.launch { load() }
+            GroupDetailIntent.SummaryClicked -> sendEffect(GroupDetailUiEffect.Navigation.ToSummary)
             GroupDetailIntent.AddExpenseClicked -> if (!blockedReadOnly()) sendEffect(GroupDetailUiEffect.Navigation.ToAddExpense)
             GroupDetailIntent.UpgradeClicked -> sendEffect(GroupDetailUiEffect.Navigation.ToPro)
             GroupDetailIntent.ShareReceiptClicked -> shareReceipt()

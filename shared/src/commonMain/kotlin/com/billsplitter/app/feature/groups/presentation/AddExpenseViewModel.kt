@@ -31,6 +31,7 @@ class AddExpenseViewModel(
     private val buildItemSplit: com.billsplitter.app.feature.groups.domain.usecase.BuildItemSplitUseCase,
     private val itemNamesOf: com.billsplitter.app.feature.groups.domain.usecase.ItemNamesByMemberUseCase,
     private val calculateShares: com.billsplitter.app.feature.bill.domain.usecase.CalculateSharesUseCase,
+    private val buildParts: com.billsplitter.app.feature.groups.domain.usecase.BuildExpensePartsUseCase,
 ) : BaseViewModel<AddExpenseIntent, AddExpenseUiState, AddExpenseUiEffect>(AddExpenseUiState()) {
 
     /**
@@ -175,10 +176,11 @@ class AddExpenseViewModel(
             setState { copy(formError = tr("فيه أصناف لسه من غير حد. دوس «عدّل التوزيع» وكمّلها.", "Some items still have nobody. Tap “Edit the split” to finish.")) }
             return
         }
+        val parts = if (itemSplits != null) draft?.let { buildParts(it, itemSplits) }.orEmpty() else emptyList()
         viewModelScope.launch {
             setState { copy(isSaving = true, formError = null) }
             val payers = if (s.multiPayer) s.payerAmounts.mapValues { it.value.toCentsOrZero() }.filterValues { it > 0 } else null
-            addExpense(id, s.title, s.amountText, s.paidById, itemSplits?.keys?.toList() ?: s.members.map { it.id }.filter { it in s.participantIds }, itemSplits, payers, allowDuplicate)
+            addExpense(id, s.title, s.amountText, s.paidById, itemSplits?.keys?.toList() ?: s.members.map { it.id }.filter { it in s.participantIds }, itemSplits, payers, allowDuplicate, parts)
                 .onSuccess {
                     setState { copy(isSaving = false) }
                     sendEffect(AddExpenseUiEffect.Navigation.NavigateBack)

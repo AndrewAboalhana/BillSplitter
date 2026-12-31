@@ -30,11 +30,17 @@ class PendingGroupOpen {
     fun focusSettle(id: String?) { if (!id.isNullOrBlank()) _settleFocus.value = id }
     fun consumeSettleFocus() { _settleFocus.value = null }
 
+    /** «بيتنا» push: which group, and which of its tabs. */
+    private val _home = MutableStateFlow<Pair<String, String>?>(null)
+    val home: StateFlow<Pair<String, String>?> = _home.asStateFlow()
+    fun consumeHome() { _home.value = null }
+
     /** A push was tapped. "settle" pushes carry a group too, but open the settle-up screen, not the group. */
     fun offerTap(groupId: String?, route: String?) {
+        if (groupId != null && (route == HOME_SHOP || route == HOME_BILLS)) { _home.value = groupId to route; return }
         offerRoute(route)
         if (route == SETTLE) focusSettle(groupId) else offer(groupId)
     }
 
-    companion object { const val SETTLE = "settle" }
+    companion object { const val HOME_SHOP = "home_shop"; const val HOME_BILLS = "home_bills"; const val SETTLE = "settle" }
 }

@@ -23,7 +23,12 @@ fun startKoinForIos(supabaseUrl: String, supabaseAnonKey: String) {
         installAppModules(BackendConfig(supabaseUrl, supabaseAnonKey), com.billsplitter.app.core.app.AppInfo("ios", code, name))
         // iOS push: FCM token from the Swift shell (PushBridge.swift) instead of NoPushTokenSource.
         modules(org.koin.dsl.module { single<com.billsplitter.app.core.push.PushTokenSource> { com.billsplitter.app.core.push.IosPushTokenSource } })
+        // The App Group is in Info.plist only when the widget extension is built in (IOS_HOME, iosApp/home-widget.yml).
+        val group = bundle.objectForInfoDictionaryKey("HomeAppGroup") as? String
+        if (!group.isNullOrBlank()) modules(org.koin.dsl.module { single<com.billsplitter.app.feature.household.domain.HomeWidgets> { com.billsplitter.app.feature.household.IosHomeWidgets(group) } })
     }
+    // Notification buttons speak the app's language even when the app was woken in the background.
+    KoinPlatform.getKoin().get<com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase>()()
 }
 
 /** Swift (MessagingDelegate): FCM rotated the token. */
@@ -41,5 +46,6 @@ fun MainViewController(): UIViewController = ComposeUIViewController { AppRoot()
 
 /** Swift: .onOpenURL { IosEntryKt.handleDeepLink(url: $0.absoluteString) } for billsplitter://join/CODE links. */
 fun handleDeepLink(url: String) {
+    if (handleHomeLink(url)) return
     KoinPlatform.getKoin().get<PendingInvite>().handleLink(url)
 }

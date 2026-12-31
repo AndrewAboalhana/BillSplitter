@@ -11,6 +11,7 @@ sealed interface SettingsUiEffect {
         data object ToAuth : Navigation
         data object ToPro : Navigation
         data object ToMemories : Navigation
+        data object ToHome : Navigation
         data object ToProfile : Navigation
     }
 

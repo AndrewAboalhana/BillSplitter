@@ -1,3 +1,5 @@
 /* Permission prompts in Arabic. */
-"NSCameraUsageDescription" = "بنستخدم الكاميرا علشان تصوّر الفاتورة ونطلّع منها الأصناف.";
-"NSPhotoLibraryUsageDescription" = "بنستخدم الصور علشان تختار صورة الفاتورة ونطلّع منها الأصناف، أو صورة للبروفايل بتاعك.";
+"NSCameraUsageDescription" = "بنستخدم الكاميرا علشان تصوّر الفاتورة ونطلّع منها الأصناف، أو تصوّر صنف في ليستة البيت.";
+"NSPhotoLibraryUsageDescription" = "بنستخدم الصور علشان تختار صورة الفاتورة ونطلّع منها الأصناف، أو صورة للبروفايل بتاعك أو لليستة البيت.";
+"NSMicrophoneUsageDescription" = "Split بيسمعك بس وإنت بتقول ليستة البيت.";
+"NSSpeechRecognitionUsageDescription" = "Apple بتحوّل كلامك لكتابة علشان تضيف الحاجات بصوتك.";

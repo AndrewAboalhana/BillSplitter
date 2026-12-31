@@ -96,6 +96,7 @@ fun HomeScreen(
     onNavigateToSettle: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onNavigateToRecap: () -> Unit,
+    onNavigateToHomeTab: (com.billsplitter.app.feature.household.presentation.HomeTab) -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -108,6 +109,7 @@ fun HomeScreen(
             HomeUiEffect.Navigation.ToSettle -> onNavigateToSettle()
             HomeUiEffect.Navigation.ToNotifications -> onNavigateToNotifications()
             HomeUiEffect.Navigation.ToRecap -> onNavigateToRecap()
+            is HomeUiEffect.Navigation.ToHomeTab -> onNavigateToHomeTab(effect.tab)
         }
     }
     // Balances change from other screens (new expense, settlement): refresh every time Home is shown.
@@ -148,6 +150,9 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
             !uiState.groupsDone -> com.billsplitter.app.core.ui.SkeletonBox(height = 230.dp, radius = 28.dp)
             else -> ScanHero(badge.text, onIntent)
         }
+
+        // 2b. «بيتنا»: what home needs + the next bill
+        HomeSection(uiState, onIntent)
 
         // 3. Scan card (balance users still need a one-tap scan)
         if (uiState.hasBalances || !uiState.groupsDone) ScanCard(badge.text) { onIntent(HomeIntent.NewBillClicked) }
@@ -197,6 +202,24 @@ private fun HomeContent(uiState: HomeUiState, snackbar: SnackbarHostState, onInt
             }
         }
     }
+}
+
+/** Cards of my home group(s); before there is one, a single card that starts it (it can be hidden for good). */
+@Composable
+private fun HomeSection(uiState: HomeUiState, onIntent: (HomeIntent) -> Unit) {
+    val catalog = uiState.homeCatalog ?: return
+    uiState.homes.orEmpty().take(2).forEach { h ->
+        com.billsplitter.app.feature.household.presentation.HomeGroupCards(h, catalog, uiState.shoppingOn, uiState.homeBillsOn) { tab, start -> onIntent(HomeIntent.HomeGroupClicked(h.groupId, tab, start)) }
+    }
+    if (uiState.homes?.isEmpty() == true && uiState.shoppingOn && !uiState.homeSetupHidden && uiState.userName != null) {
+        com.billsplitter.app.feature.household.presentation.HomeStartCard(catalog, { onIntent(HomeIntent.HomeSetupClicked) }, { onIntent(HomeIntent.HomeSetupHidden) })
+        uiState.homeSetupError?.let { com.billsplitter.app.core.ui.InfoStrip(it, com.billsplitter.app.core.ui.StripKind.Error) }
+    }
+    if (uiState.homeSetupOpen) com.billsplitter.app.core.ui.ChoiceDialog(
+        tr("أنهي جروب هو البيت؟", "Which group is your home?"),
+        uiState.groups.take(5).map { g -> g.group.name to { onIntent(HomeIntent.HomeGroupPicked(g.group.id)) } } + (tr("اعمل جروب جديد للبيت", "Make a new group for home") to { onIntent(HomeIntent.HomeGroupPicked(null)) }),
+        { onIntent(HomeIntent.HomeSetupClosed) },
+    )
 }
 
 /** Forest hero with the net balance across groups, owed/owe tiles and "Settle up". */

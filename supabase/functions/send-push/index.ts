@@ -3,6 +3,7 @@
 // Secrets (Supabase only, never in the repo/app): FCM_SERVICE_ACCOUNT_B64 (base64 of the Firebase service-account JSON),
 // PUSH_WEBHOOK_SECRET (same value as the webhook's "x-push-secret" header).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { buildMessage } from "../_shared/push.ts";
 
 type ServiceAccount = { project_id: string; client_email: string; private_key: string };
 
@@ -69,15 +70,7 @@ Deno.serve(async (req) => {
     const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
       method: "POST",
       headers: { Authorization: `Bearer ${auth}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: {
-          token: t.token,
-          notification: { title: row.title_ar, body: row.body_ar },
-          data: { group_id: row.group_id ?? "", kind: row.kind, notification_id: row.id, route: row.data?.route ?? "" },
-          android: { notification: { channel_id: "split_activity" } },
-          apns: { payload: { aps: { sound: "default" } } },
-        },
-      }),
+      body: JSON.stringify({ message: buildMessage(row, t.token, t.platform) }),
     });
     if (!res.ok) {
       const err = await res.text();

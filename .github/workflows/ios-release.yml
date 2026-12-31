@@ -6,6 +6,9 @@ on:
 jobs:
   testflight:
     runs-on: macos-latest
+    env:
+      # YES = widgets + Time Sensitive are built in (docs/RELEASE-IOS.md, "Turning on the widgets").
+      IOS_HOME: ${{ vars.IOS_HOME || 'NO' }}
     steps:
       - uses: actions/checkout@v4
       - uses: maxim-lobanov/setup-xcode@v1

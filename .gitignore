@@ -19,3 +19,5 @@ iosApp/Payload/
 fastlane/report.xml
 iosApp/Secrets.xcconfig
 iosApp/iosApp/GoogleService-Info.plist
+iosApp/HomeWidget/Info.plist
+iosApp/HomeWidget/HomeWidget.entitlements

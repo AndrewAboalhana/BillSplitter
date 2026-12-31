@@ -38,7 +38,8 @@ platform :ios do
 
   desc "Create/refresh App Store distribution cert + profile into the private match repo (run once via ios-setup-signing workflow)"
   lane :certs do
-    match(type: "appstore", readonly: false, api_key: asc_key)
+    # force: new capabilities (App Group, Time Sensitive) are only in a profile made after they were ticked.
+    match(type: "appstore", readonly: false, api_key: asc_key, force: ENV["IOS_HOME"] == "YES")
   end
 
   desc "Build a signed IPA and upload to TestFlight"
@@ -57,23 +58,27 @@ platform :ios do
     cfg = File.expand_path("../iosApp/Config.xcconfig", __dir__)
     File.write(cfg, File.read(cfg).sub(/^CURRENT_PROJECT_VERSION=.*$/, "CURRENT_PROJECT_VERSION=#{build_number}"))
     app_id = ENV["APP_ID"] || "com.aa.split"
-    profile = "match AppStore #{app_id}"
     # CI has no Apple account in Xcode, so automatic signing can't work: sign the app target manually with
     # the match distribution cert + App Store profile (package targets are left alone).
-    update_code_signing_settings(
-      path: "iosApp/iosApp.xcodeproj",
-      targets: ["iosApp"],
-      use_automatic_signing: false,
-      team_id: ENV["APPLE_TEAM_ID"],
-      code_sign_identity: "Apple Distribution",
-      profile_name: profile,
-    )
+    # target => bundle id; the widget extension only when it is built (iosApp/home-widget.yml).
+    signed = { "iosApp" => app_id }
+    signed["HomeWidget"] = "#{app_id}.home" if ENV["IOS_HOME"] == "YES"
+    signed.each do |target, id|
+      update_code_signing_settings(
+        path: "iosApp/iosApp.xcodeproj",
+        targets: [target],
+        use_automatic_signing: false,
+        team_id: ENV["APPLE_TEAM_ID"],
+        code_sign_identity: "Apple Distribution",
+        profile_name: "match AppStore #{id}",
+      )
+    end
     build_app(
       project: "iosApp/iosApp.xcodeproj",
       scheme: "iosApp",
       export_method: "app-store",
       # manageAppVersionAndBuildNumber off: keep our build number instead of Xcode rewriting it at export.
-      export_options: { provisioningProfiles: { app_id => profile }, manageAppVersionAndBuildNumber: false },
+      export_options: { provisioningProfiles: signed.values.to_h { |id| [id, "match AppStore #{id}"] }, manageAppVersionAndBuildNumber: false },
       xcargs: "CURRENT_PROJECT_VERSION=#{build_number}",
     )
     upload_to_testflight(api_key: key, skip_waiting_for_build_processing: true)

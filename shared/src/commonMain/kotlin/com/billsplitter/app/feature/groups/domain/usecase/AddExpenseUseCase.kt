@@ -7,6 +7,7 @@ package com.billsplitter.app.feature.groups.domain.usecase
 
 import com.billsplitter.app.core.backend.BackendException
 import com.billsplitter.app.core.ui.toCentsOrZero
+import com.billsplitter.app.feature.groups.domain.ExpensePart
 import com.billsplitter.app.feature.groups.domain.repository.GroupsRepository
 
 /** Validates the form, splits equally between [participantIds] and saves. */
@@ -26,6 +27,8 @@ class AddExpenseUseCase(
         payers: Map<String, Long>? = null,
         /** false = refuse with "possible_duplicate" (body.title) if the same amount was added in the last 24 h. */
         allowDuplicate: Boolean = false,
+        /** What [customSplits] are made of (items, service, VAT). */
+        parts: List<ExpensePart> = emptyList(),
     ): Result<Unit> {
         val cents = amountText.toCentsOrZero()
         if (title.trim().length !in 1..80) return Result.failure(BackendException("invalid_title"))
@@ -41,7 +44,7 @@ class AddExpenseUseCase(
         }
         if (customSplits != null) {
             if (customSplits.isEmpty() || customSplits.values.sum() != cents || customSplits.values.any { it <= 0 }) return Result.failure(BackendException("splits_mismatch"))
-            return repository.createExpense(groupId, title.trim(), cents, paid, customSplits)
+            return repository.createExpense(groupId, title.trim(), cents, paid, customSplits, parts)
         }
         return repository.createExpense(groupId, title.trim(), cents, paid, splitEqually(cents, participantIds))
     }

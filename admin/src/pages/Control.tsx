@@ -10,7 +10,8 @@ import { Btn, C, ErrorBox, Grid, Loading, Page, Pills, Toggle, card, h2, input, 
 import { n } from "../format";
 
 type Rollout = { pct?: number; users?: string[]; min_version?: number };
-type Cfg = { platform: string; flags: Record<string, boolean>; maintenance: boolean; maintenance_ar: string; maintenance_en: string; rollouts: Record<string, Rollout>; config_values: Record<string, string>; banner_ar: string; banner_en: string; banner_kind: "info" | "warning"; banner_until: string | null; min_version: number; latest_version: number; store_url: string; support_email: string };
+type Label = { kind: "new" | "beta"; until?: string };
+type Cfg = { platform: string; flags: Record<string, boolean>; labels?: Record<string, Label>; maintenance: boolean; maintenance_ar: string; maintenance_en: string; rollouts: Record<string, Rollout>; config_values: Record<string, string>; banner_ar: string; banner_en: string; banner_kind: "info" | "warning"; banner_until: string | null; min_version: number; latest_version: number; store_url: string; support_email: string };
 const FLAGS: [string, string, string][] = [
   ["scan", "المسح بالكاميرا", "لو اتقفل، زرار المسح يقول «متوقف مؤقتاً»"],
   ["groups", "إنشاء جروبات جديدة", "الجروبات الموجودة بتفضل شغالة"],
@@ -22,6 +23,15 @@ const FLAGS: [string, string, string][] = [
   ["receipt_studio", "استوديو الفاتورة", "الثيمات والأنيميشن عند مشاركة الفاتورة"],
   ["memories", "ذكرياتي", "صفحة الذكريات وملخّص السنة"],
   ["recap_year", "قسمتك: السنة", "بتظهر من 20 ديسمبر لـ 31 يناير؛ اللي في القايمة بيشوفوها أي يوم"],
+  ["group_summary", "ملخص الجروب", "كل واحد دفع كام وعلى إيه، جوه كل جروب"],
+  ["analysis", "تحليلك", "تحليل صرف اليوزر من البروفايل؛ التصنيف والأسعار والضريبة لـ Pro"],
+  ["home_shopping", "هات معاك", "ليستة طلبات البيت جوه جروب البيت"],
+  ["home_bills", "فواتير البيت", "مين يدفع إيه وإمتى، والتذكير"],
+  ["home_urgent", "هات معاك: الضروري", "إشعار بصوت لطلب ضروري؛ لو اتقفل بيتضاف كطلب عادي"],
+  ["home_suggest", "هات معاك: الاقتراحات", "«متأكد البيت مش محتاج حاجة؟»"],
+  ["home_voice", "هات معاك: الفويس", "زرار المايك"],
+  ["home_ai", "هات معاك: فهم الكلام بالـ AI", "للكلام اللي التطبيق مايفهمهوش لوحده؛ بيتكلف"],
+  ["home_widget", "الـ widgets", "لو اتقفلت، الـ widget بتقول «متوقفة مؤقتاً»"],
   ["recap_month", "قسمتك: الشهر", "بتظهر أول 10 أيام من كل شهر عن الشهر اللي فات؛ اللي في القايمة بيشوفوها أي يوم"],
 ];
 const VALUE_KEYS: [string, string][] = [["pro_subtitle_ar", "جملة صفحة Pro (عربي)"], ["pro_subtitle_en", "جملة صفحة Pro (English)"]];
@@ -83,6 +93,7 @@ export function Control() {
                 <button type="button" onClick={() => setRoll(roll?.key === k ? null : { key: k, ...rolloutForm(a.rollouts?.[k]) })} style={{ background: "none", border: 0, color: a.rollouts?.[k] ? C.lime : C.text2, font: "inherit", fontSize: 12, cursor: "pointer", minHeight: 44 }}>
                   {a.rollouts?.[k] ? rolloutLabel(a.rollouts[k]) : "للكل"}
                 </button>
+                <LabelPicker value={a.labels?.[k]} onChange={(l) => patch({ labels: { [k]: l } }, null, l ? `«${t}» عليها علامة «${l.kind === "new" ? "جديد" : "تجريبي"}»` : `شلنا العلامة من «${t}»`)} />
                 <Toggle label={t} on={flagOn(k)} onChange={(v) => { if (v || confirm(`متأكد إنك عايز توقف «${t}» لكل المستخدمين؟`)) patch({ flags: { [k]: v } }, null, v ? `«${t}» اشتغل` : `«${t}» اتقفل`); }} />
               </div>
               {roll?.key === k && (
@@ -121,6 +132,8 @@ export function Control() {
             <label key={k} style={label}>{t}<input dir={k.endsWith("_en") ? "ltr" : "rtl"} value={vals[k] ?? ""} placeholder="فاضي = النص الأصلي" onChange={(e) => setVals({ ...vals, [k]: e.target.value })} style={input} /></label>))}
           <div><Btn kind="secondary" onClick={() => patch({ config_values: Object.fromEntries(Object.entries(vals).filter(([, v]) => v.trim())) }, null, "القيم اتحفظت")}>احفظ القيم</Btn></div>
         </section>
+
+        <Keys onSaved={setMsg} />
 
         <section style={{ ...card, gap: 14 }}>
           <h2 style={h2}>البانر في الرئيسية</h2>
@@ -173,6 +186,60 @@ export function Control() {
       </Grid>
     </Page>
   );
+}
+
+const inDays = (d: number) => new Date(Date.now() + d * 864e5).toISOString().slice(0, 10);
+
+/** "New" / "Beta" next to a feature in the app. With an end date it disappears by itself. */
+function LabelPicker({ value, onChange }: { value?: Label; onChange: (l: Label | null) => void }) {
+  const key = value ? value.kind + (value.until ? ":" + value.until : "") : "";
+  return (
+    <select aria-label="علامة الميزة" value={key} style={{ ...input, minHeight: 44, padding: "0 10px", fontSize: 12, width: "auto", ...(value ? { color: C.lime } : {}) }}
+      onChange={(e) => { const [kind, until] = e.target.value.split(":"); onChange(kind ? { kind: kind as Label["kind"], ...(until ? { until } : {}) } : null); }}>
+      <option value="">من غير علامة</option>
+      <option value="new">جديد</option>
+      <option value={`new:${inDays(14)}`}>جديد لمدة أسبوعين</option>
+      <option value={`new:${inDays(30)}`}>جديد لمدة شهر</option>
+      <option value="beta">تجريبي</option>
+      {value?.until && <option value={key}>{value.kind === "new" ? "جديد" : "تجريبي"} لحد {value.until}</option>}
+    </select>);
+}
+
+type Key = { key: string; section: string; title: string; hint: string; def: number; lo: number; hi: number; value: number };
+
+/** Every number the server uses, drawn from public.setting_defs: a new key shows up here without a dashboard change. */
+function Keys({ onSaved }: { onSaved: (m: string) => void }) {
+  const d = useRpc<Key[]>("admin_setting_defs");
+  const [form, setForm] = useState<Record<string, string>>({});
+  useEffect(() => { if (d.data) setForm(Object.fromEntries(d.data.map((k) => [k.key, String(k.value)]))); }, [d.data]);
+  if (d.error) return <ErrorBox error={d.error} />;
+  if (!d.data) return <Loading />;
+  const save = async (k: Key, v: number | null) => {
+    try { await rpc("admin_setting_def_set", { p_key: k.key, p_value: v }); onSaved(`«${k.title}» اتحفظ`); d.reload(); } catch (e) { onSaved(String((e as Error).message)); }
+  };
+  return (
+    <section style={{ ...card, gap: 14 }}>
+      <h2 style={h2}>المفاتيح</h2>
+      <span style={{ fontSize: 12, color: C.text2 }}>بتشتغل على السيرفر أول ما تحفظ، من غير update.</span>
+      {[...new Set(d.data.map((k) => k.section))].map((sec) => (
+        <details key={sec} style={{ borderTop: `1px solid ${C.rowLine}`, paddingTop: 10 }}>
+          <summary style={{ cursor: "pointer", fontSize: 15, fontWeight: 600, minHeight: 36 }}>{sec}</summary>
+          <div style={{ display: "flex", flexDirection: "column", gap: 14, paddingTop: 8 }}>
+            {d.data!.filter((k) => k.section === sec).map((k) => {
+              const v = form[k.key] ?? "", num = Number(v), bad = v === "" || num < k.lo || num > k.hi;
+              return (
+                <label key={k.key} style={label}>{k.title}
+                  <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) auto auto", gap: 8 }}>
+                    <input inputMode="numeric" value={v} onChange={(e) => setForm({ ...form, [k.key]: e.target.value.replace(/\D/g, "") })} style={{ ...input, width: "100%", minWidth: 0 }} />
+                    <Btn kind="secondary" disabled={bad || num === k.value} onClick={() => save(k, num)}>احفظ</Btn>
+                    {k.value !== k.def && <Btn kind="ghost" onClick={() => save(k, null)}>رجّع {k.def}</Btn>}
+                  </div>
+                  <span style={{ fontSize: 12, color: bad ? C.redText : C.text2 }}>{[k.hint, `من ${k.lo} لـ ${k.hi}`].filter(Boolean).join(" · ")}</span>
+                </label>);
+            })}
+          </div>
+        </details>))}
+    </section>);
 }
 
 function rolloutForm(r?: Rollout) {

@@ -42,7 +42,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             combine(observeUser(), observeQuota(), observeSettings()) { u, q, s -> Triple(u, q, s) }.collect { (u, q, s) ->
                 val signedInNow = u != null && uiState.value.user == null
-                setState { copy(user = u, quota = q, aiConsentGiven = s.aiConsentGiven, theme = s.theme, language = s.language) }
+                setState { copy(user = u, quota = q, aiConsentGiven = s.aiConsentGiven || s.aiTextConsentGiven, theme = s.theme, language = s.language) }
                 if (signedInNow) { loadInstapay(); refreshPro(); loadAvatar() }
                 if (u == null) setState { copy(avatarUrl = null) }
             }
@@ -56,6 +56,7 @@ class SettingsViewModel(
             SettingsIntent.Shown -> if (uiState.value.user != null) loadAvatar()
             SettingsIntent.SignInClicked -> sendEffect(SettingsUiEffect.Navigation.ToAuth)
             SettingsIntent.ProClicked -> sendEffect(SettingsUiEffect.Navigation.ToPro)
+            SettingsIntent.HomeClicked -> sendEffect(SettingsUiEffect.Navigation.ToHome)
             SettingsIntent.MemoriesClicked -> sendEffect(SettingsUiEffect.Navigation.ToMemories)
             SettingsIntent.SignOutClicked -> setState { copy(showSignOutConfirm = true) }
             SettingsIntent.SignOutConfirmed -> {

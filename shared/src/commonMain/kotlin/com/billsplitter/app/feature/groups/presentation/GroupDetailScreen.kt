@@ -106,6 +106,11 @@ fun GroupDetailScreen(
     onNavigateToPro: () -> Unit,
     onNavigateToReceiptStudio: () -> Unit,
     onNavigateToProfile: (String) -> Unit = {},
+    /** «ملخص الجروب» switch (Flags.GROUP_SUMMARY). */
+    summaryEnabled: Boolean = false,
+    /** «بيتنا» tabs (expenses / shopping / bills) under the title; draws nothing while the features are off. */
+    homeTabs: @Composable () -> Unit = {},
+    onNavigateToSummary: () -> Unit = {},
     viewModel: GroupDetailViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -121,6 +126,7 @@ fun GroupDetailScreen(
             is GroupDetailUiEffect.Navigation.ToProfile -> onNavigateToProfile(effect.username)
             GroupDetailUiEffect.Navigation.NavigateBack -> onNavigateBack()
             GroupDetailUiEffect.Navigation.ToAddExpense -> onNavigateToAddExpense()
+            GroupDetailUiEffect.Navigation.ToSummary -> onNavigateToSummary()
             is GroupDetailUiEffect.Navigation.ToSettle -> onNavigateToSettle(effect.groupId)
             GroupDetailUiEffect.Navigation.ToPro -> onNavigateToPro()
             GroupDetailUiEffect.Navigation.ToReceiptStudio -> onNavigateToReceiptStudio()
@@ -134,7 +140,7 @@ fun GroupDetailScreen(
         }
     }
 
-    GroupDetailContent(uiState, snackbar, viewModel::onIntent)
+    GroupDetailContent(uiState, snackbar, summaryEnabled, homeTabs, viewModel::onIntent)
 }
 
 private fun money(cents: Long, currency: String) = "${cents.formatCents()} ${if (currency == "EGP") tr("ج.م", "EGP") else currency}"
@@ -195,7 +201,7 @@ private fun InitialAvatar(name: String, index: Int, size: androidx.compose.ui.un
 private fun colorOf(id: String) = id.hashCode().let { if (it < 0) -it else it }
 
 @Composable
-private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHostState, onIntent: (GroupDetailIntent) -> Unit) {
+private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHostState, summaryEnabled: Boolean = false, homeTabs: @Composable () -> Unit = {}, onIntent: (GroupDetailIntent) -> Unit) {
     // Pro lapsed → group is read-only: every owner/write control disappears (server rejects writes anyway: group_read_only).
     val d = uiState.detail?.let { if (it.writable) it else it.copy(iAmOwner = false) }
     val readOnly = uiState.detail?.writable == false
@@ -449,6 +455,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                 }
                 else -> {
                     val bal = me?.balanceCents ?: 0L
+                    homeTabs()
                     com.billsplitter.app.core.ui.HeroCard {
                         Text(tr("رصيدك في الجروب", "Your balance in the group"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f)))
                         Text(
@@ -501,6 +508,10 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                                 Text(label, style = MaterialTheme.typography.labelSmall.copy(color = color, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, fontSize = 11.sp), maxLines = 1)
                             }
                         }
+                    }
+
+                    if (summaryEnabled && d.expenses.isNotEmpty()) com.billsplitter.app.core.ui.SplitCard(padding = 8.dp) {
+                        com.billsplitter.app.core.ui.SettingsRow(AppIcon.Calc, tr("ملخص الجروب", "Group summary"), tr("كل واحد دفع كام وعلى إيه", "Who paid how much, and for what"), com.billsplitter.app.core.ui.LocalFeatureTag.current(com.billsplitter.app.feature.update.domain.model.Flags.GROUP_SUMMARY)) { onIntent(GroupDetailIntent.SummaryClicked) }
                     }
 
                     // Header + "شارك كفاتورة" chip → Receipt Studio with the group's expenses (everyone can share).

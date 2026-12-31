@@ -24,5 +24,12 @@ sealed interface HomeIntent {
     data class OfferClicked(val offer: com.billsplitter.app.feature.offers.domain.model.Offer) : HomeIntent
     data object OfferDismissed : HomeIntent
     data object NotificationsClicked : HomeIntent
+    /** «بيتنا» cards: which home, which tab, and what to do there. */
+    data class HomeGroupClicked(val groupId: String, val tab: com.billsplitter.app.feature.household.presentation.HomeTab, val start: com.billsplitter.app.feature.household.domain.HomeStart?) : HomeIntent
+    data object HomeSetupClicked : HomeIntent
+    data object HomeSetupClosed : HomeIntent
+    data object HomeSetupHidden : HomeIntent
+    /** null = make a new group for the home. */
+    data class HomeGroupPicked(val groupId: String?) : HomeIntent
     data class RecapClicked(val card: com.billsplitter.app.feature.recap.domain.model.RecapCard) : HomeIntent
 }

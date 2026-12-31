@@ -35,7 +35,10 @@ class ObserveRemoteConfigUseCase(
 ) {
     operator fun invoke(): kotlinx.coroutines.flow.StateFlow<com.billsplitter.app.feature.update.domain.model.AppConfig?> = repo.current
     /** Flag for this user + build (rollout percent / allow-list / min version). Null config = on. */
-    fun isOn(flag: String): Boolean = repo.current.value?.isOn(flag, userId(), app.versionCode) ?: true
+    fun isOn(flag: String): Boolean = repo.current.value?.isOn(flag, userId(), app.versionCode) ?: (flag !in com.billsplitter.app.feature.update.domain.model.Flags.CLOSED_UNTIL_CONFIGURED)
+    /** "New" / "Beta" for [flag] today, or null. */
+    fun label(flag: String): com.billsplitter.app.feature.update.domain.model.FeatureLabelKind? =
+        repo.current.value?.label(flag, com.billsplitter.app.core.ui.formatDateTime(com.billsplitter.app.core.ui.nowMs() + 2 * 3_600_000L).take(10))
     /** Dashboard value for [key], or null. */
     fun value(key: String): String? = repo.current.value?.values?.get(key)?.takeIf { it.isNotBlank() }
 }

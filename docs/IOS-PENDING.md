@@ -56,3 +56,14 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
 - [ ] 👤 Key with **Sign in with Apple** → Supabase secrets `APPLE_SIWA_KEY_ID`, `APPLE_SIWA_KEY_P8`; deploy `delete-account`.
 - [ ] TestFlight: delete an account made with Apple → Apple sheet appears once, account is deleted, Split is gone from iPhone Settings › Apple Account › Sign in with Apple.
 - [ ] TestFlight: Apple logo shows on the Apple button; camera/photos prompts follow the phone language; paywall text under the button.
+
+## Group summary + insights (feat/analysis)
+- [ ] TestFlight: chart on «تحليلك» (day 1 on the right in Arabic, left in English), amounts with the currency after them, both themes.
+
+## «بيتنا» (feat/analysis)
+- [ ] 👤 Turn on widgets + Time Sensitive: `docs/RELEASE-IOS.md` "Turning on the widgets". Until then an urgent push arrives as a normal one.
+- [ ] TestFlight, widgets (iOS 17+): add each size and the two lock-screen ones; tick an item with the app closed → it reaches the others; «دفعتها» opens the amount; a push from someone else updates the widget; Arabic app on an English iPhone.
+- [ ] TestFlight, notification buttons: press each with the app closed and the phone locked (asks for Face ID), and offline (the reason comes back).
+- [ ] TestFlight, «قولها»: Egyptian Arabic. Which locale the iPhone really offers (ar-EG or ar-SA), and that other sound comes back after it.
+- [ ] TestFlight: photo of a new item from the camera and from the library.
+- [ ] 👤 App Privacy / policy: speech is processed by Apple and not kept by us; add one line before the feature opens.

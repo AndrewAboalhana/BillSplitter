@@ -47,6 +47,23 @@ fun Long.formatCents(): String {
     return if (this < 0) "-$s" else s
 }
 
+/** Thousands separated: 240000 -> "2,400", 185050 -> "1,850.50". [whole] rounds to full pounds (estimates, analysis). */
+fun Long.groupedCents(whole: Boolean = false): String {
+    val v = if (whole) (this / 100.0).roundToLong() * 100 else this
+    val a = abs(v)
+    val s = (a / 100).toString().reversed().chunked(3).joinToString(",").reversed() + if (a % 100 == 0L) "" else ".${(a % 100).toString().padStart(2, '0')}"
+    return if (v < 0) "\u2066−$s\u2069" else s
+}
+
+/** "2026-12-05" -> "5 ديسمبر" / "5 Dec"; month name alone with [monthOnly]. Returns the input when it isn't a date. */
+fun shortDay(iso: String, monthOnly: Boolean = false): String {
+    val p = iso.take(10).split('-').mapNotNull { it.toIntOrNull() }
+    if (p.size != 3 || p[1] !in 1..12) return iso
+    val ar = listOf("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر")[p[1] - 1]
+    val en = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")[p[1] - 1]
+    return if (monthOnly) tr(ar, en) else tr("${p[2]} $ar", "${p[2]} ${en.take(3)}")
+}
+
 /** "25", "25.5", "٢٥,٥" -> 2500 / 2550 (rounded to the nearest cent). */
 fun String.toCentsOrZero(): Long = (toDoubleOrZero() * 100).roundToLong()
 

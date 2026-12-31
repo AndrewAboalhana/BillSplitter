@@ -9,5 +9,5 @@ import com.billsplitter.app.feature.settings.domain.repository.SettingsRepositor
 
 /** Lets the user take back AI consent: the next scan asks again. */
 class RevokeAiConsentUseCase(private val repository: SettingsRepository) {
-    operator fun invoke() = repository.save(repository.settings.value.copy(aiConsentGiven = false))
+    operator fun invoke() = repository.save(repository.settings.value.copy(aiConsentGiven = false, aiTextConsentGiven = false))
 }

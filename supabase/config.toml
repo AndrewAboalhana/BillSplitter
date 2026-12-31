@@ -3,6 +3,9 @@ project_id = "billsplitter"
 [functions.scan-receipt]
 verify_jwt = true
 
+[functions.shop-understand]
+verify_jwt = true
+
 [functions.delete-account]
 verify_jwt = true
 

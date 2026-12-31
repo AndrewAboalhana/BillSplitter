@@ -8,6 +8,7 @@ package com.billsplitter.app.feature.profile.presentation
 sealed interface ProfileUiEffect {
     sealed interface Navigation : ProfileUiEffect {
         data object NavigateBack : Navigation
+        data object ToAnalysis : Navigation
         data object ToEdit : Navigation
         data object ToPro : Navigation
         data class ToPublicProfile(val username: String) : Navigation

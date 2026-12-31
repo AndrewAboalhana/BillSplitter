@@ -50,6 +50,7 @@ export function geminiGenerationConfig(model: string, thinking = "low"): Record<
 /** Token use of the attempt that answered, for cost stats (scan_events). Filled by Gemini attempts. */
 export interface Usage { model?: string; input?: number; output?: number }
 
+/** [image] "" = text only (shop-understand, Gemini). */
 export function buildAttempts(env: (k: string) => string | undefined, prompt: string, image: string, usage: Usage = {}): Attempt[] {
   const thinking = env("GEMINI_THINKING") ?? "low";
   const attempts: Attempt[] = [];
@@ -65,7 +66,7 @@ export function buildAttempts(env: (k: string) => string | undefined, prompt: st
             method: "POST", signal,
             headers: { "Content-Type": "application/json", "x-goog-api-key": gKey },
             body: JSON.stringify({
-              contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: image } }] }],
+              contents: [{ parts: [{ text: prompt }, ...(image ? [{ inline_data: { mime_type: "image/jpeg", data: image } }] : [])] }],
               generationConfig: geminiGenerationConfig(model, thinking),
             }),
           });
