@@ -28,9 +28,9 @@ jobs:
         if: always()
         run: |
           cd iosApp && xcodegen generate && cat HomeWidget/Info.plist iosApp/iosApp.entitlements
-          set -o pipefail; xcodebuild -project iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator -destination "id=$SIM" -derivedDataPath /tmp/da CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build 2>&1 | grep -E "error:|error |e: |iosApp/.*warning:|BUILD|appintents" | head -60
+          set -o pipefail; xcodebuild -project iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator -destination "id=$SIM" -derivedDataPath /tmp/da CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO ONLY_ACTIVE_ARCH=YES build 2>&1 | tee /tmp/x.log | grep -E "error:|^e: |iosApp/iosApp/.*warning:|iosApp/Home.*warning:|BUILD"
           A=/tmp/da/Build/Products/Debug-iphonesimulator/iosApp.app; ls $A/PlugIns
-          xcrun simctl install $SIM $A; xcrun simctl launch $SIM com.aa.split; sleep 20; mkdir -p ../iosout; xcrun simctl io $SIM screenshot ../iosout/app.png; xcrun simctl spawn $SIM launchctl list | grep com.aa.split
+          xcrun simctl install $SIM $A; xcrun simctl launch $SIM com.aa.split; sleep 25; mkdir -p ../iosout; xcrun simctl io $SIM screenshot ../iosout/app.png; xcrun simctl spawn $SIM launchctl list | grep com.aa.split; ls ~/Library/Logs/DiagnosticReports | tail -5; for f in ~/Library/Logs/DiagnosticReports/iosApp*; do head -c 6000 "$f"; done
       - if: always()
         run: |
           git config user.email ci@example.com; git config user.name ci

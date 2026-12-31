@@ -99,7 +99,7 @@ struct HomeWidgetView: View {
                 VStack(alignment: .leading, spacing: 0) {
                     tile("bill-" + b.kind, 40)
                     Spacer(minLength: 4)
-                    Text("\(b.title) \(b.whenText)").bold(14).foregroundColor(b.late ? Ink.red : Ink.main).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(line(b)).bold(14).foregroundColor(b.late ? Ink.red : Ink.main).lineLimit(1).minimumScaleFactor(0.8)
                     Text(b.amount.isEmpty ? b.people : b.amount).plain(12).foregroundColor(Ink.sub).lineLimit(1)
                     pill(b.mine ? t("دفعتها", "I paid") : t("افتح", "Open"), lime: b.mine).frame(maxWidth: .infinity).background(b.mine ? Ink.lime : Ink.soft, in: Capsule()).padding(.top, 8)
                 }
@@ -134,11 +134,14 @@ struct HomeWidgetView: View {
         HStack(spacing: 8) {
             Image(systemName: "calendar").font(.system(size: 16, weight: .medium))
             VStack(alignment: .leading, spacing: 0) {
-                if let b = data.bills.first { Text("\(b.title) \(b.whenText)").bold(14); Text(b.people).plain(12).opacity(0.8) } else { Text(t("مفيش فواتير جاية", "No bills coming up")).bold(13) }
+                if let b = data.bills.first { Text(line(b)).bold(14); Text(b.people).plain(12).opacity(0.8) } else { Text(t("مفيش فواتير جاية", "No bills coming up")).bold(13) }
             }.lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 0)
         }
     }
+
+    /// "الكهربا، بكرة" / "Electricity, tomorrow".
+    private func line(_ b: HomeWidgetData.Bill) -> String { data.rtl ? "\(b.title)، \(b.whenText)" : "\(b.title), \(b.whenText.lowercased())" }
 
     // MARK: Parts
 
