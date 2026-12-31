@@ -23,12 +23,18 @@ import com.billsplitter.app.feature.household.domain.model.ShopPlace
 import com.billsplitter.app.feature.household.domain.model.ShopSection
 import com.billsplitter.app.feature.household.domain.model.ShopTrip
 import com.billsplitter.app.feature.household.domain.model.ShoppingList
+import com.billsplitter.app.feature.household.domain.model.Understood
 import com.billsplitter.app.feature.household.domain.repository.HomeCatalogRepository
 import com.billsplitter.app.feature.household.domain.repository.ShoppingRepository
 import com.billsplitter.app.feature.household.domain.usecase.ParseShoppingTextUseCase
 import com.billsplitter.app.feature.household.domain.usecase.SearchCatalogUseCase
 import com.billsplitter.app.feature.household.domain.usecase.SuggestSwapsUseCase
+import com.billsplitter.app.feature.household.domain.usecase.UnderstandItemsUseCase
 import com.billsplitter.app.feature.household.domain.usecase.UsualItemsUseCase
+import com.billsplitter.app.feature.settings.domain.model.AppSettings
+import com.billsplitter.app.feature.settings.domain.repository.SettingsRepository
+import com.billsplitter.app.feature.settings.domain.usecase.AcceptAiConsentUseCase
+import com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase
 import com.billsplitter.app.feature.household.presentation.shopping.ShoppingIntent
 import com.billsplitter.app.feature.household.presentation.shopping.ShoppingViewModel
 import com.billsplitter.app.feature.update.domain.model.AppConfig
@@ -87,7 +93,8 @@ class ShoppingViewModelTest {
         override suspend fun swap(itemId: String, with: ShopDraft, ask: Boolean) = call("swap") {}
         override suspend fun answerSwap(itemId: String, yes: Boolean) = call("answer") {}
         override suspend fun saveOwn(groupId: String, name: String, place: ShopPlace, photo: ByteArray?, key: String?) = call("own") { "c:1" }
-        override suspend fun learnWord(groupId: String, phrase: String, key: String) = call("learn") {}
+        override suspend fun learnWord(groupId: String, phrase: String, key: String) = call("learn $phrase=$key") {}
+        override suspend fun understand(groupId: String, lines: List<String>) = call("ai ${lines.joinToString()}") { listOf(Understood(0, "milk", "لبن", ShopPlace.Grocery, "")) }
         override suspend fun startTrip(groupId: String, places: List<ShopPlace>, minutes: Int) = call("trip") { trip = ShopTrip("t", "me", true, places) }
         override suspend fun endTrip(tripId: String, cents: Long?, split: Boolean) = call("end") { trip = null }
         override suspend fun answerSuggestion(groupId: String, keys: List<String>, stillHave: Boolean) = call("due") {}
@@ -95,11 +102,12 @@ class ShoppingViewModelTest {
 
     private class Groups : GroupsRepository by ItemSplitFlowTest.FakeGroups() { override val activeGroupId = MutableStateFlow<String?>("g") }
 
+    private val settings = object : SettingsRepository { override val settings = MutableStateFlow(AppSettings()); override fun save(settings: AppSettings) { this.settings.value = settings } }
     private val server = Server(); private val groups = Groups()
     private fun viewModel(): ShoppingViewModel {
         val catalog = object : HomeCatalogRepository { override suspend fun catalog() = HomeCatalog(listOf(milk, eggs), emptyList()) }
         val config = object : UpdateRepository { override suspend fun config(platform: String) = Result.success<AppConfig?>(null); override val current = MutableStateFlow<AppConfig?>(null) }
-        return ShoppingViewModel(server, catalog, ObserveActiveGroupIdUseCase(groups), HomeSession(), ObserveRemoteConfigUseCase(config, AppInfo()), ParseShoppingTextUseCase(), SearchCatalogUseCase(), SuggestSwapsUseCase(), UsualItemsUseCase())
+        return ShoppingViewModel(server, catalog, ObserveActiveGroupIdUseCase(groups), HomeSession(), ObserveRemoteConfigUseCase(config, AppInfo()), ParseShoppingTextUseCase(), SearchCatalogUseCase(), SuggestSwapsUseCase(), UsualItemsUseCase(), UnderstandItemsUseCase(server), ObserveSettingsUseCase(settings), AcceptAiConsentUseCase(settings))
     }
     private fun TestScope.opened(): ShoppingViewModel = viewModel().also { it.onIntent(ShoppingIntent.Refresh); advanceUntilIdle() }
     private fun ShoppingViewModel.keys() = uiState.value.open.map { it.key }
@@ -158,6 +166,17 @@ class ShoppingViewModelTest {
         assertEquals(2, vm.uiState.value.tripItems.size); assertEquals(1, vm.uiState.value.tripItems.count { it.got })
         vm.onIntent(ShoppingIntent.GotToggled(id)); vm.onIntent(ShoppingIntent.GotToggled(id)); advanceUntilIdle()  // two quick taps end where they started
         assertTrue(vm.uiState.value.tripItems.first { it.id == id }.got); assertTrue(server.lists.getValue("g").first { it.id == id }.got)
+    }
+
+    /** Asked only after consent, only about the unknown words, once; and what was added is taught. */
+    @Test fun aiPlacesWhatThePhoneCannot() = runTest {
+        val vm = opened(); vm.onIntent(ShoppingIntent.WriteClicked); vm.onIntent(ShoppingIntent.WriteChanged("بيض، حليبو"))
+        vm.onIntent(ShoppingIntent.UnderstandClicked); advanceUntilIdle(); assertTrue(server.calls.isEmpty())
+        vm.onIntent(ShoppingIntent.AiConsentAccepted); advanceUntilIdle()
+        assertEquals(listOf("ai حليبو"), server.calls)
+        vm.onIntent(ShoppingIntent.WriteChanged("بيض، حليبو، ")); vm.onIntent(ShoppingIntent.UnderstandClicked); advanceUntilIdle(); assertEquals(1, server.calls.size)
+        vm.onIntent(ShoppingIntent.WriteAdded); advanceUntilIdle()
+        assertEquals(setOf("eggs", "milk"), vm.keys().toSet()); assertEquals("learn حليبو=milk", server.calls.last())
     }
 
     @Test fun anotherGroupStartsClean() = runTest {

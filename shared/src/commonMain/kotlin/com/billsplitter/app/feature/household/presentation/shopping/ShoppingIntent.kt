@@ -43,6 +43,10 @@ internal sealed interface ShoppingIntent {
     data object WriteClicked : ShoppingIntent
     data class WriteChanged(val text: String) : ShoppingIntent
     data object ExampleClicked : ShoppingIntent
+    /** "Let the AI understand these". */
+    data object UnderstandClicked : ShoppingIntent
+    data object AiConsentAccepted : ShoppingIntent
+    data object AiConsentDismissed : ShoppingIntent
     data object WriteAdded : ShoppingIntent
     data object NewItemClicked : ShoppingIntent
     data class NewItemNamed(val name: String) : ShoppingIntent

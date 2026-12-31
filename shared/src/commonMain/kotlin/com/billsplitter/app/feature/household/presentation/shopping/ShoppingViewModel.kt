@@ -32,7 +32,10 @@ import com.billsplitter.app.feature.household.domain.usecase.ParsedItem
 import com.billsplitter.app.feature.household.domain.usecase.SearchCatalogUseCase
 import com.billsplitter.app.feature.household.domain.usecase.ShoppingWords
 import com.billsplitter.app.feature.household.domain.usecase.SuggestSwapsUseCase
+import com.billsplitter.app.feature.household.domain.usecase.UnderstandItemsUseCase
 import com.billsplitter.app.feature.household.domain.usecase.UsualItemsUseCase
+import com.billsplitter.app.feature.settings.domain.usecase.AcceptAiConsentUseCase
+import com.billsplitter.app.feature.settings.domain.usecase.ObserveSettingsUseCase
 import com.billsplitter.app.feature.household.presentation.Face
 import com.billsplitter.app.feature.household.presentation.HomeToast
 import com.billsplitter.app.feature.update.domain.model.Flags
@@ -53,6 +56,9 @@ internal class ShoppingViewModel(
     private val search: SearchCatalogUseCase,
     private val suggestSwaps: SuggestSwapsUseCase,
     private val usualItems: UsualItemsUseCase,
+    private val understand: UnderstandItemsUseCase,
+    private val settings: ObserveSettingsUseCase,
+    private val acceptAi: AcceptAiConsentUseCase,
 ) : BaseViewModel<ShoppingIntent, ShoppingUiState, ShoppingUiEffect>(ShoppingUiState()) {
 
     private var groupId: String? = null
@@ -94,7 +100,7 @@ internal class ShoppingViewModel(
             ShoppingIntent.Hidden -> { shown = false; flushSoon(0) }
             ShoppingIntent.Refresh -> {
                 shown = true
-                setState { copy(urgentEnabled = remoteConfig.isOn(Flags.HOME_URGENT), suggestEnabled = remoteConfig.isOn(Flags.HOME_SUGGEST), voiceEnabled = remoteConfig.isOn(Flags.HOME_VOICE)) }
+                setState { copy(urgentEnabled = remoteConfig.isOn(Flags.HOME_URGENT), suggestEnabled = remoteConfig.isOn(Flags.HOME_SUGGEST), voiceEnabled = remoteConfig.isOn(Flags.HOME_VOICE), aiEnabled = remoteConfig.isOn(Flags.HOME_AI)) }
                 if (groupId != null) load()
                 begin()
             }
@@ -125,6 +131,9 @@ internal class ShoppingViewModel(
             ShoppingIntent.WriteClicked -> setState { copy(sheet = ShopSheet.Write(), quick = null) }
             is ShoppingIntent.WriteChanged -> written(intent.text)
             ShoppingIntent.ExampleClicked -> written(tr("هات نص كيلو جبنة رومي وربع لانشون وكرتونة بيض وطماطم بعشرين جنيه", "Half a kilo of Roumy cheese, a tray of eggs and 2 packs of pasta"))
+            ShoppingIntent.UnderstandClicked -> if (settings().value.aiTextConsentGiven) askAi() else sheet<ShopSheet.Write> { copy(consent = true) }
+            ShoppingIntent.AiConsentAccepted -> { acceptAi.forText(); sheet<ShopSheet.Write> { copy(consent = false) }; askAi() }
+            ShoppingIntent.AiConsentDismissed -> sheet<ShopSheet.Write> { copy(consent = false) }
             ShoppingIntent.WriteAdded -> { val s = state.sheet as? ShopSheet.Write ?: return; setState { copy(sheet = null) }; addAll(s.found) }
             ShoppingIntent.NewItemClicked -> setState { copy(sheet = ShopSheet.NewItem(query.trim().take(40))) }
             is ShoppingIntent.NewItemNamed -> sheet<ShopSheet.NewItem> { copy(name = intent.name.take(40)) }
@@ -293,15 +302,32 @@ internal class ShoppingViewModel(
     private fun addAll(found: List<ParsedItem>) {
         if (found.isEmpty()) return
         write(busy = true, onDone = { toast(tr("ضفنا ${thingsLabel(found.size)}", "${thingsLabel(found.size)} added")) }) { id ->
+            val taught = LinkedHashMap<String, String>()
             val drafts = found.mapNotNull { p ->
-                val known = p.key?.let { state.item(it) } ?: repository.saveOwn(id, p.text.take(40), ShopPlace.Grocery, null, null).getOrElse { return@write Result.failure<Unit>(it) }.let { k -> CatalogItem(k, p.text.take(40), p.text.take(40), Measure.Pieces, ShopPlace.Grocery, null) }
+                val known = p.key?.let { state.item(it) } ?: (p.place ?: ShopPlace.Grocery).let { place -> repository.saveOwn(id, p.text.take(40), place, null, null).getOrElse { return@write Result.failure<Unit>(it) }.let { k -> CatalogItem(k, p.text.take(40), p.text.take(40), Measure.Pieces, place, null) } }
+                // what the AI placed and the person then added: next time the phone knows it, for free
+                p.heard?.takeIf { it.isNotBlank() && it != known.nameAr }?.let { taught[it] = known.key }
                 ShopDraft(known, p.quantity, p.note.ifEmpty { null }, true.takeIf { p.urgent }, null)
             }.associateBy { it.item.key }.values.toList()
-            repository.add(id, drafts)
+            repository.add(id, drafts).onSuccess { taught.forEach { (words, key) -> repository.learnWord(id, words, key) } }
         }
     }
 
-    private fun written(text: String) = sheet<ShopSheet.Write> { copy(text = text.take(600), found = words?.let { parseText(text.take(600), it) }.orEmpty().take(40)) }
+    private fun written(text: String) {
+        val t = text.take(600)
+        val found = understand.merge(words?.let { parseText(t, it) }.orEmpty().take(40)) { state.item(it) }
+        sheet<ShopSheet.Write> { copy(text = t, found = found, unknown = understand.unknown(found).size) }
+    }
+
+    private fun askAi() {
+        val s = state.sheet as? ShopSheet.Write ?: return; val id = groupId ?: return; if (s.asking || s.unknown == 0) return
+        sheet<ShopSheet.Write> { copy(asking = true) }
+        viewModelScope.launch {
+            understand(id, s.found).onFailure { toast(it.toUserMessage()) }
+            sheet<ShopSheet.Write> { copy(asking = false) }
+            (state.sheet as? ShopSheet.Write)?.let { written(it.text) } // they may have typed on meanwhile
+        }
+    }
 
     private fun saveNewItem() {
         val s = state.sheet as? ShopSheet.NewItem ?: return; val name = s.name.trim(); if (name.isEmpty()) return

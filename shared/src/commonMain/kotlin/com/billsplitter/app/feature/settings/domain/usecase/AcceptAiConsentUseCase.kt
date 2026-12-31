@@ -9,4 +9,6 @@ import com.billsplitter.app.feature.settings.domain.repository.SettingsRepositor
 
 class AcceptAiConsentUseCase(private val repository: SettingsRepository) {
     operator fun invoke() = repository.save(repository.settings.value.copy(aiConsentGiven = true))
+    /** Shopping-list words only. */
+    fun forText() = repository.save(repository.settings.value.copy(aiTextConsentGiven = true))
 }

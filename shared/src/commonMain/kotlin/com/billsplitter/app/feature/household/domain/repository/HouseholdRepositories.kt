@@ -17,6 +17,7 @@ import com.billsplitter.app.feature.household.domain.model.PayResult
 import com.billsplitter.app.feature.household.domain.model.ShopDraft
 import com.billsplitter.app.feature.household.domain.model.ShopPlace
 import com.billsplitter.app.feature.household.domain.model.ShoppingList
+import com.billsplitter.app.feature.household.domain.model.Understood
 import kotlinx.coroutines.flow.StateFlow
 
 interface HomeCatalogRepository {
@@ -48,6 +49,8 @@ interface ShoppingRepository {
     /** Returns the new item's key. */
     suspend fun saveOwn(groupId: String, name: String, place: ShopPlace, photo: ByteArray?, key: String?): Result<String>
     suspend fun learnWord(groupId: String, phrase: String, key: String): Result<Unit>
+    /** Asks the AI about [lines] (at most 15). Costs a try of today's limit. */
+    suspend fun understand(groupId: String, lines: List<String>): Result<List<Understood>>
     suspend fun startTrip(groupId: String, places: List<ShopPlace>, minutes: Int): Result<Unit>
     suspend fun endTrip(tripId: String, cents: Long?, split: Boolean): Result<Unit>
     suspend fun answerSuggestion(groupId: String, keys: List<String>, stillHave: Boolean): Result<Unit>

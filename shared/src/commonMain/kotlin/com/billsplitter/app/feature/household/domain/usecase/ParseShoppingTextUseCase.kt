@@ -12,8 +12,12 @@ import com.billsplitter.app.feature.household.domain.model.CatalogItem
 import com.billsplitter.app.feature.household.domain.model.Measure
 import com.billsplitter.app.feature.household.domain.model.QtyUnit
 import com.billsplitter.app.feature.household.domain.model.Quantity
+import com.billsplitter.app.feature.household.domain.model.ShopPlace
 
-data class ParsedItem(val key: String?, /** The words as written; the name of a new item. */ val text: String, val quantity: Quantity, val note: String = "", val urgent: Boolean = false)
+data class ParsedItem(val key: String?, /** The words as written; the name of a new item. */ val text: String, val quantity: Quantity, val note: String = "", val urgent: Boolean = false,
+    /** Where a new item is bought, when the AI said. */ val place: ShopPlace? = null,
+    /** Set once the AI placed it: the words as written, to teach the home (blank = nothing worth teaching). */ val heard: String? = null,
+)
 
 /** Lower case, one spelling for أ/ا, ة/ه, ى/ي, no tashkeel, western digits. Same length as nothing in particular: only for comparing. */
 fun normalizeArabic(s: String): String = buildString(s.length) {

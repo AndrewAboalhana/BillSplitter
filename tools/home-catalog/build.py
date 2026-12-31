@@ -40,4 +40,6 @@ res = dict(items=[dict(k=slug(i['e']), ar=i['k'], en=i['e'], u=i['u'], s=i['s'],
 ks = [i['k'] for i in res['items']]; assert len(set(ks)) == len(ks), [k for k in ks if ks.count(k) > 1]
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump(res, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))
+# names only, for the AI that places unknown words (supabase/functions/shop-understand)
+open(os.path.join(here, '../../supabase/functions/_shared/home_items.ts'), 'w').write('// Made by tools/home-catalog/build.py. Do not edit.\n// Created by Andrew Abo Alhana — AA\nexport const HOME_ITEMS: [string, string][] = ' + json.dumps([[i['k'], i['ar']] for i in res['items']], ensure_ascii=False, separators=(',', ':')) + ';\n')
 print(len(items), 'items', len(bills), 'bills', os.path.getsize(OUT) // 1024, 'KB')

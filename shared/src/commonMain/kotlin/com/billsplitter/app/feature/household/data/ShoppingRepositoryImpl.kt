@@ -12,6 +12,7 @@ import com.billsplitter.app.feature.household.domain.model.HomePrefs
 import com.billsplitter.app.feature.household.domain.model.ShopDraft
 import com.billsplitter.app.feature.household.domain.model.ShopPlace
 import com.billsplitter.app.feature.household.domain.model.ShoppingList
+import com.billsplitter.app.feature.household.domain.model.Understood
 import com.billsplitter.app.feature.household.domain.repository.ShoppingRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -92,6 +93,14 @@ class ShoppingRepositoryImpl(private val client: SupabaseClient) : ShoppingRepos
     }
 
     override suspend fun learnWord(groupId: String, phrase: String, key: String): Result<Unit> = remote { call("shop_learn_word") { put("p_group", groupId); put("p_phrase", phrase); put("p_key", key) }; Unit }
+    override suspend fun understand(groupId: String, lines: List<String>): Result<List<Understood>> = remote {
+        val o = client.callFunction("shop-understand", buildJsonObject { put("group_id", groupId); put("lines", strings(lines)) })
+        (o["items"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { x ->
+            fun s(k: String) = (x[k] as? JsonPrimitive)?.contentOrNull
+            Understood(s("i")?.toIntOrNull() ?: return@mapNotNull null, s("key"), s("name")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null, ShopPlace.of(s("place").orEmpty()), s("note").orEmpty())
+        }
+    }
+
     override suspend fun startTrip(groupId: String, places: List<ShopPlace>, minutes: Int): Result<Unit> = remote { call("shop_start_trip") { put("p_group", groupId); put("p_places", strings(places.map { it.key })); put("p_minutes", minutes) }; Unit }
     override suspend fun endTrip(tripId: String, cents: Long?, split: Boolean): Result<Unit> = remote { call("shop_end_trip") { put("p_trip", tripId); cents?.let { put("p_cents", it) }; put("p_split", split) }; Unit }
     override suspend fun answerSuggestion(groupId: String, keys: List<String>, stillHave: Boolean): Result<Unit> = remote { call("shop_answer_suggestion") { put("p_group", groupId); put("p_keys", strings(keys)); put("p_have", stillHave) }; Unit }

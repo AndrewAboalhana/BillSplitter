@@ -37,6 +37,7 @@ import com.billsplitter.app.core.i18n.tr
 import com.billsplitter.app.core.ui.AppColors
 import com.billsplitter.app.core.ui.AppIcon
 import com.billsplitter.app.core.ui.AppIconView
+import com.billsplitter.app.core.ui.ConfirmDialog
 import com.billsplitter.app.core.ui.toCentsOrZero
 import com.billsplitter.app.feature.household.domain.model.QtyUnit
 import com.billsplitter.app.feature.household.domain.model.ShopPlace
@@ -146,7 +147,16 @@ private fun WriteSheet(s: ShoppingUiState, x: ShopSheet.Write, onIntent: (Shoppi
             }
         }
     }
-    Cta(tr("ضيف ${thingsLabel(x.found.size)}", "Add ${thingsLabel(x.found.size)}"), { onIntent(ShoppingIntent.WriteAdded) }, Modifier.fillMaxWidth().padding(top = 14.dp), CtaKind.Lime, enabled = !s.isBusy)
+    if (s.aiEnabled && x.unknown > 0) Cta(
+        if (x.asking) tr("بيفهمها...", "Working it out...") else if (x.unknown == 1) tr("خلّي الـ AI يفهم الصنف الجديد", "Let AI work out the new item") else tr("خلّي الـ AI يفهم ${thingsLabel(x.unknown)} جديدة", "Let AI work out ${x.unknown} new items"),
+        { onIntent(ShoppingIntent.UnderstandClicked) }, Modifier.fillMaxWidth().padding(top = 14.dp), CtaKind.Soft, AppIcon.Sparkle, enabled = !x.asking,
+    )
+    if (x.consent) ConfirmDialog(
+        tr("نسأل الـ AI عن الكلمات دي؟", "Ask AI about these words?"),
+        tr("الكلمات اللي مفهمناهاش بس بتتبعت لسيرفرنا ومنه لـ Gemini من Google علشان نعرف هي إيه. سيرفرنا مش بيحتفظ بالطلب ده، وتقدر تسحب موافقتك من الإعدادات.", "Only the words we didn't understand go to our server and from there to Google's Gemini, to find out what they are. Our server doesn't keep this request, and you can withdraw consent in Settings."),
+        tr("موافق", "Agree"), { onIntent(ShoppingIntent.AiConsentAccepted) }, { onIntent(ShoppingIntent.AiConsentDismissed) },
+    )
+    Cta(tr("ضيف ${thingsLabel(x.found.size)}", "Add ${thingsLabel(x.found.size)}"), { onIntent(ShoppingIntent.WriteAdded) }, Modifier.fillMaxWidth().padding(top = 14.dp), CtaKind.Lime, enabled = !s.isBusy && !x.asking)
 }
 
 @OptIn(ExperimentalLayoutApi::class)

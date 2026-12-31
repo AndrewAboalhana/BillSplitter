@@ -23,7 +23,7 @@ internal enum class ShopView { Grid, List, Trip }
 
 internal sealed interface ShopSheet {
     data class Details(val key: String) : ShopSheet
-    data class Write(val text: String = "", val found: List<ParsedItem> = emptyList()) : ShopSheet
+    data class Write(val text: String = "", val found: List<ParsedItem> = emptyList(), /** Lines the AI could still place. */ val unknown: Int = 0, val asking: Boolean = false, val consent: Boolean = false) : ShopSheet
     data class NewItem(val name: String, val place: ShopPlace = ShopPlace.Grocery, val photo: ByteArray? = null) : ShopSheet
     data class Where(val places: Set<ShopPlace>) : ShopSheet
     data class Missing(val itemId: String, val swaps: List<CatalogItem>, val picked: String?) : ShopSheet
@@ -53,6 +53,7 @@ internal data class ShoppingUiState(
     val urgentEnabled: Boolean = false,
     val suggestEnabled: Boolean = false,
     val voiceEnabled: Boolean = false,
+    val aiEnabled: Boolean = false,
     /** "Probably run out" card closed for now. */
     val dueHidden: Boolean = false,
 ) : BaseUiState {

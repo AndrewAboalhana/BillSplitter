@@ -333,6 +333,7 @@ val householdModule = module {
     factory { com.billsplitter.app.feature.household.domain.usecase.ParseShoppingTextUseCase() }
     factory { com.billsplitter.app.feature.household.domain.usecase.SearchCatalogUseCase() }
     factory { com.billsplitter.app.feature.household.domain.usecase.UsualItemsUseCase() }
+    factory { com.billsplitter.app.feature.household.domain.usecase.UnderstandItemsUseCase(get()) }
     single<com.billsplitter.app.feature.household.domain.repository.HomeWidgetStore> { com.billsplitter.app.feature.household.data.HomeWidgetStoreImpl(get()) }
     factory { com.billsplitter.app.feature.household.domain.usecase.HomeWidgetUseCase(get(), get(), get(), get()) }
     single { com.billsplitter.app.feature.household.domain.HomeSession() }
