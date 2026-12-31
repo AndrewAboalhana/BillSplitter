@@ -20,8 +20,7 @@ class WidgetShots {
     @Test fun all() {
         val cat = parseHomeCatalog(File("../shared/src/commonMain/composeResources/files/home_catalog.json").readText()); val out = File("../shots/out"); out.mkdirs()
         for (ar in listOf(true, false)) for (night in listOf(false, true)) {
-            RuntimeEnvironment.setQualifiers("en-w411dp-h891dp-xxhdpi" + if (night) "-night" else "-notnight".let { "" })
-            RuntimeEnvironment.setQualifiers((if (night) "+night" else "+notnight"))
+            RuntimeEnvironment.setQualifiers("en-w411dp-h891dp-${if (night) "night" else "notnight"}-xxhdpi")
             I18n.lang = if (ar) AppLanguage.Ar else AppLanguage.En; fun n(a: String, e: String) = if (ar) a else e
             val ctx = RuntimeEnvironment.getApplication()
             val s = HomeWidgetState("g", n("بيتنا", "Our home"), ar, true, true, n("بيتنا، فاضل 6 حاجات", "Our home, 6 things left"), 6,
