@@ -1,0 +1,35 @@
+name: ios-shots
+on: { push: { branches: ["tmp/home-shots"], paths: ["iosApp/**", "shots/ios/**", ".github/workflows/ios-shots.yml", "shared/src/iosMain/**"] } }
+permissions: { contents: write }
+jobs:
+  ios-shots:
+    runs-on: macos-latest
+    env: { IOS_HOME: "YES" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with: { xcode-version: latest-stable }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - run: brew install xcodegen
+      - name: widgets drawn
+        run: |
+          cd iosApp && xcodegen generate -s ../shots/ios/shots.yml --project . -r . || (cp ../shots/ios/shots.yml ./shots.yml && xcodegen generate -s shots.yml)
+          set -o pipefail; xcodebuild -project WidgetShots.xcodeproj -scheme WidgetShots -sdk iphonesimulator -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build 2>&1 | grep -E "error:|warning: .*Widget|BUILD" 
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print([x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']][-1])")
+          echo "SIM=$ID" >> $GITHUB_ENV; xcrun simctl boot $ID; xcrun simctl bootstatus $ID -b
+          xcrun simctl install $ID /tmp/dd/Build/Products/Debug-iphonesimulator/WidgetShots.app; xcrun simctl launch $ID x.shots
+          C=$(xcrun simctl get_app_container $ID x.shots data); for i in $(seq 60); do [ -f $C/Documents/done ] && break; sleep 2; done
+          mkdir -p ../iosout; cp $C/Documents/*.png ../iosout/
+      - name: the app itself
+        if: always()
+        run: |
+          cd iosApp && xcodegen generate && cat HomeWidget/Info.plist iosApp/iosApp.entitlements
+          set -o pipefail; xcodebuild -project iosApp.xcodeproj -scheme iosApp -sdk iphonesimulator -destination "id=$SIM" -derivedDataPath /tmp/da CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO build 2>&1 | grep -E "error:|error |e: |iosApp/.*warning:|BUILD|appintents" | head -60
+          A=/tmp/da/Build/Products/Debug-iphonesimulator/iosApp.app; ls $A/PlugIns
+          xcrun simctl install $SIM $A; xcrun simctl launch $SIM com.aa.split; sleep 20; mkdir -p ../iosout; xcrun simctl io $SIM screenshot ../iosout/app.png; xcrun simctl spawn $SIM launchctl list | grep com.aa.split
+      - if: always()
+        run: |
+          git config user.email ci@example.com; git config user.name ci
+          git checkout --orphan tmp/home-ios-out && git rm -rfq --cached . && git add -f iosout && git commit -qm shots && git push -f origin tmp/home-ios-out

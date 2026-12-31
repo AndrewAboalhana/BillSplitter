@@ -1,0 +1,9 @@
+name: WidgetShots
+options: { bundleIdPrefix: x, deploymentTarget: { iOS: "17.0" } }
+targets:
+  WidgetShots:
+    type: application
+    platform: iOS
+    sources: [ { path: ../shots/ios/ShotsApp.swift }, { path: ../shots/ios/art }, { path: ../shots/ios/tints.json }, { path: HomeWidget/HomeWidgetViews.swift }, { path: HomeWidget/Assets.xcassets }, { path: HomeWidget/Fonts }, { path: HomeShared } ]
+    info: { path: shots-Info.plist, properties: { UILaunchScreen: {}, UIAppFonts: [SplitReadex-Regular.ttf, SplitReadex-Medium.ttf, SplitReadex-SemiBold.ttf] } }
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: x.shots, SWIFT_VERSION: "5.0" } }

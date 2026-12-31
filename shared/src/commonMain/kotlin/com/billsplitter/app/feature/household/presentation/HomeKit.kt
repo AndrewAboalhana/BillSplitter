@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
@@ -138,11 +139,16 @@ internal fun PictureView(p: Picture, size: Dp, modifier: Modifier = Modifier) {
     if (photo != null) { Image(photo, null, modifier.size(size).clip(RoundedCornerShape(size * 0.28f)), contentScale = ContentScale.Crop); return }
     val drawn = remember(p.art) { parse(p.art) }
     // Pictures are never mirrored in Arabic.
-    Canvas(modifier.size(size)) {
-        val k = this.size.width / 64f
-        scale(k, k, pivot = Offset.Zero) { drawn.forEach { d -> d.fill?.let { drawPath(d.path, it) }; if (d.stroke != null && d.style != null) drawPath(d.path, d.stroke, style = d.style) } }
-    }
+    Canvas(modifier.size(size)) { drawDrawn(drawn) }
 }
+
+private fun DrawScope.drawDrawn(drawn: List<Drawn>) {
+    val k = size.width / 64f
+    scale(k, k, pivot = Offset.Zero) { drawn.forEach { d -> d.fill?.let { drawPath(d.path, it) }; if (d.stroke != null && d.style != null) drawPath(d.path, d.stroke, style = d.style) } }
+}
+
+/** For a picture drawn outside a screen (the iPhone widget's PNG). */
+internal fun DrawScope.drawArt(shapes: List<ArtShape>) = drawDrawn(parse(shapes))
 
 internal fun tintBrush(c: Color): Brush = Brush.linearGradient(listOf(c.copy(alpha = 0.27f), c.copy(alpha = if (AppColors.isDark) 0.11f else 0.12f)))
 
