@@ -102,10 +102,6 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 
 internal fun homeCurrency(code: String): String = if (code == "EGP" || code.isBlank()) tr("ج.م", "EGP") else code
 internal fun homeMoney(cents: Long, code: String): String = "${cents.groupedCents()} ${homeCurrency(code)}"
-/** "إنت أو كريم" / "كريم وسارة". */
-internal fun joinNames(names: List<String>, or: Boolean = false): String = (if (or) tr(" أو ", " or ") else tr(" و", " and ")).let { last ->
-    if (names.size < 3) names.joinToString(last) else tr(names.joinToString(last), names.dropLast(1).joinToString(", ") + last + names.last())
-}
 
 /* ───────── Pictures ───────── */
 

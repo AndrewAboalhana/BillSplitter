@@ -36,8 +36,8 @@ import com.billsplitter.app.feature.household.domain.HomeStart
 import com.billsplitter.app.feature.household.domain.model.HomeCatalog
 import com.billsplitter.app.feature.household.domain.model.HomeOverview
 import com.billsplitter.app.feature.household.presentation.bills.BillRow
-import com.billsplitter.app.feature.household.presentation.bills.peopleLine
-import com.billsplitter.app.feature.household.presentation.shopping.thingsLabel
+import com.billsplitter.app.feature.household.domain.model.peopleLine
+import com.billsplitter.app.feature.household.domain.model.thingsLabel
 import com.billsplitter.app.feature.update.domain.model.Flags
 
 /** [onOpen] gets the tab and what to do there. */

@@ -1,0 +1,9 @@
+<!-- Names in the phone's widget picker (they follow the phone's language). Created by Andrew Abo Alhana — AA -->
+<resources>
+    <string name="widget_shopping_name">Shopping list</string>
+    <string name="widget_shopping_about">What home needs. Tap an item when you get it.</string>
+    <string name="widget_bills_name">Home bills</string>
+    <string name="widget_bills_about">The next bills and who they are on.</string>
+    <string name="widget_home_name">Our home</string>
+    <string name="widget_home_about">The list and the bills together.</string>
+</resources>

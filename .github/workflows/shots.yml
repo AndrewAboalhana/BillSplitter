@@ -10,6 +10,7 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
       - run: bash shots/prep.sh && ./gradlew -p shots run --no-daemon
+      - run: bash shots/widgettest/apply.sh && ./gradlew :androidApp:testDebugUnitTest --tests "*WidgetShots*"
       - run: |
           git config user.email ci@example.com; git config user.name ci
           git checkout --orphan tmp/home-shots-out && git rm -rfq --cached . && git add -f shots/out && git commit -qm shots && git push -f origin tmp/home-shots-out

@@ -11,6 +11,8 @@
     <!-- Lets us check/launch the InstaPay app (package visibility on Android 11+). -->
     <queries>
         <package android:name="com.egyptianbanks.instapay" />
+        <!-- "Say it" on the shopping list: the phone's own speech screen. -->
+        <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
     </queries>
 
     <application
@@ -48,6 +50,20 @@
         </service>
         <!-- Buttons on «بيتنا» notifications. -->
         <receiver android:name="com.billsplitter.app.push.HomeActionReceiver" android:exported="false" />
+        <receiver android:name="com.billsplitter.app.widget.WidgetActionReceiver" android:exported="false" />
+        <!-- Home Screen widgets. Off until the dashboard opens home_widget (AndroidHomeWidgets.sync turns them on). -->
+        <receiver android:name="com.billsplitter.app.widget.ShoppingWidget" android:enabled="false" android:exported="false" android:label="@string/widget_shopping_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_shopping" />
+        </receiver>
+        <receiver android:name="com.billsplitter.app.widget.BillsWidget" android:enabled="false" android:exported="false" android:label="@string/widget_bills_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_bills" />
+        </receiver>
+        <receiver android:name="com.billsplitter.app.widget.HomeWidget" android:enabled="false" android:exported="false" android:label="@string/widget_home_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_home" />
+        </receiver>
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="split_activity" />
         <!-- Receipt Studio share images (cache/receipts). -->
         <provider

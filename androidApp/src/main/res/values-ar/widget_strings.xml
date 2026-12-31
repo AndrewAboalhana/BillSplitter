@@ -1,0 +1,9 @@
+<!-- Created by Andrew Abo Alhana — AA -->
+<resources>
+    <string name="widget_shopping_name">هات معاك</string>
+    <string name="widget_shopping_about">ناقص البيت إيه. دوس على الحاجة لما تجيبها.</string>
+    <string name="widget_bills_name">فواتير البيت</string>
+    <string name="widget_bills_about">أقرب الفواتير وعلى مين.</string>
+    <string name="widget_home_name">بيتنا</string>
+    <string name="widget_home_about">الليستة والفواتير مع بعض.</string>
+</resources>

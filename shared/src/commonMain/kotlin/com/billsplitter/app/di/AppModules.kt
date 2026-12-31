@@ -94,6 +94,7 @@ import com.billsplitter.app.feature.household.presentation.HomeTabsViewModel
 import com.billsplitter.app.feature.household.presentation.shopping.ShoppingViewModel
 import com.billsplitter.app.feature.household.presentation.bills.HomeBillsViewModel
 import com.billsplitter.app.feature.household.presentation.settings.HomeSettingsViewModel
+import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import com.billsplitter.app.feature.profile.presentation.ProfileViewModel
 import com.billsplitter.app.feature.profile.presentation.PublicProfileViewModel
@@ -332,11 +333,13 @@ val householdModule = module {
     factory { com.billsplitter.app.feature.household.domain.usecase.ParseShoppingTextUseCase() }
     factory { com.billsplitter.app.feature.household.domain.usecase.SearchCatalogUseCase() }
     factory { com.billsplitter.app.feature.household.domain.usecase.UsualItemsUseCase() }
+    single<com.billsplitter.app.feature.household.domain.repository.HomeWidgetStore> { com.billsplitter.app.feature.household.data.HomeWidgetStoreImpl(get()) }
+    factory { com.billsplitter.app.feature.household.domain.usecase.HomeWidgetUseCase(get(), get(), get(), get()) }
     single { com.billsplitter.app.feature.household.domain.HomeSession() }
     viewModelOf(::HomeTabsViewModel)
     viewModelOf(::ShoppingViewModel)
     viewModelOf(::HomeBillsViewModel)
-    viewModelOf(::HomeSettingsViewModel)
+    viewModel { HomeSettingsViewModel(get(), get(), get(), getOrNull()) }
     factory { com.billsplitter.app.feature.household.domain.usecase.SuggestSwapsUseCase() }
     factory { com.billsplitter.app.feature.household.domain.usecase.HandleHomeActionUseCase(get(), get(), get()) }
 }

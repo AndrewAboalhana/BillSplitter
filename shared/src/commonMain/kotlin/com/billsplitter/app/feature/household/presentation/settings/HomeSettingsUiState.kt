@@ -13,6 +13,7 @@ import com.billsplitter.app.feature.household.presentation.HomeToast
 internal data class HomeSettingsUiState(
     override val isLoading: Boolean = true, override val errorMessage: String? = null, val prefs: HomePrefs? = null, val homes: List<HomeOverview> = emptyList(),
     val shoppingOn: Boolean = false, val billsOn: Boolean = false, val urgentOn: Boolean = false, val suggestOn: Boolean = false,
+    /** Widgets are offered on this phone. */ val widgetOn: Boolean = false, val hideAmounts: Boolean = false,
     /** "Stop using this group as a home?" */
     val confirmStop: HomeOverview? = null, val toast: HomeToast? = null,
 ) : BaseUiState

@@ -30,6 +30,7 @@ class SplitMessagingService : FirebaseMessagingService() {
         val data = message.data
         val title = message.notification?.title ?: data["title"] ?: return
         val body = message.notification?.body ?: data["body"].orEmpty()
+        if (data["route"]?.startsWith("home_") == true) runCatching { KoinJavaComponent.get<com.billsplitter.app.feature.household.domain.HomeWidgets>(com.billsplitter.app.feature.household.domain.HomeWidgets::class.java).sync() }
         // A tag replaces the previous notification about the same thing ("Mum needs..." → "Karim is getting it").
         val tag = data["tag"]?.takeIf { it.isNotEmpty() }
         val id = if (tag != null) 0 else message.messageId.hashCode()
