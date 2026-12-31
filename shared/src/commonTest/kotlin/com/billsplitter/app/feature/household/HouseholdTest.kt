@@ -5,6 +5,12 @@
  */
 package com.billsplitter.app.feature.household
 
+import com.billsplitter.app.feature.household.domain.model.HomeMember
+import com.billsplitter.app.feature.household.domain.model.HomeBills
+import com.billsplitter.app.feature.household.domain.model.HomeBill
+import com.billsplitter.app.feature.household.domain.model.ShopItem
+import com.billsplitter.app.feature.household.domain.model.ShoppingList
+import com.billsplitter.app.feature.household.domain.model.HomeOverview
 import com.billsplitter.app.feature.settings.domain.model.AppLanguage
 import com.billsplitter.app.core.i18n.I18n
 import com.billsplitter.app.feature.household.domain.model.daysBetween
@@ -132,5 +138,18 @@ class HouseholdTest {
         val o = parseHomeOverview(Json.parseToJsonElement("""[{"group_id":"g","name":"Home","currency":"EGP","count":2,"items":["milk"],"trip":null,"bill":{"id":"b","kind":"elec","name":"x","cents":5,"due":"2027-01-01","cycle":2,"today":"2026-12-31","only_us":false,"mine":true,"shared":true,"paid":1,"people":[{"name":"A","me":true},{"name":"K","me":false}],"claimed":null},"soon":3}]""") as JsonArray).single()
         assertEquals(3, o.billsSoon); assertEquals(listOf(true, false), o.bill?.people?.map { it.isMe }); assertEquals(1, o.bill?.paidCount); assertNull(o.bill?.claimedBy)
         assertEquals(1, o.bill?.daysLeft); assertNull(o.shopperName)
+    }
+
+    @Test fun widgetContent() = kotlinx.coroutines.test.runTest {
+        I18n.lang = AppLanguage.En
+        val home = HomeOverview("g", "Home", "EGP", 0, emptyList(), null, false, null)
+        val list = ShoppingList(true, true, listOf(ShopItem("1", "milk", "لبن", "Milk", ShopPlace.Grocery, Quantity(1.0, QtyUnit.Litre)), ShopItem("2", "eggs", "بيض", "Eggs", ShopPlace.Grocery, Quantity(30.0, QtyUnit.Egg), urgent = true), ShopItem("3", "x", "x", "x", ShopPlace.Grocery, Quantity(1.0, QtyUnit.Piece), got = true)))
+        val bill = HomeBill("b", "elec", "Electricity", 56000, "2027-01-01", true, false, false, true, null, null, 1, null, false, listOf("m"), emptyList(), 1)
+        val bills = HomeBills(true, true, "EGP", "2026-12-31", listOf(bill), members = listOf(HomeMember("m", "u", "A", null, true)))
+        val w = com.billsplitter.app.feature.household.domain.usecase.widgetState(home, list, bills, false) { _, n -> n }
+        assertEquals(listOf("2", "1"), w.items.map { it.id }); assertEquals(2, w.count); assertEquals("1 tray", w.items[0].amount)  // urgent first, bought ones out
+        assertTrue(w.bills.single().mine && w.bills.single().soon); assertEquals("560 EGP", w.bills.single().amount); assertEquals(false, w.rtl)
+        val hidden = com.billsplitter.app.feature.household.domain.usecase.widgetState(home, null, bills, true) { _, n -> n }
+        assertEquals("", hidden.bills.single().amount); assertTrue('5' !in hidden.billsLine); assertEquals(false, hidden.shoppingOn)
     }
 }

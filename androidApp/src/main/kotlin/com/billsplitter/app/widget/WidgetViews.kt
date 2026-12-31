@@ -61,7 +61,7 @@ internal class WidgetViews(private val context: Context, private val catalog: Ho
     }
 
     private fun home(heightDp: Int) = views(R.layout.widget_home).apply {
-        setTextViewText(R.id.w_title, s.name); setTextViewText(R.id.w_line, if (s.shoppingOn) s.listLine else s.billsLine)
+        setTextViewText(R.id.w_title, s.name); setTextViewText(R.id.w_line, (if (s.shoppingOn) s.listLine else s.billsLine).removePrefix("${s.name}، ").removePrefix("${s.name}, ").takeIf { it != s.name }.orEmpty())
         setViewVisibility(R.id.w_trip, if (s.trip.isEmpty()) View.GONE else View.VISIBLE); setTextViewText(R.id.w_trip_title, s.trip); setTextViewText(R.id.w_trip_hint, s.tripHint)
         setTextViewText(R.id.w_trip_add, tr("هات معاك…", "Bring…")); setOnClickPendingIntent(R.id.w_trip_add, open(4, SHOP, "write"))
         tiles(); if (!s.shoppingOn) { setViewVisibility(R.id.w_tiles, View.GONE); setViewVisibility(R.id.w_done, View.GONE) }
