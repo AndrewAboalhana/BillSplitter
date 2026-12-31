@@ -140,6 +140,11 @@ jobs:
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_remove_name_only.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261230180000_analysis.sql
       - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_analysis.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231150000_feature_controls.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231150100_home_shopping.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231150200_home_bills.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/migrations/20261231150300_home_jobs.sql
+      - run: psql -v ON_ERROR_STOP=1 -q -f supabase/tests/rpc_test_home.sql
   admin-dashboard:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: admin } }
