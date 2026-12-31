@@ -9,6 +9,7 @@ struct iOSApp: App {
     // Kept alive for the whole app: StoreKit listens for transaction updates, Apple sign-in needs a delegate.
     private let billing = StoreKitBridge()
     private let social = SocialBridge()
+    private let speech = SpeechBridge()
     private let keychain = KeychainBridge()
     private let deviceCheck = DeviceCheckBridge()
 
@@ -16,6 +17,10 @@ struct iOSApp: App {
         IosBillingBridge.shared.handler = billing
         IosSocialBridge.shared.handler = social
         IosPushBridge.shared.handler = PushBridge.shared
+        IosSpeechBridge.shared.handler = speech
+        #if HOME_WIDGET
+        IosWidgetBridge.shared.handler = WidgetBridge.shared
+        #endif
         // Must be set before Koin starts: SessionStore reads the Keychain on creation.
         IosSecurityBridge.shared.keychain = keychain
         IosSecurityBridge.shared.deviceCheck = deviceCheck
@@ -26,6 +31,7 @@ struct iOSApp: App {
             supabaseUrl: host.isEmpty ? "" : "https://\(host)",
             supabaseAnonKey: anonKey
         )
+        PushBridge.shared.registerHomeActions()
     }
 
     var body: some Scene {
@@ -33,6 +39,8 @@ struct iOSApp: App {
             ComposeView()
                 .ignoresSafeArea()
                 .background(Color(red: 0.055, green: 0.078, blue: 0.071))
+                // The app's language may have changed: the notification buttons follow it.
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in PushBridge.shared.registerHomeActions() }
                 // Invite links: billsplitter://join/CODE
                 .onOpenURL { url in
                     // Google sign-in returns through its reversed-client-id URL scheme.

@@ -21,6 +21,10 @@ packages:
   Firebase:
     url: https://github.com/firebase/firebase-ios-sdk
     from: 12.0.0
+include:
+  # Widgets + Time Sensitive, only with IOS_HOME=YES in the environment (see the file).
+  - path: home-widget.yml
+    enable: ${IOS_HOME}
 targets:
   iosApp:
     type: application
@@ -61,6 +65,8 @@ targets:
           - CFBundleURLName: com.aa.split.google
             CFBundleURLSchemes: [$(GOOGLE_IOS_REVERSED_CLIENT_ID)]
         NSCameraUsageDescription: "Split uses the camera to photograph your receipt and read its items, or an item for your shopping list."
+        NSMicrophoneUsageDescription: "Split listens only while you say your shopping list."
+        NSSpeechRecognitionUsageDescription: "Apple turns what you say into text, so you can add items by voice."
         NSPhotoLibraryUsageDescription: "Split lets you pick a receipt photo to read its items, or a photo for your profile or shopping list."   # translations: {en,ar}.lproj/InfoPlist.strings
     settings:
       base:

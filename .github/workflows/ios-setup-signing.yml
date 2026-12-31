@@ -3,6 +3,9 @@ on: workflow_dispatch
 jobs:
   certs:
     runs-on: macos-latest
+    env:
+      # YES = widgets + Time Sensitive are built in (docs/RELEASE-IOS.md, "Turning on the widgets").
+      IOS_HOME: ${{ vars.IOS_HOME || 'NO' }}
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1

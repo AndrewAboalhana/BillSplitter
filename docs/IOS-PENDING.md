@@ -61,8 +61,9 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
 - [ ] TestFlight: chart on «تحليلك» (day 1 on the right in Arabic, left in English), amounts with the currency after them, both themes.
 
 ## «بيتنا» (feat/analysis)
-- [ ] 👤 App ID › enable **Time Sensitive Notifications**, regenerate the profile, then add `com.apple.developer.usernotifications.time-sensitive: true` to `project.yml` (adding it earlier breaks signing). Until then an urgent push arrives as a normal one.
-- [ ] "Say it" (voice): Android uses the system speech screen. On iPhone the button is hidden; the keyboard microphone types into the same field. Our own would need SFSpeechRecognizer + microphone permission (check Egyptian Arabic first).
+- [ ] 👤 Turn on widgets + Time Sensitive: `docs/RELEASE-IOS.md` "Turning on the widgets". Until then an urgent push arrives as a normal one.
+- [ ] TestFlight, widgets (iOS 17+): add each size and the two lock-screen ones; tick an item with the app closed → it reaches the others; «دفعتها» opens the amount; a push from someone else updates the widget; Arabic app on an English iPhone.
+- [ ] TestFlight, notification buttons: press each with the app closed and the phone locked (asks for Face ID), and offline (the reason comes back).
+- [ ] TestFlight, «قولها»: Egyptian Arabic. Which locale the iPhone really offers (ar-EG or ar-SA), and that other sound comes back after it.
 - [ ] TestFlight: photo of a new item from the camera and from the library.
-- [ ] Widgets: SwiftUI extension + App Group (👤 enable it on both App IDs) that shares `HomeWidgetState`; lock-screen ones too. Android has them.
-- [ ] Notification buttons: register `UNNotificationCategory` for `claim_decline`, `claim_bill_open`, `open`, `add`, `add_due_have_due` in `PushBridge.swift` and call `HandleHomeActionUseCase`; until then a tap opens the group.
+- [ ] 👤 App Privacy / policy: speech is processed by Apple and not kept by us; add one line before the feature opens.

@@ -1,3 +1,5 @@
 /* Permission prompts in English. The Arabic ones are in ar.lproj; project.yml holds the fallback. */
 "NSCameraUsageDescription" = "Split uses the camera to photograph your receipt and read its items, or an item for your shopping list.";
 "NSPhotoLibraryUsageDescription" = "Split lets you pick a receipt photo to read its items, or a photo for your profile or shopping list.";
+"NSMicrophoneUsageDescription" = "Split listens only while you say your shopping list.";
+"NSSpeechRecognitionUsageDescription" = "Apple turns what you say into text, so you can add items by voice.";

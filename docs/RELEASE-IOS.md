@@ -18,6 +18,18 @@ Everything runs on GitHub Actions macOS runners. Local Mac optional.
 ## Every release
 `git tag vX.Y.Z && git push --tags` → **iOS release (TestFlight)** → build appears in TestFlight after Apple processes it (~10–30 min). Add testers in App Store Connect → TestFlight. Then submit a build for review from the App Store Connect page.
 
+## Turning on the widgets (once, after the App Store review is over)
+The Home / lock screen widgets, and urgent notifications that get through Focus, are built only with the GitHub variable `IOS_HOME=YES` (`iosApp/home-widget.yml`). Until then the app builds exactly as before. Before setting it, in developer.apple.com › Identifiers (`com.aa.split` = your `APP_ID`):
+1. **App Groups** › + › `group.com.aa.split`.
+2. **App IDs** › + › App › explicit `com.aa.split.home` (name "Split widgets") › tick **App Groups** › Configure › choose the group.
+3. **App IDs** › `com.aa.split` › tick **App Groups** (same group) and **Time Sensitive Notifications** › Save. Apple warns that profiles become invalid: expected.
+4. App Store Connect needs nothing: the widget ships inside the app.
+5. GitHub › Settings › Variables › `IOS_HOME` = `YES`.
+6. Run **iOS setup signing (run once)** again: it makes the widget's profile and renews the app's.
+7. Run **iOS release (TestFlight)**.
+To go back: set `IOS_HOME` to `NO` (steps 1–3 can stay).
+iOS can't hide a widget from its gallery the way Android does: turn this on together with the `home_*` switches.
+
 ## App Store review
 Everything to paste, the privacy and age answers, review notes and the pre-submit checklist: **`docs/APP-STORE.md`**.
 Permission texts are in `iosApp/iosApp/{en,ar}.lproj/InfoPlist.strings`; the privacy manifest is `iosApp/iosApp/PrivacyInfo.xcprivacy` (change it together with the policy).

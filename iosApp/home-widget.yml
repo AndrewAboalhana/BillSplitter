@@ -1,0 +1,49 @@
+# «بيتنا» on iOS: Home + lock screen widgets, and urgent notifications that break through Focus. Created by Andrew Abo Alhana — AA
+# Merged into project.yml only when IOS_HOME=YES (GitHub variable), because Apple must know the App Group, the widget's App ID and
+# Time Sensitive first: docs/RELEASE-IOS.md "Turning on the widgets". Without it the app builds exactly as before.
+targets:
+  iosApp:
+    sources:
+      - path: HomeShared
+    dependencies:
+      - target: HomeWidget
+    entitlements:
+      properties:
+        com.apple.security.application-groups: ["group.$(BUNDLE_ID)"]
+        com.apple.developer.usernotifications.time-sensitive: true
+    info:
+      properties:
+        HomeAppGroup: group.$(BUNDLE_ID)
+    settings:
+      base:
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) HOME_WIDGET"
+  HomeWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"   # buttons on widgets need iOS 17; older iPhones keep the app without the widget
+    sources:
+      - path: HomeWidget
+        excludes: ["Info.plist", "HomeWidget.entitlements"]
+      - path: HomeShared
+    entitlements:
+      path: HomeWidget/HomeWidget.entitlements
+      properties:
+        com.apple.security.application-groups: ["group.$(BUNDLE_ID)"]
+    info:
+      path: HomeWidget/Info.plist
+      properties:
+        CFBundleDisplayName: split
+        CFBundleLocalizations: [en, ar]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        HomeAppGroup: group.$(BUNDLE_ID)
+        UIAppFonts: [SplitReadex-Regular.ttf, SplitReadex-Medium.ttf, SplitReadex-SemiBold.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID).home
+        DEVELOPMENT_TEAM: $(TEAM_ID)
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES

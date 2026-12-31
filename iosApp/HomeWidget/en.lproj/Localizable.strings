@@ -1,0 +1,7 @@
+/* Widget gallery. Created by Andrew Abo Alhana — AA */
+"widget.shopping.name" = "Shopping list";
+"widget.shopping.about" = "What home needs. Tap an item when you get it.";
+"widget.bills.name" = "Home bills";
+"widget.bills.about" = "The next bills and who they are on.";
+"widget.home.name" = "Our home";
+"widget.home.about" = "The list and the bills together.";

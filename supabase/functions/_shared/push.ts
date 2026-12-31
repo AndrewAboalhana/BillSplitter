@@ -24,6 +24,7 @@ export function buildMessage(row: PushRow, token: string, platform: string) {
         aps: {
           ...(channel === "quiet" ? {} : { sound: "default" }),
           "interruption-level": channel === "urgent" ? "time-sensitive" : channel === "quiet" ? "passive" : "active",
+          ...(s("route").startsWith("home_") ? { "content-available": 1 } : {}),  // lets the app refresh its widget
           ...(actions ? { category: actions.replace(/,/g, "_") } : {}),
         },
       },

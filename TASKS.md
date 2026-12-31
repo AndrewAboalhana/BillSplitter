@@ -397,9 +397,11 @@ Approved design: prototype https://claude.ai/artifact/Ktrmh2bu5jjrvH7ojdgnFb (pr
 - ✅ `20261231170000_shop_ask.sql`: "Can't find it, is X OK?" stays on the item until answered (app or notification); Home overview says who a bill is on.
 - Differences from the design: the reminder preview shows the exact words of the notification; no "she / he" wording, the app doesn't know it; Home flags stay closed until the dashboard config is loaded.
 - ✅ New item photo from the camera or the gallery. Settings › «بيتنا»: what notifies me, turn a home back into a normal group (`20261231180000_home_prefs_read.sql`).
-- ✅ Voice on Android («قولها», flag `home_voice`): the phone's own speech screen, free, no microphone permission. iPhone: the keyboard's microphone (IOS-PENDING).
+- ✅ Voice on Android («قولها», flag `home_voice`): the phone's own speech screen, free, no microphone permission. iPhone: Apple's speech recognition with our own "listening" card (`SpeechBridge.swift`).
 - ✅ **Android widgets** (flag `home_widget`; not in the phone's picker until it opens): «هات معاك» (4x2 and 2x2), «فواتير البيت», «بيتنا». Plain RemoteViews, no new library. Refresh: app goes to the background, a home push, a press, every 2 h. Pressing an item = bought; «دفعتها» opens the amount. Amounts can be hidden. Drawn with Robolectric in AR/EN, light/dark. Differences from the design: system font (Android doesn't load app fonts in widgets), no people's photos, «افتح» instead of «فكّر» (a reminder is written in the app).
-- 🔲 **Next**: AI fallback (`home_ai`), iPhone widgets (SwiftUI, needs an App Group).
+- ✅ **iPhone** (`iosApp/HomeWidget`, SwiftUI, iOS 17+): the same widgets + two for the lock screen; ticking an item runs in the app in the background, and waits in the App Group if iOS doesn't allow it. Notification buttons (`PushBridge.swift`). Built only with `IOS_HOME=YES` (👤 steps in docs/RELEASE-IOS.md), so today's releases don't change.
+- `iOS build check` (Actions, by hand) compiles all the Swift, starts the app in a simulator and keeps a screenshot.
+- 🔲 **Next**: AI fallback (`home_ai`).
 - Pharmacy items are never named in a notification, locked or not (the server can't know the phone's state); the approved mockup named them on an unlocked phone.
 - ✅ GitHub Actions works again (31 Dec): Android build + unit tests, SQL, Edge Functions and dashboard are green for this branch, including the insights code above.
 - ⚠️ NOT verified: voice with Egyptian Arabic, the camera and the widgets on a real phone; the new screens on a real phone or against the live server, notification buttons on a phone, pg_cron on Supabase.
