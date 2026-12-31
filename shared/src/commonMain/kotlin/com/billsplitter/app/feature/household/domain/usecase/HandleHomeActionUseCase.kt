@@ -12,10 +12,10 @@ import com.billsplitter.app.feature.household.domain.repository.HomeCatalogRepos
 import com.billsplitter.app.feature.household.domain.repository.ShoppingRepository
 
 enum class HomeAction(val key: String, /** Only opens the app. */ val opensApp: Boolean = false) {
-    Claim("claim"), Decline("decline"), ClaimBill("claim_bill"), AddDue("add_due"), HaveDue("have_due"), Add("add", true), Open("open", true);
+    Claim("claim"), Decline("decline"), ClaimBill("claim_bill"), SwapYes("swap_yes"), SwapNo("swap_no"), AddDue("add_due"), HaveDue("have_due"), Add("add", true), Open("open", true);
 
     fun label(): String = when (this) {
-        Claim -> tr("هجيبها", "I'll get it"); Decline -> tr("مش هقدر", "I can't"); ClaimBill -> tr("أنا هدفعها", "I'll pay it"); AddDue -> tr("ضيفهم", "Add them")
+        Claim -> tr("هجيبها", "I'll get it"); Decline -> tr("مش هقدر", "I can't"); ClaimBill -> tr("أنا هدفعها", "I'll pay it"); AddDue -> tr("ضيفهم", "Add them"); SwapYes -> tr("ماشي", "Yes"); SwapNo -> tr("لأ", "No")
         HaveDue -> tr("لسه عندنا", "We still have it"); Add -> tr("ضيف حاجة", "Add something"); Open -> tr("افتح", "Open")
     }
 
@@ -34,6 +34,7 @@ class HandleHomeActionUseCase(private val shopping: ShoppingRepository, private 
         return when (action) {
             HomeAction.Claim -> shopping.claim(target.itemId ?: return missing, true)
             HomeAction.Decline -> shopping.decline(target.itemId ?: return missing)
+            HomeAction.SwapYes, HomeAction.SwapNo -> shopping.answerSwap(target.itemId ?: return missing, action == HomeAction.SwapYes)
             HomeAction.ClaimBill -> bills.claim(target.billId ?: return missing, target.cycle ?: return missing, true)
             HomeAction.HaveDue -> shopping.answerSuggestion(target.groupId ?: return missing, target.keys, stillHave = true)
             HomeAction.AddDue -> {

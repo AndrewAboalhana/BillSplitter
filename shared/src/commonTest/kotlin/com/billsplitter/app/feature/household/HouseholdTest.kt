@@ -7,7 +7,7 @@ package com.billsplitter.app.feature.household
 
 import com.billsplitter.app.feature.settings.domain.model.AppLanguage
 import com.billsplitter.app.core.i18n.I18n
-import com.billsplitter.app.feature.household.data.daysBetween
+import com.billsplitter.app.feature.household.domain.model.daysBetween
 import com.billsplitter.app.feature.household.data.parseHomeBills
 import com.billsplitter.app.feature.household.data.parseHomeOverview
 import com.billsplitter.app.feature.household.data.parseShopping

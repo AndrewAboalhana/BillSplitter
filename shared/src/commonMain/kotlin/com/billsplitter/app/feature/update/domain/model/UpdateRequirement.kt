@@ -43,6 +43,7 @@ data class AppConfig(
     /** Same rules as the server's feature_on(): switch → maintenance → allow-list → min version → percent. */
     fun isOn(flag: String, userId: String?, versionCode: Int): Boolean {
         if (maintenance || flags[flag] == false) return false
+        if (flag in Flags.CLOSED_UNTIL_CONFIGURED && flag !in flags && flag !in rollouts) return false
         val r = rollouts[flag] ?: return true
         if (userId != null && userId in r.users) return true
         if (versionCode < r.minVersion) return false
@@ -74,6 +75,8 @@ object Flags {
     const val ANALYSIS = "analysis"
     const val GROUP_SUMMARY = "group_summary"
     /** «بيتنا»: both ship at 0 % and the server refuses their calls while off. The parts below pause one piece alone. */
+    /** New features stay hidden until the dashboard has a line for them (an old server, or the config didn't load yet). */
+    val CLOSED_UNTIL_CONFIGURED = setOf("home_shopping", "home_bills", "home_urgent", "home_suggest", "home_voice", "home_ai", "home_widget")
     const val HOME_SHOPPING = "home_shopping"
     const val HOME_BILLS = "home_bills"
     const val HOME_URGENT = "home_urgent"

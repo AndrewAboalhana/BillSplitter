@@ -92,6 +92,16 @@ begin
   assert (select count(*) = 1 from notifications where user_id = k and kind = 'shop_added' and title_ar = 'Andrew: زبادي'), 'shopper told';
   perform shop_swap((select id from shop_items where group_id = g and item_key = 'roumy-cheese'), '{"key":"cheddar","ar":"شيدر","en":"Cheddar","place":"grocery","qty":0.5,"unit":"kg"}', false);
   assert exists (select 1 from shop_items where group_id = g and item_key = 'cheddar' and qty = 0.5), 'swapped';
+  -- the shopper asks whoever wanted it; the answer swaps the item and comes back
+  perform set_config('request.jwt.claim.sub', k::text, false);
+  perform shop_swap((select id from shop_items where group_id = g and item_key = 'cheddar'), '{"key":"gouda","ar":"جودة","en":"Gouda","place":"grocery","qty":0.5,"unit":"kg"}', true);
+  assert (select ask_with ->> 'key' = 'gouda' and item_key = 'cheddar' from shop_items where group_id = g and ask_by = k), 'asked, not swapped';
+  begin perform shop_answer_swap((select id from shop_items where group_id = g and item_key = 'cheddar'), true); assert false; exception when raise_exception then assert sqlerrm = 'forbidden', 'not by the asker'; end;
+  perform set_config('request.jwt.claim.sub', a::text, false);
+  perform shop_answer_swap((select id from shop_items where group_id = g and item_key = 'cheddar'), true);
+  perform shop_answer_swap((select id from shop_items where group_id = g and item_key = 'gouda'), false);  -- a late second tap does nothing
+  assert (select ask_with is null from shop_items where group_id = g and item_key = 'gouda') and exists (select 1 from notifications where user_id = k and title_ar = 'Andrew: ماشي، هات جودة'), 'answered';
+  update shop_items set item_key = 'cheddar' where group_id = g and item_key = 'gouda';
   perform set_config('request.jwt.claim.sub', k::text, false);
   perform shop_got(i, true); perform shop_got((select id from shop_items where group_id = g and item_key = 'cheddar'), true);
   assert (select count(*) = 2 from jsonb_array_elements(get_shopping(g) -> 'items') q where (q ->> 'got')::boolean), 'ticked items stay until the trip ends';

@@ -11,8 +11,11 @@ data class HomePerson(val userId: String, val name: String, val avatarUrl: Strin
 
 data class ShopItem(
     val id: String, val key: String, val nameAr: String, val nameEn: String, val place: ShopPlace, val quantity: Quantity, val note: String = "",
-    val urgent: Boolean = false, val weekly: Boolean = false, val addedBy: String? = null, val claimedBy: String? = null, val got: Boolean = false,
+    val urgent: Boolean = false, val weekly: Boolean = false, val addedBy: String? = null, val claimedBy: String? = null, val got: Boolean = false, val tripId: String? = null,
+    /** "Can't find it, is this OK?": waiting for whoever wanted it. */ val askedWith: SwapOffer? = null, val askedBy: String? = null,
 ) { val name: String get() = tr(nameAr, nameEn) }
+
+data class SwapOffer(val key: String, val nameAr: String, val nameEn: String) { val name: String get() = tr(nameAr, nameEn) }
 
 data class ShopTrip(val id: String, val userId: String, val isMine: Boolean, val places: List<ShopPlace>)
 
@@ -23,10 +26,12 @@ data class ShoppingList(
     /** Usually run out by now. */
     val due: List<String> = emptyList(),
     /** Words this home taught the app: phrase → item key. */
-    val words: Map<String, String> = emptyMap(), val people: List<HomePerson> = emptyList(),
+    val words: Map<String, String> = emptyMap(), val people: List<HomePerson> = emptyList(), val name: String = "", val currency: String = "EGP",
+    /** Everyone a cost is split between, people without an account included. */ val memberCount: Int = 0,
 ) {
     val open: List<ShopItem> get() = items.filter { !it.got }
     val myTrip: ShopTrip? get() = trips.firstOrNull { it.isMine }
+    val me: String? get() = people.firstOrNull { it.isMe }?.userId
     fun onList(key: String): ShopItem? = items.firstOrNull { it.key == key && !it.got }
     fun person(userId: String?): HomePerson? = people.firstOrNull { it.userId == userId }
 }

@@ -108,6 +108,8 @@ fun GroupDetailScreen(
     onNavigateToProfile: (String) -> Unit = {},
     /** «ملخص الجروب» switch (Flags.GROUP_SUMMARY). */
     summaryEnabled: Boolean = false,
+    /** «بيتنا» tabs (expenses / shopping / bills) under the title; draws nothing while the features are off. */
+    homeTabs: @Composable () -> Unit = {},
     onNavigateToSummary: () -> Unit = {},
     viewModel: GroupDetailViewModel = koinViewModel(),
 ) {
@@ -138,7 +140,7 @@ fun GroupDetailScreen(
         }
     }
 
-    GroupDetailContent(uiState, snackbar, summaryEnabled, viewModel::onIntent)
+    GroupDetailContent(uiState, snackbar, summaryEnabled, homeTabs, viewModel::onIntent)
 }
 
 private fun money(cents: Long, currency: String) = "${cents.formatCents()} ${if (currency == "EGP") tr("ج.م", "EGP") else currency}"
@@ -199,7 +201,7 @@ private fun InitialAvatar(name: String, index: Int, size: androidx.compose.ui.un
 private fun colorOf(id: String) = id.hashCode().let { if (it < 0) -it else it }
 
 @Composable
-private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHostState, summaryEnabled: Boolean = false, onIntent: (GroupDetailIntent) -> Unit) {
+private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHostState, summaryEnabled: Boolean = false, homeTabs: @Composable () -> Unit = {}, onIntent: (GroupDetailIntent) -> Unit) {
     // Pro lapsed → group is read-only: every owner/write control disappears (server rejects writes anyway: group_read_only).
     val d = uiState.detail?.let { if (it.writable) it else it.copy(iAmOwner = false) }
     val readOnly = uiState.detail?.writable == false
@@ -453,6 +455,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                 }
                 else -> {
                     val bal = me?.balanceCents ?: 0L
+                    homeTabs()
                     com.billsplitter.app.core.ui.HeroCard {
                         Text(tr("رصيدك في الجروب", "Your balance in the group"), style = MaterialTheme.typography.bodySmall.copy(color = AppColors.OnHero.copy(alpha = 0.8f)))
                         Text(

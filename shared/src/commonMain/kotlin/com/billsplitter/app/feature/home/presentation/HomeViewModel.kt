@@ -11,6 +11,7 @@
  */
 package com.billsplitter.app.feature.home.presentation
 
+import com.billsplitter.app.core.backend.toUserMessage
 import com.billsplitter.app.core.i18n.tr
 import androidx.lifecycle.viewModelScope
 import com.billsplitter.app.core.base.BaseViewModel
@@ -20,6 +21,7 @@ import com.billsplitter.app.feature.bill.domain.usecase.ResetBillUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.GetGroupsOverviewUseCase
 import com.billsplitter.app.feature.groups.domain.usecase.OpenGroupUseCase
 import com.billsplitter.app.feature.history.domain.usecase.ObserveHistoryUseCase
+import com.billsplitter.app.feature.update.domain.model.Flags
 import kotlinx.coroutines.launch
 
 import com.billsplitter.app.feature.offers.domain.usecase.GetUpcomingOffersUseCase
@@ -37,6 +39,11 @@ class HomeViewModel(
     private val trackOfferClick: com.billsplitter.app.feature.offers.domain.usecase.TrackOfferClickUseCase,
     private val getRecapCards: com.billsplitter.app.feature.recap.domain.usecase.GetRecapCardsUseCase,
     private val recapSession: com.billsplitter.app.feature.recap.domain.RecapSession,
+    private val shopping: com.billsplitter.app.feature.household.domain.repository.ShoppingRepository,
+    private val homeCatalog: com.billsplitter.app.feature.household.domain.repository.HomeCatalogRepository,
+    private val homeSession: com.billsplitter.app.feature.household.domain.HomeSession,
+    private val createGroup: com.billsplitter.app.feature.groups.domain.usecase.CreateGroupUseCase,
+    private val store: com.billsplitter.app.core.platform.KeyValueStore,
 ) : BaseViewModel<HomeIntent, HomeUiState, HomeUiEffect>(HomeUiState()) {
 
     private var userId: String? = null
@@ -46,12 +53,14 @@ class HomeViewModel(
 
     init {
         loadOffers()
+        viewModelScope.launch { shopping.homes.collect { h -> setState { copy(homes = h) } } }
         viewModelScope.launch { observeHistory().collect { list -> setState { copy(recent = list.take(3)) } } }
         viewModelScope.launch {
             observeUser().collect { user ->
                 groupsJob?.cancel(); reloadGroups = false
                 userId = user?.id
                 if (user == null) getGroupsOverview.forget()
+                shopping.forget()
                 // Last known balances first, so a returning user never sees the "no groups" Home while loading.
                 val last = user?.let { getGroupsOverview.cached(it.id) }
                 setState { copy(userName = user?.displayName?.takeIf { it.isNotBlank() }, groups = last.orEmpty(), recapCards = emptyList(), groupsDone = user == null || last != null) }
@@ -71,6 +80,11 @@ class HomeViewModel(
             is HomeIntent.OfferClicked -> { setState { copy(openOffer = intent.offer) }; viewModelScope.launch { trackOfferClick(intent.offer.id) } }
             HomeIntent.OfferDismissed -> setState { copy(openOffer = null) }
             HomeIntent.Refresh -> { loadGroups(); loadOffers() }
+            is HomeIntent.HomeGroupClicked -> { homeSession.start.value = intent.start; openGroup(intent.groupId); sendEffect(HomeUiEffect.Navigation.ToHomeTab(intent.tab)) }
+            HomeIntent.HomeSetupClicked -> setState { copy(homeSetupOpen = true, homeSetupError = null) }
+            HomeIntent.HomeSetupClosed -> setState { copy(homeSetupOpen = false) }
+            HomeIntent.HomeSetupHidden -> { store.putString(HOME_HIDDEN, "1"); setState { copy(homeSetupHidden = true) } }
+            is HomeIntent.HomeGroupPicked -> setUpHome(intent.groupId)
             is HomeIntent.RecapClicked -> { recapSession.period.value = intent.card.period; sendEffect(HomeUiEffect.Navigation.ToRecap) }
             HomeIntent.NotificationsClicked -> sendEffect(HomeUiEffect.Navigation.ToNotifications)
         }
@@ -100,6 +114,24 @@ class HomeViewModel(
         if (cards != null) setState { copy(recapCards = cards) }
     }
 
+    /** «بيتنا» cards. One request, and only when the dashboard opened the features for this user. */
+    private suspend fun loadHomes() {
+        val shop = remoteConfig.isOn(Flags.HOME_SHOPPING); val bills = remoteConfig.isOn(Flags.HOME_BILLS)
+        if (shop || bills) { val c = homeCatalog.catalog(); setState { copy(homeCatalog = c) }; shopping.overview() }
+        setState { copy(shoppingOn = shop, homeBillsOn = bills, homeSetupHidden = store.getString(HOME_HIDDEN) != null) }
+    }
+
+    private fun setUpHome(groupId: String?) {
+        viewModelScope.launch {
+            val id = groupId ?: createGroup(tr("بيتنا", "Our home"), "home").getOrElse { e -> setState { copy(homeSetupOpen = false, homeSetupError = e.toUserMessage()) }; return@launch }
+            shopping.setHome(id, true).onFailure { e -> setState { copy(homeSetupOpen = false, homeSetupError = e.toUserMessage()) }; loadGroups(); return@launch }
+            setState { copy(homeSetupOpen = false) }
+            onIntent(HomeIntent.HomeGroupClicked(id, com.billsplitter.app.feature.household.presentation.HomeTab.Shopping, null))
+        }
+    }
+
+    private companion object { const val HOME_HIDDEN = "home_setup_hidden" }
+
     private fun loadGroups() {
         val id = userId ?: return
         if (groupsJob?.isActive == true) { reloadGroups = true; return }
@@ -108,6 +140,7 @@ class HomeViewModel(
                 reloadGroups = false
                 getGroupsOverview(id).onSuccess { list -> setState { copy(groups = list) } }
                 setState { copy(groupsDone = true) } // the bell dot and recap card may arrive later
+                loadHomes()
                 loadRecap()
                 getNotifications().onSuccess { list -> setState { copy(unreadCount = list.count { !it.read }) } }
             } while (reloadGroups)

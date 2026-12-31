@@ -47,3 +47,13 @@ data class HomeBillDraft(
 data class PayResult(val closed: Boolean, val nextDue: String?)
 
 enum class NudgeTime(val key: String) { Now("now"), Evening("evening"), DueDay("due_day") }
+
+/** Whole days from ISO day [a] to [b]. */
+internal fun daysBetween(a: String, b: String): Int = (epochDay(b) - epochDay(a)).toInt()
+
+internal fun epochDay(iso: String): Long {
+    val y0 = iso.substring(0, 4).toLong(); val m = iso.substring(5, 7).toLong(); val d = iso.substring(8, 10).toLong()
+    val y = if (m <= 2) y0 - 1 else y0; val era = y / 400; val yoe = y - era * 400
+    val doy = (153 * (if (m > 2) m - 3 else m + 9) + 2) / 5 + d - 1
+    return era * 146097 + (yoe * 365 + yoe / 4 - yoe / 100 + doy) - 719468
+}

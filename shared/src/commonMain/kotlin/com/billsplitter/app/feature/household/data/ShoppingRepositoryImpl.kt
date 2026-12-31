@@ -13,6 +13,10 @@ import com.billsplitter.app.feature.household.domain.model.ShopPlace
 import com.billsplitter.app.feature.household.domain.model.ShoppingList
 import com.billsplitter.app.feature.household.domain.repository.ShoppingRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
@@ -45,9 +49,16 @@ class ShoppingRepositoryImpl(private val client: SupabaseClient) : ShoppingRepos
     private suspend fun call(name: String, params: JsonObjectBuilder.() -> Unit = {}) = client.rpc(name, buildJsonObject(params))
     private fun strings(v: List<String>) = JsonArray(v.map { JsonPrimitive(it) })
 
+    private val _homes = MutableStateFlow<List<HomeOverview>?>(null)
+    override val homes: StateFlow<List<HomeOverview>?> = _homes.asStateFlow()
+    override fun forget() { _homes.value = null }
+
     override suspend fun setHome(groupId: String, on: Boolean): Result<Unit> = remote { call("set_home_group") { put("p_group", groupId); put("p_on", on) }; Unit }
-    override suspend fun overview(): Result<List<HomeOverview>> = remote { parseHomeOverview(call("get_home_overview") as? JsonArray ?: error("bad_overview")) }
-    override suspend fun list(groupId: String): Result<ShoppingList> = remote { parseShopping(call("get_shopping") { put("p_group", groupId) } as? JsonObject ?: error("bad_list"), client.avatar()) }
+    override suspend fun overview(): Result<List<HomeOverview>> = remote { parseHomeOverview(call("get_home_overview") as? JsonArray ?: error("bad_overview")).also { _homes.value = it } }
+    override suspend fun list(groupId: String): Result<ShoppingList> = remote { parseShopping(call("get_shopping") { put("p_group", groupId) } as? JsonObject ?: error("bad_list"), client.avatar()).also { l ->
+        // the tab badge and the Home card follow without another request
+        _homes.update { h -> h?.map { if (it.groupId == groupId) it.copy(count = l.open.size, itemKeys = l.open.take(4).map { i -> i.key }) else it } }
+    } }
 
     override suspend fun photos(groupId: String, keys: List<String>): Result<Map<String, ByteArray>> = remote {
         val o = call("get_shop_photos") { put("p_group", groupId); put("p_keys", strings(keys)) } as? JsonObject
@@ -65,6 +76,8 @@ class ShoppingRepositoryImpl(private val client: SupabaseClient) : ShoppingRepos
     override suspend fun claim(itemId: String, on: Boolean): Result<Unit> = remote { call("shop_claim") { put("p_item", itemId); put("p_on", on) }; Unit }
     override suspend fun decline(itemId: String): Result<Unit> = remote { call("shop_decline") { put("p_item", itemId) }; Unit }
     override suspend fun swap(itemId: String, with: ShopDraft, ask: Boolean): Result<Unit> = remote { call("shop_swap") { put("p_item", itemId); put("p_with", with.toJson()); put("p_ask", ask) }; Unit }
+
+    override suspend fun answerSwap(itemId: String, yes: Boolean): Result<Unit> = remote { call("shop_answer_swap") { put("p_item", itemId); put("p_yes", yes) }; Unit }
 
     override suspend fun saveOwn(groupId: String, name: String, place: ShopPlace, photo: ByteArray?, key: String?): Result<String> = remote {
         val r = call("shop_save_custom") { put("p_group", groupId); put("p_name", name); put("p_place", place.key); photo?.let { put("p_photo", Base64.encode(it)) }; key?.let { put("p_key", it) } }
