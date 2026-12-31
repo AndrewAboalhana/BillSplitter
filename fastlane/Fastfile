@@ -38,7 +38,8 @@ platform :ios do
 
   desc "Create/refresh App Store distribution cert + profile into the private match repo (run once via ios-setup-signing workflow)"
   lane :certs do
-    match(type: "appstore", readonly: false, api_key: asc_key)
+    # force: new capabilities (App Group, Time Sensitive) are only in a profile made after they were ticked.
+    match(type: "appstore", readonly: false, api_key: asc_key, force: ENV["IOS_HOME"] == "YES")
   end
 
   desc "Build a signed IPA and upload to TestFlight"
