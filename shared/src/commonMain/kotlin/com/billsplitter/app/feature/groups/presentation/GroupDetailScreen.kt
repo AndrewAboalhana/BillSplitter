@@ -508,7 +508,7 @@ private fun GroupDetailContent(uiState: GroupDetailUiState, snackbar: SnackbarHo
                     }
 
                     if (summaryEnabled && d.expenses.isNotEmpty()) com.billsplitter.app.core.ui.SplitCard(padding = 8.dp) {
-                        com.billsplitter.app.core.ui.SettingsRow(AppIcon.Calc, tr("ملخص الجروب", "Group summary"), tr("كل واحد دفع كام وعلى إيه", "Who paid how much, and for what")) { onIntent(GroupDetailIntent.SummaryClicked) }
+                        com.billsplitter.app.core.ui.SettingsRow(AppIcon.Calc, tr("ملخص الجروب", "Group summary"), tr("كل واحد دفع كام وعلى إيه", "Who paid how much, and for what"), com.billsplitter.app.core.ui.LocalFeatureTag.current(com.billsplitter.app.feature.update.domain.model.Flags.GROUP_SUMMARY)) { onIntent(GroupDetailIntent.SummaryClicked) }
                     }
 
                     // Header + "شارك كفاتورة" chip → Receipt Studio with the group's expenses (everyone can share).

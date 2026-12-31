@@ -46,6 +46,8 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+        <!-- Buttons on «بيتنا» notifications. -->
+        <receiver android:name="com.billsplitter.app.push.HomeActionReceiver" android:exported="false" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="split_activity" />
         <!-- Receipt Studio share images (cache/receipts). -->
         <provider

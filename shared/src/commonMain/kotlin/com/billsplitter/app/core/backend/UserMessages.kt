@@ -44,6 +44,16 @@ fun Throwable.toUserMessage(): String {
         "invalid_amount" -> tr("المبلغ لازم يكون أكبر من صفر", "The amount must be greater than zero")
         "splits_mismatch", "invalid_splits" -> tr("التقسيم مش مظبوط — راجع المبالغ", "The split isn't valid — check the amounts")
         "payers_mismatch", "invalid_payer" -> tr("مجموع اللي اتدفع لازم يساوي المبلغ — راجع مين دفع كام", "The total paid must equal the amount — check who paid how much")
+        "list_full" -> tr("الليستة مليانة. شيل حاجة الأول", "The list is full. Remove something first")
+        "not_home" -> tr("شغّل «بيتنا» في الجروب ده الأول", "Turn on \"Our home\" for this group first")
+        "already_on_list" -> tr("موجودة في الليستة خلاص", "It's already on the list")
+        "already_got" -> tr("حد جابها خلاص", "Someone already got it")
+        "already_claimed" -> tr("حد سبقك وقال هو اللي هيعملها", "Someone else already took it")
+        "already_paid" -> tr("اتسجلت مدفوعة قبل كده", "It's already recorded as paid")
+        "already_nudged" -> tr("اتبعت تذكير النهارده خلاص", "A reminder was already sent today")
+        "part_paid" -> tr("حد دفع نصيبه، فمينفعش يتغيّر المبلغ أو الناس الشهر ده", "Someone already paid their share, so the amount and people can't change this month")
+        "bill_limit" -> tr("وصلت لأقصى عدد فواتير في الجروب", "This group has reached its bill limit")
+        "private_bill" -> tr("فاتورة خاصة، مينفعش تتقسم على الجروب", "A private bill can't be split with the group")
         "not_found" -> tr("العنصر ده اتمسح أو مش موجود", "This item was deleted or doesn't exist")
         "daily_limit_reached" -> {
             val limit = e.body?.get("limit")?.jsonPrimitive?.intOrNull ?: 5

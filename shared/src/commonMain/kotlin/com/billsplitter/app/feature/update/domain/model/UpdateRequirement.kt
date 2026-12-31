@@ -31,7 +31,12 @@ data class AppConfig(
     val rollouts: Map<String, FlagRollout> = emptyMap(),
     /** Free-form values from the dashboard (strings / numbers as text). */
     val values: Map<String, String> = emptyMap(),
+    /** "New" / "Beta" next to a feature, set from the dashboard. */
+    val labels: Map<String, FeatureLabel> = emptyMap(),
 ) {
+    /** Label of [flag] on ISO day [today] (it disappears by itself after its last day). */
+    fun label(flag: String, today: String): FeatureLabelKind? = labels[flag]?.takeIf { it.until == null || today <= it.until }?.kind
+
     /** Global switch only (no user context). */
     fun isOn(flag: String): Boolean = flags[flag] ?: true
 
@@ -45,6 +50,9 @@ data class AppConfig(
         return userId != null && com.billsplitter.app.core.config.Rollout.bucket(flag, userId) < r.percent
     }
 }
+
+enum class FeatureLabelKind(val key: String) { New("new"), Beta("beta") }
+data class FeatureLabel(val kind: FeatureLabelKind, /** Last ISO day it shows; null = until removed. */ val until: String? = null)
 
 data class FlagRollout(val percent: Int = 100, val users: Set<String> = emptySet(), val minVersion: Int = 0)
 
@@ -65,4 +73,12 @@ object Flags {
     /** «تحليلك» (the server refuses its RPC while off) and «ملخص الجروب»; both ship at 0 % rollout. */
     const val ANALYSIS = "analysis"
     const val GROUP_SUMMARY = "group_summary"
+    /** «بيتنا»: both ship at 0 % and the server refuses their calls while off. The parts below pause one piece alone. */
+    const val HOME_SHOPPING = "home_shopping"
+    const val HOME_BILLS = "home_bills"
+    const val HOME_URGENT = "home_urgent"
+    const val HOME_SUGGEST = "home_suggest"
+    const val HOME_VOICE = "home_voice"
+    const val HOME_AI = "home_ai"
+    const val HOME_WIDGET = "home_widget"
 }

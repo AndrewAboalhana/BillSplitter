@@ -286,13 +286,21 @@ fun SegmentedControl(options: List<String>, selected: Int, modifier: Modifier = 
     }
 }
 
-/** Settings row: icon tile, title + caption, chevron. */
+/** "New" / "Beta" text for a feature flag, set from the dashboard; null = no label. Provided by AppRoot. */
+val LocalFeatureTag = androidx.compose.runtime.staticCompositionLocalOf<(flag: String) -> String?> { { null } }
+
+/** Settings row: icon tile, title + caption, optional [tag], chevron. */
 @Composable
-fun SettingsRow(icon: AppIcon, title: String, caption: String? = null, onClick: () -> Unit) {
+fun SettingsRow(icon: AppIcon, title: String, caption: String? = null, tag: String? = null, onClick: () -> Unit) {
     ListRow(
         title = title, caption = caption,
         leading = { IconTile(icon, AppColors.Bg3, AppColors.Gold, size = 38.dp, iconSize = 19.dp) },
-        trailingContent = { AppIconView(AppIcon.ChevronLeft, size = 16.dp, tint = AppColors.Text2) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (tag != null) StatusChip(tag, ChipKind.Lime)
+                AppIconView(AppIcon.ChevronLeft, size = 16.dp, tint = AppColors.Text2)
+            }
+        },
         onClick = onClick,
     )
 }

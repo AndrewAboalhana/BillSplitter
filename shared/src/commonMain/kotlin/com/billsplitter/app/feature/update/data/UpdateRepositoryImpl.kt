@@ -20,7 +20,7 @@ class UpdateRepositoryImpl(private val client: SupabaseClient) : UpdateRepositor
     override val current: kotlinx.coroutines.flow.StateFlow<AppConfig?> = _current
 
     override suspend fun config(platform: String): Result<AppConfig?> = runCatching {
-        val rows = client.publicGet("app_config?platform=eq.$platform&select=min_version,latest_version,store_url,message_ar,message_en,flags,banner_ar,banner_en,banner_kind,banner_until,support_email,maintenance,maintenance_ar,maintenance_en,rollouts,config_values") as? JsonArray
+        val rows = client.publicGet("app_config?platform=eq.$platform&select=*") as? JsonArray
         val o = rows?.firstOrNull() as? JsonObject ?: return@runCatching null
         fun s(k: String) = o[k]?.jsonPrimitive?.contentOrNull.orEmpty()
         fun i(k: String) = o[k]?.jsonPrimitive?.intOrNull ?: 1
@@ -39,6 +39,11 @@ class UpdateRepositoryImpl(private val client: SupabaseClient) : UpdateRepositor
                     users = (r["users"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }?.toSet().orEmpty(),
                     minVersion = r["min_version"]?.jsonPrimitive?.intOrNull ?: 0,
                 )
+            }?.toMap().orEmpty(),
+            labels = (o["labels"] as? JsonObject)?.mapNotNull { (k, v) ->
+                val l = v as? JsonObject ?: return@mapNotNull null
+                val kind = com.billsplitter.app.feature.update.domain.model.FeatureLabelKind.entries.firstOrNull { it.key == l["kind"]?.jsonPrimitive?.contentOrNull } ?: return@mapNotNull null
+                k to com.billsplitter.app.feature.update.domain.model.FeatureLabel(kind, l["until"]?.jsonPrimitive?.contentOrNull)
             }?.toMap().orEmpty(),
             values = (o["config_values"] as? JsonObject)?.mapNotNull { (k, v) -> (v as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull?.let { k to it } }?.toMap().orEmpty(),
         )

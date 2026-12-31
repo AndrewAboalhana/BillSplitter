@@ -3,7 +3,7 @@
  *
  * - onNewToken: re-registers the token for the signed-in user (PushRegistrar).
  * - onMessageReceived: FCM only auto-shows notification messages while the app is in the background;
- *   in the foreground we post it ourselves on the "split_activity" channel. Tap opens MainActivity.
+ *   in the foreground we post it ourselves. Messages with buttons arrive data-only, so we always build those. Tap opens MainActivity.
  *
  * Created by Andrew Abo Alhana — AA
  */
@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.billsplitter.app.MainActivity
 import com.billsplitter.app.core.push.PushRegistrar
+import com.billsplitter.app.feature.household.domain.usecase.HomeAction
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import org.koin.java.KoinJavaComponent
@@ -26,20 +27,37 @@ class SplitMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        val title = message.notification?.title ?: message.data["title"] ?: return
-        val body = message.notification?.body ?: message.data["body"].orEmpty()
+        val data = message.data
+        val title = message.notification?.title ?: data["title"] ?: return
+        val body = message.notification?.body ?: data["body"].orEmpty()
+        // A tag replaces the previous notification about the same thing ("Mum needs..." → "Karim is getting it").
+        val tag = data["tag"]?.takeIf { it.isNotEmpty() }
+        val id = if (tag != null) 0 else message.messageId.hashCode()
+        val request = (tag ?: message.messageId.orEmpty()).hashCode()
         val open = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("group_id", message.data["group_id"]).putExtra("route", message.data["route"]),
+            this, request,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra("group_id", data["group_id"]).putExtra("route", data["route"]),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = NotificationCompat.Builder(this, PushChannels.ACTIVITY)
+        val channel = PushChannels.idOf(data["channel"])
+        val builder = NotificationCompat.Builder(this, channel)
             .setSmallIcon(applicationInfo.icon)
             .setContentTitle(title)
             .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
+            // Android 7: no channels, the priority decides.
+            .setPriority(when (channel) { PushChannels.URGENT -> NotificationCompat.PRIORITY_HIGH; PushChannels.QUIET -> NotificationCompat.PRIORITY_LOW; else -> NotificationCompat.PRIORITY_DEFAULT })
             .setContentIntent(open)
-            .build()
-        runCatching { NotificationManagerCompat.from(this).notify(message.messageId.hashCode(), notification) } // no permission → silently skipped
+        HomeAction.parse(data["actions"]).forEachIndexed { i, action ->
+            val press = if (action.opensApp) open else PendingIntent.getBroadcast(
+                this, request * 31 + i,
+                Intent(this, HomeActionReceiver::class.java).putExtra(HomeActionReceiver.ACTION, action.key).putExtra(HomeActionReceiver.TAG, tag)
+                    .apply { for (k in HomeActionReceiver.KEYS) putExtra(k, data[k]) },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            builder.addAction(0, action.label(), press)
+        }
+        runCatching { NotificationManagerCompat.from(this).notify(tag, id, builder.build()) } // no permission → silently skipped
     }
 }

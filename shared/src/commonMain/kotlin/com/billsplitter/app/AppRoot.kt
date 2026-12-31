@@ -175,13 +175,25 @@ fun AppRoot() {
             }
         }
 
+        // "New" / "Beta" labels follow the dashboard as soon as a fresh config arrives.
+        val remoteConfig by remote().collectAsStateWithLifecycle()
+        val featureTag: (String) -> String? = remember(remoteConfig) {
+            { flag ->
+                when (remote.label(flag)) {
+                    com.billsplitter.app.feature.update.domain.model.FeatureLabelKind.New -> com.billsplitter.app.core.i18n.tr("جديد", "New")
+                    com.billsplitter.app.feature.update.domain.model.FeatureLabelKind.Beta -> com.billsplitter.app.core.i18n.tr("تجريبي", "Beta")
+                    null -> null
+                }
+            }
+        }
+
         val openSettings = { navigator.openTab(Route.Settings) }
         val openTab: (AppTab) -> Unit = { tab ->
             val target = when (tab) { AppTab.Home -> Route.Home; AppTab.Groups -> Route.Groups; AppTab.History -> Route.History; AppTab.Settings -> Route.Settings }
             navigator.openTab(target)
         }
         val startScan = { resetBill(); navigator.navigate(Route.Scan) }
-        CompositionLocalProvider(LocalAccountBadge provides badge, LocalSettingsAction provides openSettings, LocalTabAction provides openTab, com.billsplitter.app.core.ui.LocalScanAction provides startScan) {
+        CompositionLocalProvider(com.billsplitter.app.core.ui.LocalFeatureTag provides featureTag, LocalAccountBadge provides badge, LocalSettingsAction provides openSettings, LocalTabAction provides openTab, com.billsplitter.app.core.ui.LocalScanAction provides startScan) {
             // Screen transitions: push = new screen slides in from the leading side (RTL-aware via layout direction)
             // with a fade; back = reverse; tab switches / resets = cross-fade.
             val sideSign = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) -1 else 1

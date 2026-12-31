@@ -385,3 +385,15 @@ Note: the 209 KDoc headers added earlier only carry the file name; each file get
 - ⛔ Before opening the flags or releasing: update the privacy policy + store data forms (bill items are now stored) and decide on an off switch. Parked on Andrew's request.
 - ✅ Canvas page «ملخص الجروب + تحليلك»: GroupSummary / MemberSummary / Insights × (AR, EN) × (dark, light), wording matches the app.
 - 🔲 Figma frames for the same 12 boards (Figma MCP call limit), then list the node ids here.
+
+## «بيتنا»: هات معاك + فواتير البيت (branch `feat/analysis`, not merged)
+Approved design: prototype https://claude.ai/artifact/Ktrmh2bu5jjrvH7ojdgnFb (private) + sheets shopping / bills / widgets / urgent (AR/EN, light/dark).
+- ✅ **Server**: `20261231150000..150300` + `rpc_test_home.sql` (local Postgres, every earlier migration and test too). List with history, own items with a photo, taught words, urgent (repeat once, then the requester is told), trips → group expense, bills (one / anyone / a share each, private, claim, monthly on the same day), usual-buying rhythm in plain SQL, one 5-minute job (`home_tick`). Six payments of the same bill at the same moment: one wins.
+- ✅ **Controls**: flags `home_shopping`, `home_bills` (both 0 %) and `home_urgent / home_suggest / home_voice / home_ai / home_widget`; "New" / "Beta" label per feature with an end date (`app_config.labels`); 19 keys in `setting_defs` the dashboard draws by itself (new key = one row, no dashboard change).
+- ✅ **Push**: three channels (activity / urgent / quiet), replaces by tag, Android buttons done from the notification (`HomeActionReceiver`). `push_test.ts`.
+- ✅ **App, no screens yet**: catalogue of 294 items + 12 bill kinds with pictures (`composeResources/files/home_catalog.json`, built by `tools/home-catalog/build.py`; own drawings + Fluent Emoji, MIT), amounts, reading a written list on the phone, search, swaps, repositories, Koin. `HouseholdTest` run with the Kotlin compiler.
+- 🔲 **Next**: screens (list, amount sheet, details, write, own item, by place, going out, shopping, can't find, cost; bills, add, people, details, remind, pay), Home card, group tabs. Then voice, the AI fallback (`home_ai`, key `ai_items_per_day` is ready, no function yet), notification switches screen, widgets (Glance, then SwiftUI).
+- Pharmacy items are never named in a notification, locked or not (the server can't know the phone's state); the approved mockup named them on an unlocked phone.
+- ⚠️ NOT verified: full Android / iOS build (Google Maven unreachable here, GitHub Actions blocked by billing), buttons on a real phone, pg_cron on Supabase.
+- 👤 `supabase db push`, deploy `send-push`, rebuild/upload the dashboard, add the testers' ids to both flags. ⛔ Before opening: privacy policy (shopping habits and home bills are stored).
+- 🔲 Canvas boards + Figma frames for all of the above (Figma MCP call limit).

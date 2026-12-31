@@ -320,6 +320,17 @@ val insightsModule = module {
     viewModelOf(::AnalysisViewModel)
 }
 
+/** «بيتنا»: shared shopping list + home bills. */
+val householdModule = module {
+    single<com.billsplitter.app.feature.household.domain.repository.HomeCatalogRepository> { com.billsplitter.app.feature.household.data.HomeCatalogRepositoryImpl() }
+    single<com.billsplitter.app.feature.household.domain.repository.ShoppingRepository> { com.billsplitter.app.feature.household.data.ShoppingRepositoryImpl(get()) }
+    single<com.billsplitter.app.feature.household.domain.repository.HomeBillsRepository> { com.billsplitter.app.feature.household.data.HomeBillsRepositoryImpl(get()) }
+    factory { com.billsplitter.app.feature.household.domain.usecase.ParseShoppingTextUseCase() }
+    factory { com.billsplitter.app.feature.household.domain.usecase.SearchCatalogUseCase() }
+    factory { com.billsplitter.app.feature.household.domain.usecase.SuggestSwapsUseCase() }
+    factory { com.billsplitter.app.feature.household.domain.usecase.HandleHomeActionUseCase(get(), get(), get()) }
+}
+
 /** «قسمتك»: yearly + monthly recap. */
 val recapModule = module {
     single { com.billsplitter.app.feature.recap.domain.RecapSession() }
@@ -340,7 +351,7 @@ val updateModule = module {
     viewModelOf(::UpdateViewModel)
 }
 
-val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, proModule, receiptModule, recapModule, insightsModule, updateModule)
+val appModules = listOf(coreModule, platformModule, authModule, groupsModule, billModule, settingsModule, scanModule, onboardingModule, historyModule, presentationModule, proModule, receiptModule, recapModule, insightsModule, householdModule, updateModule)
 
 /** Shared Koin setup used by both platforms (each calls startKoin { ...platform config...; installAppModules() }). */
 fun KoinApplication.installAppModules(backend: BackendConfig, appInfo: AppInfo = AppInfo()) {

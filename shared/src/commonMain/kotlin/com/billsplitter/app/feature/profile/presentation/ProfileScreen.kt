@@ -162,7 +162,7 @@ private fun FreeProfileContent(uiState: ProfileUiState, snackbar: SnackbarHostSt
                 }
                 SplitCard(gap = 0.dp, padding = 16.dp) {
                     if (uiState.analysisEnabled) {
-                        SettingsRow(AppIcon.TrendUp, tr("تحليلك", "Your insights"), tr("صرفت كام، وليه، وراح فين", "How much, why, and where it went")) { onIntent(ProfileIntent.AnalysisClicked) }
+                        SettingsRow(AppIcon.TrendUp, tr("تحليلك", "Your insights"), tr("صرفت كام، وليه، وراح فين", "How much, why, and where it went"), com.billsplitter.app.core.ui.LocalFeatureTag.current(com.billsplitter.app.feature.update.domain.model.Flags.ANALYSIS)) { onIntent(ProfileIntent.AnalysisClicked) }
                         RowDivider()
                     }
                     SettingsRow(AppIcon.Calc, tr("لينك الدفع", "Payment link"), p.instapay.ifBlank { tr("ضيف إنستاباي علشان صحابك يدفعولك", "Add InstaPay so friends can pay you") }) { onIntent(ProfileIntent.PayLinkClicked) }
@@ -243,7 +243,7 @@ private fun ProProfileBody(p: MyProfile, ui: ProfileUiState, snackbar: SnackbarH
             }
             if (ui.searchEnabled) FindFriendField(ui.search, onIntent)
             MonthCard(p)
-            if (ui.analysisEnabled) SplitCard(padding = 8.dp) { SettingsRow(AppIcon.TrendUp, tr("تحليلك", "Your insights"), tr("صرفت كام، وليه، وراح فين", "How much, why, and where it went")) { onIntent(ProfileIntent.AnalysisClicked) } }
+            if (ui.analysisEnabled) SplitCard(padding = 8.dp) { SettingsRow(AppIcon.TrendUp, tr("تحليلك", "Your insights"), tr("صرفت كام، وليه، وراح فين", "How much, why, and where it went"), com.billsplitter.app.core.ui.LocalFeatureTag.current(com.billsplitter.app.feature.update.domain.model.Flags.ANALYSIS)) { onIntent(ProfileIntent.AnalysisClicked) } }
             StreakCard(p.stats.streak)
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("شاراتك", "Your badges"), Modifier.weight(1f), color = AppColors.ProInk, fontWeight = FontWeight.Bold, fontSize = 15.sp)

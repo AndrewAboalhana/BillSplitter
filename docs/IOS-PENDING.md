@@ -59,3 +59,7 @@ needs the Apple account, a Mac or an Apple key goes here. Add to this list in th
 
 ## Group summary + insights (feat/analysis)
 - [ ] TestFlight: chart on «تحليلك» (day 1 on the right in Arabic, left in English), amounts with the currency after them, both themes.
+
+## «بيتنا» (feat/analysis)
+- [ ] 👤 App ID › enable **Time Sensitive Notifications**, regenerate the profile, then add `com.apple.developer.usernotifications.time-sensitive: true` to `project.yml` (adding it earlier breaks signing). Until then an urgent push arrives as a normal one.
+- [ ] Notification buttons: register `UNNotificationCategory` for `claim_decline`, `claim_bill_open`, `open`, `add`, `add_due_have_due` in `PushBridge.swift` and call `HandleHomeActionUseCase`; until then a tap opens the group.
