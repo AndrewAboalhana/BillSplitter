@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Where the "confirm your email" link lands (Supabase › Authentication › URL Configuration › Site URL).
+     The address carries a session after the #: it is removed at once and never read, sent or stored.
+     Created by Andrew Abo Alhana — AA -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Split</title>
+<script>
+  // First thing on the page: keep only whether it failed, then clean the address.
+  var failed = /[#?&]error(_code|_description)?=/.test(location.hash + location.search);
+  try { history.replaceState(null, "", location.pathname); } catch (e) {}
+</script>
+<style>
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:#F2F3EE; color:#0F3E2E; font-family:"Readex Pro", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+  main { width:min(88vw,400px); text-align:center; padding:32px 0; }
+  .mark { width:88px; height:88px; margin:0 auto 24px; border-radius:30px; background:#C5F24F; display:grid; place-items:center; }
+  .bad .mark { background:#DFE5DA; }
+  h1 { font-size:26px; line-height:1.4; margin:0 0 10px; }
+  p { font-size:16px; line-height:1.8; margin:0 0 28px; color:#4B6459; }
+  a { display:block; padding:18px; border-radius:20px; background:#0F3E2E; color:#fff; font-size:17px; font-weight:700; text-decoration:none; }
+  small { display:block; margin-top:16px; font-size:14px; line-height:1.7; color:#4B6459; }
+  @media (prefers-color-scheme: dark) {
+    body { background:#0E1A15; color:#F2F3EE; } p, small { color:#A9BBB2; } a { background:#C5F24F; color:#0F3E2E; }
+    .bad .mark { background:#263B32; } .bad .mark svg { stroke:#F2F3EE; }
+  }
+</style>
+</head>
+<body>
+<main id="m">
+  <div class="mark"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#0F3E2E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path id="i" d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  <h1 id="h">حسابك اتفعّل</h1>
+  <p id="p">ارجع للتطبيق وسجّل دخول بالإيميل والباسورد بتوعك.</p>
+  <a id="a" href="billsplitter://u/">افتح Split</a>
+  <small id="s">لو الزرار ما فتحش حاجة، افتح Split من موبايلك.</small>
+</main>
+<script>
+  var en = !/^ar/i.test(navigator.language || "ar");
+  var t = failed
+    ? (en ? ["This link has expired or was already used", "Your account may already be active. Open Split and try signing in."] : ["اللينك ده انتهى أو اتستخدم قبل كده", "ممكن حسابك يكون اتفعّل خلاص. افتح Split وجرّب تسجّل دخول."])
+    : (en ? ["Your account is active", "Go back to the app and sign in with your email and password."] : null);
+  if (en) { document.documentElement.lang = "en"; document.documentElement.dir = "ltr"; a.textContent = "Open Split"; s.textContent = "If the button does nothing, open Split on your phone."; }
+  if (t) { h.textContent = t[0]; p.textContent = t[1]; }
+  if (failed) { m.className = "bad"; i.setAttribute("d", "M12 7v6M12 17h.01"); }
+</script>
+</body>
+</html>

@@ -27,3 +27,6 @@ Missing privacy policy / Data-safety mismatch (declare the photo sharing); permi
 - GitHub secret `PLAY_CLOUD_PROJECT` = the Google Cloud **project number** (not id) linked in Play Console › App integrity. Public value; blank turns the proof off.
 - Play Console › App integrity › Play Integrity API: link that Cloud project. Google Cloud: enable "Google Play Integrity API" and give the service account in `GOOGLE_SERVICE_ACCOUNT_*` access (same SA as purchases).
 - Supabase secret `INTEGRITY_MODE`: `log` (default — check and log only) → watch `scan-receipt` logs for a few days → `enforce`.
+
+## Confirm-email link
+Supabase › Authentication › URL Configuration › **Site URL** = `https://andrewaboalhana.github.io/BillSplitter/confirmed.html` (the default is `http://localhost:3000`, which shows an error after the account is confirmed). Keep the dashboard's address under **Redirect URLs**.
